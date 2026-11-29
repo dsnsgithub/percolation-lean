@@ -1,4 +1,4 @@
-<img src="assets/icon.gif" width="64" height="64" alt="">
+<p align="center"><img src="assets/icon.gif" width="64" height="64" alt=""></p>
 
 # percolation-lean
 
