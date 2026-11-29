@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "SquareSite.threshold_moments_converge",
+    "SquareSite.threshold_factorial_formula",
+    "SquareSite.fixed_depth_moments",
+    "SquareSite.first_moment_example",
+    "SquareSite.Comparison.bottleneck_polynomial",
+    "SquareSite.Comparison.bottleneck_root",
+    "SquareSite.Comparison.edge_ceiling",
+    "SquareSite.Comparison.revised_local_tests"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "external_kernels": {
+    "nanoda": [
+      "nanoda_bin"
+    ]
+  }
+}

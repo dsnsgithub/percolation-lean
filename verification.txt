@@ -1,0 +1,58 @@
+Sandboxed source verification with Lean v4.36.0
+$ lake comparator
+
+Verification guest started
+Linux (none) 6.18.65-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-25 10:49:50 aarch64 GNU/Linux
+Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Bubblewrap namespace preflight passed
+d30d2447127cc87154858eca3e09d6ebce39a67275442fba0a9e583ac3e972d2  Challenge.lean
+8422fb5dab54c827bcbd2fa76ec97cbffdc6ec6c892aac3ee283b85de9e85e58  Solution.lean
+5a1b6b3520536857b2ccf361327d3f44c9ca6c47eff5710f0e67583cc56ca17d  comparator.json
+a519c894aab3f7531c36cc64ec1b7d99f0f67c8aa1461182e8107d29ba5216c4  lakefile.toml
+245eeca60ad7e99bd253e9c281ab49e8b894e1a96a572a3380cfa9f54a2ec7d9  lake-manifest.json
+582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  lean-toolchain
+6c22def80d69ec499d81bd1f51e3cdcf2735b9c769dec0da5400ae03616adfc6  SquareSite/Comparison.lean
+2374afb26cbbb4186b207ece0f7159f135f6c0b5f76bd121ca954991182f9a1c  SquareSite/ComparisonLaw.lean
+5cf8163167aa23a6c06f35c0ee6c3c32a3884bf8469e7472074ecae818ff8301  SquareSite/FiniteClusters.lean
+30308e17d7e7aff6a8b0542394596afd06a7e1506f3f3bad594097cb8c868a7e  SquareSite/LocalTests.lean
+1297a73682b885654b88f3a69e2b0154fd1cabbfb663fd44481ff411b94ae7b1  SquareSite/Model.lean
+577f53e8f0aaf5cb868bad1a3aa3a2f482fa9fc5ee77a6706d90c1146f26601e  SquareSite/Moments.lean
+9d6aa0ad8a9accca3bc931aba3477e99afcd270b92591abacb2e7fc58622b32b  SquareSite/OrderOfLimits.lean
+Resolving dependencies
+Building Challenge
+⚠ [6258/6260] Built Challenge (20s)
+warning: Challenge.lean:17:8: declaration uses `sorry`
+warning: Challenge.lean:21:8: declaration uses `sorry`
+warning: Challenge.lean:24:8: declaration uses `sorry`
+warning: Challenge.lean:27:8: declaration uses `sorry`
+warning: Challenge.lean:31:8: declaration uses `sorry`
+warning: Challenge.lean:33:8: declaration uses `sorry`
+warning: Challenge.lean:36:8: declaration uses `sorry`
+warning: Challenge.lean:40:8: declaration uses `sorry`
+Build completed successfully (6260 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.threshold_moments_converge, SquareSite.threshold_factorial_formula, SquareSite.fixed_depth_moments, SquareSite.first_moment_example, SquareSite.Comparison.bottleneck_polynomial, SquareSite.Comparison.bottleneck_root, SquareSite.Comparison.edge_ceiling, SquareSite.Comparison.revised_local_tests, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+✔ [6388/6398] Built SquareSite.FiniteClusters (22s)
+✔ [6390/6398] Built SquareSite.Comparison (23s)
+✔ [6392/6398] Built SquareSite.Moments (11s)
+✔ [6394/6398] Built SquareSite.OrderOfLimits (8.1s)
+✔ [6396/6398] Built Solution (17s)
+Build completed successfully (6398 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.threshold_moments_converge, SquareSite.threshold_factorial_formula, SquareSite.fixed_depth_moments, SquareSite.first_moment_example, SquareSite.Comparison.bottleneck_polynomial, SquareSite.Comparison.bottleneck_root, SquareSite.Comparison.edge_ceiling, SquareSite.Comparison.revised_local_tests, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+Running nanoda kernel on solution
+nanoda kernel accepts the solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
+Comparator exit code 0
+[  854.645353] reboot: Power down
+
+Separate #print axioms audit of the same Solution targets
+'SquareSite.threshold_moments_converge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.threshold_factorial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.fixed_depth_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.first_moment_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.Comparison.bottleneck_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.Comparison.bottleneck_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.Comparison.edge_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.Comparison.revised_local_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
