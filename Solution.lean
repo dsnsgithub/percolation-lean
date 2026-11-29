@@ -1,5 +1,8 @@
 module
 
+public import SquareSite.Diagonal
+public import SquareSite.Diamond
+public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.LocalTests
@@ -22,6 +25,34 @@ theorem fixed_depth_moments (n : ℕ) :
     Tendsto (fun k ↦ (moment k n : ℝ)) atTop (𝓝 0) := fixed_depth_limit n
 
 theorem first_moment_example : moment 1 0 = 8/15 := by decide +kernel
+
+theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :
+    clusterTail n p = marks.real (clusterSizeEvent p n) := clusterTail_eq_measure n p
+
+theorem finite_moment_bounds (k n : ℕ) (s t : unitInterval) :
+    (s : ℝ) * (1 - k * clusterTail n s) ≤ (moment k n : ℝ) ∧
+    (moment k n : ℝ) ≤ (t : ℝ) + (1 - t : ℝ) * (1 - theta t)^k := moment_bounds k n s t
+
+theorem diagonal_with_tail_estimate
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := diagonal_limit_of_subcritical_tail hsub
+
+theorem finite_domain_lower_test (d : Finset Site) (hd : (0,0) ∈ d) (p : unitInterval)
+    (h : exitCost d (p : ℝ) < 1) : theta p = 0 ∧ p ≤ criticalProbability := finite_exit_criterion d hd p h
+
+theorem radius_two_exit_polynomial (p : unitInterval) :
+    exitCost (ball 2) (p : ℝ) = 28*(p : ℝ)^3 - 16*(p : ℝ)^4 := diamond_cost p
+
+theorem radius_two_threshold_bound : ∃! a : ℝ,
+    a ∈ Ioo (35518486/100000000 : ℝ) (35518487/100000000) ∧
+    28*a^3 - 16*a^4 = 1 ∧ a ≤ (criticalProbability : ℝ) := diamond_root_bound
+
+theorem critical_cluster_size (n : ℕ) :
+    1 ≤ 4*(n+2 : ℝ)*clusterTail n criticalProbability := critical_tail_bound n
+
+theorem threshold_from_finite_tests
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    criticalProbability = sSup {p : unitInterval | ∃ n, exitCost (ball n) (p : ℝ) < 1} := critical_eq_sup_exit_tests hsub
 
 namespace Comparison
 

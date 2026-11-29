@@ -78,4 +78,14 @@ There is no probability, real comparison, or infinite-lattice oracle in its comp
 def moment (k n : ℕ) : ℚ :=
   ∑ a ∈ Fintype.piFinset (fun _ : Fin k ↦ stoppedMasks n), weight (openCount a) (closedCount n a)
 
+def clusterSizeEvent (p : unitInterval) (n : ℕ) : Set Ranks :=
+  {u | ∃ s : Finset Site, n < s.card ∧ ∀ z ∈ s, Reach (occupiedAt p u) z}
+
+def clusterSizeMasks (n : ℕ) : Finset (Finset Site) :=
+  (ball n).powerset.filter fun a ↦ n < (reached (fun z ↦ decide (z ∈ a)) n).card
+
+/-- A finite polynomial for the probability of a cluster larger than n. -/
+def clusterTail (n : ℕ) (p : unitInterval) : ℝ :=
+  ∑ a ∈ clusterSizeMasks n, (p : ℝ) ^ a.card * (1 - p : ℝ) ^ ((ball n) \ a).card
+
 end SquareSite

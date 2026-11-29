@@ -12,10 +12,10 @@ namespace SquareSite
 
 variable {o o' : Site → Bool} {z : Site} {m n : ℕ}
 
-private theorem reached_subset_succ (o : Site → Bool) (n : ℕ) :
+theorem reached_subset_succ (o : Site → Bool) (n : ℕ) :
     reached o n ⊆ reached o (n + 1) := Finset.subset_union_left
 
-private theorem reached_mono_time (o : Site → Bool) : Monotone (reached o) :=
+theorem reached_mono_time (o : Site → Bool) : Monotone (reached o) :=
   monotone_nat_of_le_succ (reached_subset_succ o)
 
 private theorem mem_reached_succ :
@@ -23,7 +23,7 @@ private theorem mem_reached_succ :
       z ∈ reached o n ∨ (∃ u ∈ reached o n, z ∈ neighbors u) ∧ o z = true := by
   simp [reached]
 
-private theorem reached_mono_sites (h : ∀ u, o u = true → o' u = true) (n : ℕ) :
+theorem reached_mono_sites (h : ∀ u, o u = true → o' u = true) (n : ℕ) :
     reached o n ⊆ reached o' n := by
   induction n with
   | zero =>
@@ -41,7 +41,7 @@ private theorem reached_mono_sites (h : ∀ u, o u = true → o' u = true) (n : 
 private theorem reached_subset_ball (o : Site → Bool) (n : ℕ) : reached o n ⊆ ball n :=
   reached_mono_sites (fun _ _ ↦ rfl) n
 
-private theorem reached_congr (h : ∀ u ∈ ball n, o u = o' u) : reached o n = reached o' n := by
+theorem reached_congr (h : ∀ u ∈ ball n, o u = o' u) : reached o n = reached o' n := by
   induction n with
   | zero => simp [reached, h (0, 0) (by simp [ball, reached])]
   | succ n ih =>
@@ -75,10 +75,24 @@ theorem reach_iff_mem_reached : Reach o z ↔ ∃ n, z ∈ reached o n := by
       · exact ih hn
       · exact Reach.step (ih hu) edge h
 
-private theorem stops_succ (h : stops o n) : stops o (n + 1) := by
+theorem stops_succ (h : stops o n) : stops o (n + 1) := by
   change reached o (n + 2) = reached o (n + 1)
   unfold reached
   rw [show reached o (n + 1) = reached o n from h]
+
+/-- After a search has stopped, its frontier stays empty at every later step. -/
+theorem reached_eq_of_stops (hn : stops o n) (k : ℕ) : reached o (n + k) = reached o n := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change reached o (n + k + 1) = reached o n
+    calc
+      _ = reached o (n + 1) := by simp only [reached, ih]
+      _ = _ := hn
+
+theorem mem_reached_of_stops (hn : stops o n) (hz : Reach o z) : z ∈ reached o n := by
+  obtain ⟨m, hm⟩ := reach_iff_mem_reached.mp hz
+  exact reached_eq_of_stops hn m ▸ (reached_mono_time o (Nat.le_add_left m n) hm)
 
 /-- The search stops in finite time exactly when the actual origin cluster is finite. -/
 theorem finite_iff_stops : (Set.ofPred (Reach o)).Finite ↔ ∃ n, stops o n := by
@@ -96,37 +110,26 @@ theorem finite_iff_stops : (Set.ofPred (Reach o)).Finite ↔ ∃ n, stops o n :=
     exact reached_mono_time o (Finset.le_sup (f := fun z ↦ (witness z).choose)
       (s.mem_attach v)) (witness v).choose_spec
   · rintro ⟨n, hn⟩
-    have stable (k : ℕ) : reached o (n + k) = reached o n := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        change reached o (n + k + 1) = reached o n
-        calc
-          _ = reached o (n + 1) := by simp only [reached, ih]
-          _ = _ := hn
-    apply (reached o n).finite_toSet.subset
-    intro z hz
-    obtain ⟨m, hm⟩ := reach_iff_mem_reached.mp hz
-    exact stable m ▸ (reached_mono_time o (Nat.le_add_left m n) hm)
+    exact (reached o n).finite_toSet.subset (fun _ hz ↦ mem_reached_of_stops hn hz)
 
 /-- A cylinder specifies exactly which sites of s are open. -/
-private def pattern (p : unitInterval) (s a : Finset Site) : Set Ranks :=
+def pattern (p : unitInterval) (s a : Finset Site) : Set Ranks :=
   (s : Set Site).pi fun z ↦ if z ∈ a then Iic p else Ioi p
 
-private theorem pattern_mem {p : unitInterval} {s a : Finset Site} {u : Ranks} :
+theorem pattern_mem {p : unitInterval} {s a : Finset Site} {u : Ranks} :
     u ∈ pattern p s a ↔ ∀ z ∈ s, occupiedAt p u z = decide (z ∈ a) := by
   simp only [pattern, Set.mem_pi, Finset.mem_coe]
   apply forall₂_congr
   intro z _
   by_cases h : z ∈ a <;> simp [h, occupiedAt]
 
-private theorem pattern_measurable (p : unitInterval) (s a : Finset Site) :
+theorem pattern_measurable (p : unitInterval) (s a : Finset Site) :
     MeasurableSet (pattern p s a) := by
   apply MeasurableSet.pi s.countable_toSet
   intro z _
   split <;> measurability
 
-private theorem pattern_mass (p : unitInterval) {s a : Finset Site} (ha : a ⊆ s) :
+theorem pattern_mass (p : unitInterval) {s a : Finset Site} (ha : a ⊆ s) :
     marks.real (pattern p s a) = (p : ℝ) ^ a.card * (1 - p : ℝ) ^ (s \ a).card := by
   rw [measureReal_def, marks, pattern, Measure.infinitePi_pi]
   · simp only [apply_ite volume, unitInterval.volume_Iic, unitInterval.volume_Ioi]
@@ -135,6 +138,23 @@ private theorem pattern_mass (p : unitInterval) {s a : Finset Site} (ha : a ⊆ 
     simp [ENNReal.toReal_ofReal p.2.1, ENNReal.toReal_ofReal (sub_nonneg.mpr p.2.2)]
   · intro z _
     split <;> measurability
+
+/-- Enumerating disjoint masks gives the probability of any finite family of patterns. -/
+theorem measure_pattern_family (p : unitInterval) (s : Finset Site) (family : Finset (Finset Site))
+    (hs : ∀ a ∈ family, a ⊆ s) :
+    marks.real (⋃ a ∈ family, pattern p s a) =
+      ∑ a ∈ family, (p : ℝ) ^ a.card * (1 - p : ℝ) ^ (s \ a).card := by
+  rw [measureReal_biUnion_finset]
+  · exact Finset.sum_congr rfl fun a ha ↦ pattern_mass p (hs a ha)
+  · intro a ha b hb hab
+    apply Set.disjoint_left.mpr
+    intro u hua hub
+    apply hab
+    ext z
+    by_cases hz : z ∈ s
+    · simpa using (pattern_mem.mp hua z hz).symm.trans (pattern_mem.mp hub z hz)
+    · exact iff_of_false (fun h ↦ hz (hs a ha h)) (fun h ↦ hz (hs b hb h))
+  · exact fun a _ ↦ pattern_measurable p _ a
 
 def stoppedEvent (p : unitInterval) (n : ℕ) : Set Ranks :=
   {u | stops (occupiedAt p u) n}
@@ -160,7 +180,7 @@ private theorem stoppedEvent_decomposition (p : unitInterval) (n : ℕ) :
   · rintro ⟨a, ha, hu⟩
     exact (local_test hu).mpr (Finset.mem_filter.mp ha).2
 
-private theorem stoppedEvent_measurable (p : unitInterval) (n : ℕ) :
+theorem stoppedEvent_measurable (p : unitInterval) (n : ℕ) :
     MeasurableSet (stoppedEvent p n) := by
   rw [stoppedEvent_decomposition]
   exact (stoppedMasks n).measurableSet_biUnion
@@ -172,20 +192,9 @@ def stoppedProbability (n : ℕ) (p : unitInterval) : ℝ :=
 
 theorem stoppedProbability_eq_measure (n : ℕ) (p : unitInterval) :
     stoppedProbability n p = marks.real (stoppedEvent p n) := by
-  rw [stoppedEvent_decomposition, measureReal_biUnion_finset]
-  · exact Finset.sum_congr rfl fun a ha ↦
-      (pattern_mass p (Finset.mem_powerset.mp (Finset.mem_filter.mp ha).1)).symm
-  · intro a ha b hb hab
-    apply Set.disjoint_left.mpr
-    intro u hua hub
-    apply hab
-    have ha' := Finset.mem_powerset.mp (Finset.mem_filter.mp ha).1
-    have hb' := Finset.mem_powerset.mp (Finset.mem_filter.mp hb).1
-    ext z
-    by_cases hz : z ∈ ball (n + 1)
-    · simpa using (pattern_mem.mp hua z hz).symm.trans (pattern_mem.mp hub z hz)
-    · exact iff_of_false (fun h ↦ hz (ha' h)) (fun h ↦ hz (hb' h))
-  · exact fun a _ ↦ pattern_measurable p _ a
+  rw [stoppedEvent_decomposition]
+  exact (measure_pattern_family p _ _ (fun a ha ↦
+    Finset.mem_powerset.mp (Finset.mem_filter.mp ha).1)).symm
 
 theorem stoppedProbability_mem (n : ℕ) (p : unitInterval) :
     stoppedProbability n p ∈ Set.Icc (0 : ℝ) 1 := by
