@@ -6,6 +6,7 @@ public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
 public import SquareSite.LocalTests
+public import SquareSite.Duality.Crossing
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
@@ -110,4 +111,42 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
   by sorry
 
 end Comparison
+namespace Duality
+
+open Comparison in
+theorem matching_theta_dominates (p : unitInterval) : theta p ≤ matchingTheta p := by sorry
+
+open Comparison in
+theorem matching_critical_le_critical : matchingCritical ≤ criticalProbability := by sorry
+
+theorem board_crossing_dichotomy (c : Site → Bool) (m n : ℕ) :
+    openCrossingLR c m n ∨ closedStarCrossingBT c m n := by sorry
+
+theorem board_crossing_exclusion (c : Site → Bool) (m n : ℕ) :
+    ¬ (openCrossingLR c m n ∧ closedStarCrossingBT c m n) := by sorry
+
+theorem square_crossing_duality (p : unitInterval) (n : ℕ) :
+    crossProb p n + starCrossProb (unitInterval.symm p) n = 1 := by sorry
+
+open Comparison in
+theorem dual_lower_half_of_crossing
+    (hcross : ∀ p : unitInterval, criticalProbability < p → Tendsto (crossProb p) atTop (𝓝 1))
+    (hstar : ∀ q : unitInterval, matchingCritical < q → Tendsto (starCrossProb q) atTop (𝓝 1)) :
+    1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ) := by sorry
+
+open Comparison in
+theorem dual_upper_half_of_crossing
+    (hcross : ∀ p : unitInterval, p < criticalProbability → Tendsto (crossProb p) atTop (𝓝 0))
+    (hstar : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) ≤ 1 := by sorry
+
+open Comparison in
+theorem dual_of_crossing_estimates
+    (hsup : ∀ p : unitInterval, criticalProbability < p → Tendsto (crossProb p) atTop (𝓝 1))
+    (hsub : ∀ p : unitInterval, p < criticalProbability → Tendsto (crossProb p) atTop (𝓝 0))
+    (hsup' : ∀ q : unitInterval, matchingCritical < q → Tendsto (starCrossProb q) atTop (𝓝 1))
+    (hsub' : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1 := by sorry
+
+end Duality
 end SquareSite

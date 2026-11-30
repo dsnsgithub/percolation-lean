@@ -25,7 +25,15 @@
     "SquareSite.Comparison.matching_graph_embedding",
     "SquareSite.Comparison.matching_probability_bound",
     "SquareSite.Comparison.exploration_reduction",
-    "SquareSite.Comparison.tuned_batch_coupling"
+    "SquareSite.Comparison.tuned_batch_coupling",
+    "SquareSite.Duality.matching_theta_dominates",
+    "SquareSite.Duality.matching_critical_le_critical",
+    "SquareSite.Duality.board_crossing_dichotomy",
+    "SquareSite.Duality.board_crossing_exclusion",
+    "SquareSite.Duality.square_crossing_duality",
+    "SquareSite.Duality.dual_lower_half_of_crossing",
+    "SquareSite.Duality.dual_upper_half_of_crossing",
+    "SquareSite.Duality.dual_of_crossing_estimates"
   ],
   "permitted_axioms": [
     "propext",
