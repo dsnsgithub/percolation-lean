@@ -9,6 +9,7 @@ public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
 public import SquareSite.Peierls
+public import SquareSite.CrossingUpper
 
 public section
 
@@ -76,6 +77,16 @@ theorem peierls_threshold_bound (hD : PlanarDuality) :
     (criticalProbability : ℝ) ≤ 10 / 11 ∧
       ∀ p : unitInterval, (10 / 11 : ℝ) ≤ p → (2 / 99 : ℝ) ≤ theta p :=
   critical_le_ten_elevenths hD
+
+theorem crossing_theta_lower_unconditional (p : unitInterval) (hp : 8 * (1 - (p : ℝ)) < 1) :
+    (p : ℝ) ^ 3 - (1 - p) * (2 * (8 * (1 - p) / (1 - 8 * (1 - p)) ^ 2) + 1 / (1 - 8 * (1 - p)))
+      ≤ theta p :=
+  theta_lower_from_crossings p hp
+
+theorem crossing_threshold_unconditional :
+    (criticalProbability : ℝ) ≤ 37 / 40 ∧
+      ∀ p : unitInterval, (37 / 40 : ℝ) ≤ p → (2653 / 64000 : ℝ) ≤ theta p :=
+  threshold_from_crossings
 
 namespace Comparison
 

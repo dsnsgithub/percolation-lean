@@ -39,4 +39,12 @@ def closedStarCrossingBT (c : Site → Bool) (m n : ℕ) : Prop :=
   ∃ a b : Site, inBoard m n a ∧ a.2 = 0 ∧ c a = false ∧ b.2 = (n : ℤ) ∧
     Relation.ReflTransGen (closedStarStep c m n) a b
 
+/-- Probability of an open nearest-neighbour left-right crossing of `[0,n]²` at density `p`. -/
+noncomputable def crossProb (p : unitInterval) (n : ℕ) : ℝ :=
+  marks.real {u | openCrossingLR (occupiedAt p u) n n}
+
+/-- Open `*`-crossing at density `q`: a closed crossing for the complementary colouring. -/
+noncomputable def starCrossProb (q : unitInterval) (n : ℕ) : ℝ :=
+  marks.real {u | closedStarCrossingBT (fun z ↦ !decide (u z ≤ q)) n n}
+
 end SquareSite.Duality

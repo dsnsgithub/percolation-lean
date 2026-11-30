@@ -19,6 +19,8 @@
     "SquareSite.upper_test_of_theta_pos",
     "SquareSite.peierls_theta_lower",
     "SquareSite.peierls_threshold_bound",
+    "SquareSite.crossing_theta_lower_unconditional",
+    "SquareSite.crossing_threshold_unconditional",
     "SquareSite.Comparison.bottleneck_polynomial",
     "SquareSite.Comparison.bottleneck_root",
     "SquareSite.Comparison.edge_ceiling",

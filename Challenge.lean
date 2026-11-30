@@ -76,6 +76,14 @@ theorem peierls_threshold_bound (hD : PlanarDuality) :
     (criticalProbability : ℝ) ≤ 10 / 11 ∧
       ∀ p : unitInterval, (10 / 11 : ℝ) ≤ p → (2 / 99 : ℝ) ≤ theta p := by sorry
 
+theorem crossing_theta_lower_unconditional (p : unitInterval) (hp : 8 * (1 - (p : ℝ)) < 1) :
+    (p : ℝ) ^ 3 - (1 - p) * (2 * (8 * (1 - p) / (1 - 8 * (1 - p)) ^ 2) + 1 / (1 - 8 * (1 - p)))
+      ≤ theta p := by sorry
+
+theorem crossing_threshold_unconditional :
+    (criticalProbability : ℝ) ≤ 37 / 40 ∧
+      ∀ p : unitInterval, (37 / 40 : ℝ) ≤ p → (2653 / 64000 : ℝ) ≤ theta p := by sorry
+
 namespace Comparison
 
 theorem bottleneck_polynomial (q : ℝ) : slack q = -polynomial q / 708 := by sorry
