@@ -7,21 +7,19 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Rat.Defs
 
-/-! # Trusted statement for Lean Comparator
+/-! # Model definitions (Mathlib-only)
 
-This file is the Comparator challenge module (see `comparator.json`). It imports **only Mathlib**:
-every definition needed to state the targets is written out below, followed by the target
-theorems with `sorry`. An auditor needs to read only this file (plus Mathlib).
+This file imports **only Mathlib** and is the single source of truth for every definition the
+Comparator targets mention: the site-percolation model on ℤ², `theta`, `criticalProbability`,
+the finite moments and cluster tails, the finite exit tests, and the two-layer comparison model.
 
-The definitions are verbatim copies of the model files in `SquareSite/` (`Model`, `ExitModel`,
-`ComparisonLaw`, `LocalTests`, `LayerModel`, `TransportModel`). The solution (`Solution.lean`)
-imports `SquareSite` instead, and Comparator checks, constant by constant, that every
-definition reachable from a target statement is *identical* (same kernel term) in this file and
-in the solution. So if the two copies ever drift apart, `lake comparator` fails; it cannot
-silently accept a solution about different objects. -/
+Both `Challenge.lean` (the target statements, with `sorry`) and `Solution.lean` (the proofs) build
+on these definitions, so an auditor checks the model here and the statements in `Challenge.lean`.
+The old modules `SquareSite.Model`, `ExitModel`, `ComparisonLaw`, `LocalTests`, `LayerModel` and
+`TransportModel` are now one-line re-exports of this file. -/
 
 
-/-! ### Copied verbatim from `SquareSite/Model.lean` -/
+/-! ## Formerly `SquareSite/Model.lean` -/
 
 /-! Independent nearest-neighbour site percolation on the infinite square lattice, and a
 finite enumeration using only integers and rationals. -/
@@ -63,13 +61,6 @@ noncomputable def theta (p : unitInterval) : ℝ := marks.real (percolates p)
 /-- The infimum is taken in the complete lattice [0,1]. -/
 noncomputable def criticalProbability : unitInterval := sInf {p | 0 < theta p}
 
-/- Audit note (not in `SquareSite/Model.lean`): Lean caches `match` auxiliaries per file. In
-`SquareSite/` the definition `rationalLowerBound` lives in another module (`ExitModel`) and gets
-its own auxiliary `rationalLowerBound.match_3`; in this single file it would reuse
-`reached.match_1`, which Comparator would reject as a different constant. The cache is keyed on
-this code-generation option, so switching it off for `reached` keeps the two apart. The kernel
-declarations are unaffected (Comparator checks them). -/
-set_option bootstrap.genMatcherCode false in
 /-- The sites reached in at most n nearest-neighbour steps. -/
 def reached (occupied : Site → Bool) : ℕ → Finset Site
   | 0 => if occupied (0, 0) then {(0, 0)} else ∅
@@ -116,9 +107,9 @@ def clusterTail (n : ℕ) (p : unitInterval) : ℝ :=
 
 end SquareSite
 
-end -- section (SquareSite/Model.lean)
+end -- section (formerly SquareSite/Model.lean)
 
-/-! ### Copied verbatim from `SquareSite/ExitModel.lean` -/
+/-! ## Formerly `SquareSite/ExitModel.lean` -/
 
 /-! A finite test for extinction. Each connected open cluster in D fixes open sites
 in the cluster and closed sites on its boundary inside D. -/
@@ -163,9 +154,9 @@ def rationalLowerBound : ℕ → ℚ
 
 end SquareSite
 
-end -- section (SquareSite/ExitModel.lean)
+end -- section (formerly SquareSite/ExitModel.lean)
 
-/-! ### Copied verbatim from `SquareSite/ComparisonLaw.lean` -/
+/-! ## Formerly `SquareSite/ComparisonLaw.lean` -/
 
 /-! The (2,1), v = 1 test from the attached two-layer comparison.
 All masses below use the note's convention of multiplying by the positive normalizer 1 + q. -/
@@ -202,9 +193,9 @@ def singleEdgeMass (q rW rS rC : ℝ) : ℝ :=
 
 end SquareSite.Comparison
 
-end -- section (SquareSite/ComparisonLaw.lean)
+end -- section (formerly SquareSite/ComparisonLaw.lean)
 
-/-! ### Copied verbatim from `SquareSite/LocalTests.lean` -/
+/-! ## Formerly `SquareSite/LocalTests.lean` -/
 
 /-! Finite rational tests from pages 3–5 of the attachment. A mask is the set of successful
 slots. Majority slots are numbered from 0, and the optional minority slot comes last. -/
@@ -273,16 +264,8 @@ def recordFactor (q h : ℚ) (m j : ℕ) (b : Option Bool) (a : Parent) (cfg : S
     else q^2 * A (some false) + (1-h)*(1-q)*q * A (some true)
   | _ => A b
 
-section
-/- Audit note (not in `SquareSite/LocalTests.lean`): this file imports more of Mathlib, under
-which `min` on `ℚ` would elaborate via the alias `Rat.instInf`. Pin `Rat.instMin` so the kernel term
-is identical to the solution's; Comparator checks this. -/
-attribute [local instance high] Rat.instMin
-
 def inputFloor (m : ℕ) (cfg : Settings := {}) : ℚ :=
   if m = 2 then cfg.sameFloor else min (1/5) cfg.sameFloor
-
-end
 
 /-- Descendant, orientation-change and same-orientation inequalities, with T=N=1/5
 and Z supplied by the settings. The latter two only apply if a child of the indicated kind succeeded. -/
@@ -353,9 +336,9 @@ instance (q h : ℚ) (cfg : Settings) : Decidable (normalized q h cfg) := by
 
 end SquareSite.Comparison.Local
 
-end -- section (SquareSite/LocalTests.lean)
+end -- section (formerly SquareSite/LocalTests.lean)
 
-/-! ### Copied verbatim from `SquareSite/LayerModel.lean` -/
+/-! ## Formerly `SquareSite/LayerModel.lean` -/
 
 /-! The two-layer column graph in the attachment and the matching square lattice. -/
 
@@ -398,33 +381,13 @@ noncomputable def layerTheta (p : unitInterval) : ℝ :=
 noncomputable def matchingTheta (p : unitInterval) : ℝ :=
   marks.real (graphPercolates matchingAdjacent (0,0) p)
 
-/- Audit note (not in `SquareSite/LayerModel.lean`): the `Fact (0 ≤ 1)` argument of the order on
-`unitInterval` is a proof, which Lean abstracts into an auxiliary theorem. Compiled as its own
-module, `SquareSite/LayerModel.lean` names it `matchingCritical._proof_1`; in this single file Lean
-would instead reuse `criticalProbability._proof_1`, which Comparator would (correctly) reject as a
-different term. So we state that same auxiliary theorem explicitly and let instance search use it. -/
-set_option linter.auxLemma false in
-theorem matchingCritical._proof_1 : Fact (@LE.le ℝ (@Preorder.toLE ℝ (@PartialOrder.toPreorder ℝ
-    (@ConditionallyCompletePartialOrderSup.toPartialOrder ℝ
-      (@ConditionallyCompletePartialOrder.toConditionallyCompletePartialOrderSup ℝ
-        (@ConditionallyCompleteLattice.toConditionallyCompletePartialOrder ℝ
-          (@ConditionallyCompleteLinearOrder.toConditionallyCompleteLattice ℝ
-            Real.instConditionallyCompleteLinearOrder)))))) 0 1) :=
-  ZeroLEOneClass.factZeroLeOne
-
-section
-set_option linter.auxLemma false
-attribute [local instance high] matchingCritical._proof_1
-
 noncomputable def matchingCritical : unitInterval := sInf {p | 0 < matchingTheta p}
-
-end
 
 end SquareSite.Comparison
 
-end -- section (SquareSite/LayerModel.lean)
+end -- section (formerly SquareSite/LayerModel.lean)
 
-/-! ### Copied verbatim from `SquareSite/TransportModel.lean` -/
+/-! ## Formerly `SquareSite/TransportModel.lean` -/
 
 @[expose] public section
 
@@ -454,108 +417,4 @@ structure MaskTransport {R : Type*} [AddCommMonoid R] [Preorder R] (s : Shape)
 
 end SquareSite.Comparison.Local
 
-end -- section (SquareSite/TransportModel.lean)
-
-/-! ## Targets -/
-
-public section
-
-open Set Filter
-open scoped Topology
-
-namespace SquareSite
-
-theorem threshold_moments_converge : ∃ f : ℕ → ℝ,
-    (∀ k, Tendsto (fun n ↦ (moment k n : ℝ)) atTop (𝓝 (f k))) ∧
-    Tendsto f atTop (𝓝 (criticalProbability : ℝ)) := by sorry
-
-theorem threshold_factorial_formula : (criticalProbability : ℝ) =
-    limUnder atTop (fun k ↦ limUnder atTop (fun n ↦ (moment k n : ℝ))) := by sorry
-
-theorem fixed_depth_moments (n : ℕ) :
-    Tendsto (fun k ↦ (moment k n : ℝ)) atTop (𝓝 0) := by sorry
-
-theorem first_moment_example : moment 1 0 = 8/15 := by sorry
-
-theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :
-    clusterTail n p = marks.real (clusterSizeEvent p n) := by sorry
-
-theorem finite_moment_bounds (k n : ℕ) (s t : unitInterval) :
-    (s : ℝ) * (1 - k * clusterTail n s) ≤ (moment k n : ℝ) ∧
-    (moment k n : ℝ) ≤ (t : ℝ) + (1 - t : ℝ) * (1 - theta t)^k := by sorry
-
-theorem diagonal_with_tail_estimate
-    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
-
-theorem finite_domain_lower_test (d : Finset Site) (hd : (0,0) ∈ d) (p : unitInterval)
-    (h : exitCost d (p : ℝ) < 1) : theta p = 0 ∧ p ≤ criticalProbability := by sorry
-
-theorem radius_two_exit_polynomial (p : unitInterval) :
-    exitCost (ball 2) (p : ℝ) = 28*(p : ℝ)^3 - 16*(p : ℝ)^4 := by sorry
-
-theorem radius_two_threshold_bound : ∃! a : ℝ,
-    a ∈ Ioo (35518486/100000000 : ℝ) (35518487/100000000) ∧
-    28*a^3 - 16*a^4 = 1 ∧ a ≤ (criticalProbability : ℝ) := by sorry
-
-theorem critical_cluster_size (n : ℕ) :
-    1 ≤ 4*(n+2 : ℝ)*clusterTail n criticalProbability := by sorry
-
-theorem threshold_from_finite_tests
-    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
-    criticalProbability = sSup {p : unitInterval | ∃ n, exitCost (ball n) (p : ℝ) < 1} := by sorry
-
-theorem rational_search_bounds : Monotone rationalLowerBound ∧
-    ∀ n, (rationalLowerBound n : ℝ) ≤ (criticalProbability : ℝ) := by sorry
-
-theorem rational_search_exhaustive
-    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
-
-namespace Comparison
-
-theorem bottleneck_polynomial (q : ℝ) : slack q = -polynomial q / 708 := by sorry
-
-theorem bottleneck_root : ∃! a : ℝ, a ∈ Ioo (55921/100000 : ℝ) (55922/100000) ∧
-    polynomial a = 0 ∧ slack a = 0 ∧ ∀ q ∈ Ioc a 1, slack q < 0 := by sorry
-
-theorem edge_ceiling {q rW rS rC : ℝ} (hq : q ∈ Icc (0 : ℝ) 1)
-    (hW : rW ≤ 1) (hS : rS ≤ 1) (hC : rC ≤ 1)
-    (hdom : (1+q)*q ≤ singleEdgeMass q rW rS rC) : 3*q^2 ≤ 1 := by sorry
-
-theorem revised_local_tests : Local.allTests (279613/500000) (45/83) := by sorry
-
-theorem fixed_rule_window :
-    Local.allTests (55922789/100000000) (677777/1250000) ∧
-    ∀ q h : ℚ, 0 ≤ h → h ≤ 1 → Local.allTests q h → q < 55922790/100000000 := by sorry
-
-theorem tuned_local_tests :
-    let q : ℚ := 5592361/10000000
-    let h : ℚ := 54253476/100000000
-    Local.admissible q h Local.tunedSettings ∧ Local.normalized q h Local.tunedSettings ∧
-    Local.allTests q h Local.tunedSettings := by sorry
-
-theorem matching_graph_embedding : Function.Bijective layerCoordinates ∧
-    (∀ a b, layerAdjacent a b → matchingAdjacent (layerCoordinates a) (layerCoordinates b)) ∧
-    marks.map (fun (u : Ranks) v ↦ u (layerCoordinates v)) = layerMarks :=
-  by sorry
-
-theorem matching_probability_bound (p : unitInterval) : layerTheta p ≤ matchingTheta p :=
-  by sorry
-
-theorem exploration_reduction (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
-    (hdual : (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1)
-    (htransfer : 0 < theta q → 0 < layerTheta p) : q ≤ criticalProbability :=
-  by sorry
-
-theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : ℝ)
-    (hl : (Local.inputFloor s.majority Local.tunedSettings : ℝ) ≤ v) (hu : v ≤ 1) :
-    let q : ℚ := 5592361/10000000
-    let h : ℚ := 54253476/100000000
-    (∑ x ∈ s.masks, Local.independentMass q s x) = 1 ∧
-    ∃ w, Local.MaskTransport s (fun x ↦ (Local.independentMass q s x : ℝ))
-      (fun y ↦ Local.observedMass q h s v y Local.tunedSettings) w :=
-  by sorry
-
-end Comparison
-end SquareSite
+end -- section (formerly SquareSite/TransportModel.lean)
