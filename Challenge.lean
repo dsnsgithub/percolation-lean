@@ -29,6 +29,39 @@ theorem fixed_depth_moments (n : ℕ) :
 
 theorem first_moment_example : moment 1 0 = 8/15 := by sorry
 
+theorem finite_witness_iff_subcritical (p : unitInterval) :
+    p < criticalProbability ↔ ∃ d : Finset Site, (0,0) ∈ d ∧ exitCost d (p : ℝ) < 1 :=
+  by sorry
+
+theorem supercritical_density_bound (p : unitInterval) (hp : criticalProbability ≤ p) :
+    (p : ℝ) - criticalProbability ≤ (1-(criticalProbability : ℝ)) * theta p :=
+  by sorry
+
+theorem finite_tail_density_lower_bound (n : ℕ) (p : unitInterval) :
+    (p : ℝ) - clusterTail n p ≤ (criticalProbability : ℝ) :=
+  by sorry
+
+theorem truncated_susceptibility_bound (d : Finset Site) (hd : (0,0) ∈ d) (p : unitInterval)
+    (h : exitCost d (p : ℝ) < 1) (n : ℕ) :
+    ∑ j ∈ Finset.range n, clusterTail j p ≤ d.card / (1-exitCost d (p : ℝ)) :=
+  by sorry
+
+theorem subcritical_tail_decay (p : unitInterval) (hp : p < criticalProbability) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)*clusterTail n p) atTop (𝓝 0) :=
+  by sorry
+
+theorem rational_search_converges :
+    Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  by sorry
+
+theorem critical_from_diamonds :
+    criticalProbability = sSup {p : unitInterval | ∃ n, exitCost (ball n) (p : ℝ) < 1} :=
+  by sorry
+
+theorem factorial_diagonal_converges :
+    Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  by sorry
+
 theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :
     clusterTail n p = marks.real (clusterSizeEvent p n) := by sorry
 
