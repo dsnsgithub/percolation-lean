@@ -25,18 +25,13 @@ def starDirs : Fin 8 → Site :=
   ![(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 
 theorem exists_starDir {z w : Site} (h : starAdj z w) : ∃ d, w = z + starDirs d := by
-  unfold starAdj at h
   obtain ⟨a, b⟩ := z
   obtain ⟨x, y⟩ := w
-  simp only at h
-  have h1 : |x - a| ≤ 1 := h ▸ le_max_left _ _
-  have h2 : |y - b| ≤ 1 := h ▸ le_max_right _ _
-  rw [abs_le] at h1 h2
+  obtain ⟨hne, h1, h1', h2, h2'⟩ := h
+  simp only at h1 h1' h2 h2'
   obtain ⟨u, rfl⟩ : ∃ u, x = a + u := ⟨x - a, by ring⟩
   obtain ⟨v, rfl⟩ : ∃ v, y = b + v := ⟨y - b, by ring⟩
-  simp only [add_sub_cancel_left] at h h1 h2
-  obtain ⟨h1, h1'⟩ := h1
-  obtain ⟨h2, h2'⟩ := h2
+  simp only [add_sub_cancel_left] at h1 h1' h2 h2'
   interval_cases u <;> interval_cases v <;> first
     | (refine ⟨0, ?_⟩; simp [starDirs]; done)
     | (refine ⟨1, ?_⟩; simp [starDirs]; done)
@@ -46,26 +41,29 @@ theorem exists_starDir {z w : Site} (h : starAdj z w) : ∃ d, w = z + starDirs 
     | (refine ⟨5, ?_⟩; simp [starDirs]; done)
     | (refine ⟨6, ?_⟩; simp [starDirs]; done)
     | (refine ⟨7, ?_⟩; simp [starDirs]; done)
-    | (exfalso; simp at h)
+    | (exfalso; simp at hne)
 
 /-- The walk with prescribed king moves. -/
-def starWalk (k : ℤ) {ℓ : ℕ} (s : Fin ℓ → Fin 8) : ℕ → Site
-  | 0 => (k, 0)
-  | n + 1 => starWalk k s n + (if h : n < ℓ then starDirs (s ⟨n, h⟩) else 0)
+def starWalk (z : Site) {ℓ : ℕ} (s : Fin ℓ → Fin 8) : ℕ → Site
+  | 0 => z
+  | n + 1 => starWalk z s n + (if h : n < ℓ then starDirs (s ⟨n, h⟩) else 0)
 
-def walkSet (k : ℤ) {ℓ : ℕ} (s : Fin ℓ → Fin 8) : Finset Site :=
-  (Finset.range (ℓ + 1)).image (starWalk k s)
+def walkSet (z : Site) {ℓ : ℕ} (s : Fin ℓ → Fin 8) : Finset Site :=
+  (Finset.range (ℓ + 1)).image (starWalk z s)
+
+def closedPathEventFrom (p : unitInterval) (ℓ : ℕ) (z : Site) : Set Ranks :=
+  {u | ClosedStarPathFrom (occupiedAt p u) ℓ z}
 
 def closedPathEvent (p : unitInterval) (ℓ : ℕ) (k : ℤ) : Set Ranks :=
-  {u | ClosedStarPath (occupiedAt p u) ℓ k}
+  closedPathEventFrom p ℓ (k, 0)
 
-theorem closedPathEvent_subset (p : unitInterval) (ℓ : ℕ) (k : ℤ) :
-    closedPathEvent p ℓ k ⊆ ⋃ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter
-      (fun s ↦ (walkSet k s).card = ℓ + 1), pattern p (walkSet k s) ∅ := by
+theorem closedPathEventFrom_subset (p : unitInterval) (ℓ : ℕ) (z : Site) :
+    closedPathEventFrom p ℓ z ⊆ ⋃ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter
+      (fun s ↦ (walkSet z s).card = ℓ + 1), pattern p (walkSet z s) ∅ := by
   rintro u ⟨c, hinj, h0, hadj, hcl⟩
   have hd (i : Fin ℓ) := exists_starDir (hadj i)
   let s : Fin ℓ → Fin 8 := fun i ↦ (hd i).choose
-  have hw : ∀ n (hn : n < ℓ + 1), starWalk k s n = c ⟨n, hn⟩ := by
+  have hw : ∀ n (hn : n < ℓ + 1), starWalk z s n = c ⟨n, hn⟩ := by
     intro n
     induction n with
     | zero => intro _; simpa [starWalk] using h0.symm
@@ -83,18 +81,19 @@ theorem closedPathEvent_subset (p : unitInterval) (ℓ : ℕ) (k : ℤ) :
     rw [hw a ha, hw b hb] at hab
     simpa using hinj hab
   · apply pattern_mem.mpr
-    intro z hz
+    intro w hz
     obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hz
     rw [hw n (Finset.mem_range.mp hn)]
     simpa using hcl _
 
-theorem closedPathEvent_measure_le (p : unitInterval) (ℓ : ℕ) (k : ℤ) :
-    marks (closedPathEvent p ℓ k) ≤ ENNReal.ofReal (8 ^ ℓ * (1 - p : ℝ) ^ (ℓ + 1)) := by
-  refine (measure_mono (closedPathEvent_subset p ℓ k)).trans ((measure_biUnion_finset_le _ _).trans ?_)
+theorem closedPathEventFrom_measure_le (p : unitInterval) (ℓ : ℕ) (z : Site) :
+    marks (closedPathEventFrom p ℓ z) ≤ ENNReal.ofReal (8 ^ ℓ * (1 - p : ℝ) ^ (ℓ + 1)) := by
+  refine (measure_mono (closedPathEventFrom_subset p ℓ z)).trans
+    ((measure_biUnion_finset_le _ _).trans ?_)
   have hq : (0 : ℝ) ≤ 1 - p := sub_nonneg.mpr p.2.2
-  calc ∑ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter (fun s ↦ (walkSet k s).card = ℓ + 1),
-        marks (pattern p (walkSet k s) ∅)
-      = ∑ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter (fun s ↦ (walkSet k s).card = ℓ + 1),
+  calc ∑ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter (fun s ↦ (walkSet z s).card = ℓ + 1),
+        marks (pattern p (walkSet z s) ∅)
+      = ∑ s ∈ (Finset.univ : Finset (Fin ℓ → Fin 8)).filter (fun s ↦ (walkSet z s).card = ℓ + 1),
         ENNReal.ofReal ((1 - p : ℝ) ^ (ℓ + 1)) := by
         apply Finset.sum_congr rfl
         intro s hs
@@ -106,6 +105,10 @@ theorem closedPathEvent_measure_le (p : unitInterval) (ℓ : ℕ) (k : ℤ) :
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
           nsmul_eq_mul, ENNReal.ofReal_mul (by positivity)]
         simp
+
+theorem closedPathEvent_measure_le (p : unitInterval) (ℓ : ℕ) (k : ℤ) :
+    marks (closedPathEvent p ℓ k) ≤ ENNReal.ofReal (8 ^ ℓ * (1 - p : ℝ) ^ (ℓ + 1)) :=
+  closedPathEventFrom_measure_le p ℓ (k, 0)
 
 theorem complement_subset (hD : PlanarDuality) (p : unitInterval) :
     (percolates p)ᶜ ⊆ pattern p {(0, 0)} ∅ ∪
