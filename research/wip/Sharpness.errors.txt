@@ -1,0 +1,43 @@
+SquareSite/Sharpness.lean:32:28: error(lean.unknownIdentifier): Unknown identifier `exists_hasDerivAt_eq_slope`
+SquareSite/Sharpness.lean:32:9: error: Tactic `rcases` failed: `x✝ : ?m.128` is not an inductive datatype
+SquareSite/Sharpness.lean:140:4: error: Type mismatch: After simplification, term
+  Tendsto.const_mul (↑r - ↑q) (Tendsto.sub tendsto_const_nhds hesc)
+ has type
+  Tendsto (fun x => (↑r - ↑q) * (?m.157 - escProb r x)) atTop (𝓝 ((↑r - ↑q) * ?m.157))
+but is expected to have type
+  Tendsto (fun n => (↑r - ↑q) * (1 - escProb r n)) atTop (𝓝 (↑r - ↑q))
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  nhds ↦ 70
+SquareSite/Sharpness.lean:158:9: error: unknown tactic
+SquareSite/Sharpness.lean:157:51: error: unsolved goals
+D : Finset Site
+R : ℕ
+hR : D ⊆ ball R
+x y : ℤ
+a✝ : (x, y) ∉ D
+⊢ (x, 0) ∈ ball x.natAbs
+SquareSite/Sharpness.lean:155:44: error: unsolved goals
+D : Finset Site
+R : ℕ
+hR : D ⊆ ball R
+x y : ℤ
+a✝ : (x, y) ∉ D
+hx : (x, 0) ∈ ball x.natAbs
+⊢ ∃ m, (x, y) ∈ ball m
+SquareSite/Sharpness.lean:153:21: error: unsolved goals
+case insert
+z : Site
+D : Finset Site
+a✝ : z ∉ D
+R : ℕ
+hR : D ⊆ ball R
+m : ℕ
+hm : z ∈ ball m
+⊢ ∃ R, insert z D ⊆ ball R
+SquareSite/Sharpness.lean:194:4: error: Type mismatch
+  sSup finiteTestSet
+has type
+  ↑I
+but is expected to have type
+  ℝ
