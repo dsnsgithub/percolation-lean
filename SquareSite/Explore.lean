@@ -69,7 +69,7 @@ structure ExploreInv (d k c : Finset Site) : Prop where
   animal : k ∈ rootedAnimals d
   closed : c ⊆ boundaryIn d k
 
-private theorem animal_parts {d k : Finset Site} (hk : k ∈ rootedAnimals d) :
+theorem animal_parts {d k : Finset Site} (hk : k ∈ rootedAnimals d) :
     k ⊆ d ∧ (0,0) ∈ k ∧ insideCluster k (fun _ ↦ true) = k := by
   obtain ⟨h1, h2, h3⟩ := Finset.mem_filter.mp hk
   exact ⟨Finset.mem_powerset.mp h1, h2, h3⟩
@@ -132,7 +132,7 @@ private theorem filter_eq_singleton {d k c : Finset Site} (inv : ExploreInv d k 
     intro z hz hzc
     exact (mem_boundaryIn.mp (inv.closed hzc)).2.1 hz
 
-private theorem animalSum_base {R : Type*} [CommRing R] {d k c : Finset Site} (p : R)
+theorem animalSum_base {R : Type*} [CommRing R] {d k c : Finset Site} (p : R)
     (inv : ExploreInv d k c)
     (hnone : ∀ v ∈ d, v ∉ k → v ∉ c → ∀ w ∈ k, v ∉ neighbors w) :
     animalSum d k c p = ((exits d k).card : R) := by
@@ -140,7 +140,7 @@ private theorem animalSum_base {R : Type*} [CommRing R] {d k c : Finset Site} (p
   rw [animalSum, hf, Finset.sum_singleton, hb]
   simp
 
-private theorem animalSum_step {R : Type*} [CommRing R] {d k c : Finset Site} (p : R)
+theorem animalSum_step {R : Type*} [CommRing R] {d k c : Finset Site} (p : R)
     (inv : ExploreInv d k c) {v w : Site} (hv : v ∈ d) (hvk : v ∉ k) (hvc : v ∉ c)
     (hw : w ∈ k) (hvw : v ∈ neighbors w) :
     animalSum d k c p = p * animalSum d (insert v k) c p + (1-p) * animalSum d k (insert v c) p := by
@@ -179,7 +179,7 @@ private theorem animalSum_step {R : Type*} [CommRing R] {d k c : Finset Site} (p
         ((boundaryIn d l).card - (c.card + 1)) + 1 by omega, pow_succ]
       ring
 
-private theorem inv_open {d k c : Finset Site} (inv : ExploreInv d k c) {v w : Site}
+theorem inv_open {d k c : Finset Site} (inv : ExploreInv d k c) {v w : Site}
     (hv : v ∈ d) (hvc : v ∉ c) (hw : w ∈ k) (hvw : v ∈ neighbors w) :
     ExploreInv d (insert v k) c where
   animal := insert_animal inv.animal hv hw hvw
@@ -192,7 +192,7 @@ private theorem inv_open {d k c : Finset Site} (inv : ExploreInv d k c) {v w : S
     · exact hvc hb
     · exact hbk h
 
-private theorem inv_closed {d k c : Finset Site} (inv : ExploreInv d k c) {v w : Site}
+theorem inv_closed {d k c : Finset Site} (inv : ExploreInv d k c) {v w : Site}
     (hv : v ∈ d) (hvk : v ∉ k) (hw : w ∈ k) (hvw : v ∈ neighbors w) :
     ExploreInv d k (insert v c) where
   animal := inv.animal
@@ -239,27 +239,35 @@ theorem explore_eq_animalSum {R : Type*} [CommRing R] (order : List Site) (p : R
         ih _ _ (inv_open inv hvo hvc hw hvw) (hcard _ (by ext; simp; tauto)),
         ih _ _ (inv_closed inv hvo hvk hw hvw) (hcard _ (by ext; simp; tauto))]
 
-theorem exploreCost_eq_exitCost {R : Type*} [CommRing R] (order : List Site)
-    (h0 : ((0,0) : Site) ∈ order) (p : R) :
-    exploreCost order p = exitCost order.toFinset p := by
-  have hd : ((0,0) : Site) ∈ order.toFinset := List.mem_toFinset.mpr h0
-  have single : ({(0,0)} : Finset Site) ∈ rootedAnimals order.toFinset := by
-    refine Finset.mem_filter.mpr ⟨by simpa using hd, by simp, ?_⟩
-    decide +kernel
-  have inv : ExploreInv order.toFinset {(0,0)} ∅ := ⟨single, Finset.empty_subset _⟩
-  have fuel : (order.toFinset \ ({(0,0)} ∪ ∅)).card ≤ order.length :=
-    (Finset.card_le_card Finset.sdiff_subset).trans (List.toFinset_card_le _)
-  rw [exploreCost, explore_eq_animalSum order p _ _ _ inv fuel, animalSum, exitCost,
-    Finset.mul_sum]
+theorem singleton_rootedAnimal {d : Finset Site} (hd : ((0,0) : Site) ∈ d) :
+    ({(0,0)} : Finset Site) ∈ rootedAnimals d := by
+  refine Finset.mem_filter.mpr ⟨by simpa using hd, by simp, ?_⟩
+  decide +kernel
+
+/-- The animal polynomial factors through the exploration started at the open origin. -/
+theorem exitCost_eq_animalSum {R : Type*} [CommRing R] (d : Finset Site) (p : R) :
+    exitCost d p = p * animalSum d {(0,0)} ∅ p := by
+  rw [animalSum, exitCost, Finset.mul_sum]
   apply Finset.sum_congr
-  · apply Finset.filter_true_of_mem
+  · symm
+    apply Finset.filter_true_of_mem
     intro k hk
     exact ⟨Finset.singleton_subset_iff.mpr (animal_parts hk).2.1, Finset.disjoint_empty_right _⟩
   · intro k hk
-    have h1 : 1 ≤ k.card := Finset.card_pos.mpr ⟨_, (animal_parts hk).2.1⟩
+    have h1 : 1 ≤ k.card := Finset.card_pos.mpr ⟨_, (animal_parts (Finset.mem_filter.mp hk).1).2.1⟩
     rw [Finset.card_singleton, Finset.card_empty, Nat.sub_zero, boundaryIn,
       show k.card = (k.card - 1) + 1 by omega, pow_succ]
     simp only [Nat.add_sub_cancel]
     ring
+
+theorem exploreCost_eq_exitCost {R : Type*} [CommRing R] (order : List Site)
+    (h0 : ((0,0) : Site) ∈ order) (p : R) :
+    exploreCost order p = exitCost order.toFinset p := by
+  have hd : ((0,0) : Site) ∈ order.toFinset := List.mem_toFinset.mpr h0
+  have inv : ExploreInv order.toFinset {(0,0)} ∅ :=
+    ⟨singleton_rootedAnimal hd, Finset.empty_subset _⟩
+  have fuel : (order.toFinset \ ({(0,0)} ∪ ∅)).card ≤ order.length :=
+    (Finset.card_le_card Finset.sdiff_subset).trans (List.toFinset_card_le _)
+  rw [exploreCost, explore_eq_animalSum order p _ _ _ inv fuel, exitCost_eq_animalSum]
 
 end SquareSite
