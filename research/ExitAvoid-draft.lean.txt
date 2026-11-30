@@ -1,0 +1,234 @@
+module
+
+public import SquareSite.ExitCriterion
+
+/-! A non-backtracking strengthening of the finite-domain exit test.
+
+When the origin cluster leaves a domain through an exterior site `y`, the rest of the
+infinite path from `y` must avoid the explored cluster, in particular the cluster site `x`
+from which it left. By translation, its probability is at most the percolation probability
+of the origin in the lattice with the neighbour `x - y` removed. Hence exits only need to
+be compared with the four "one neighbour removed" percolation probabilities, and the test
+domain for each of them may omit that neighbour. -/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set
+open scoped unitInterval BigOperators
+
+namespace SquareSite
+
+/-- Ranks with every site of `A` forced to the top rank 1 (closed for every `p < 1`). -/
+@[expose] def closeSites (A : Finset Site) (u : Ranks) : Ranks := fun z ↦ if z ∈ A then 1 else u z
+
+theorem closeSites_measurable (A : Finset Site) : Measurable (closeSites A) := by
+  apply Measurable.of_eval
+  intro v
+  unfold closeSites
+  split
+  · exact measurable_const
+  · exact measurable_pi_apply _
+
+/-- Probability that the origin percolates in the lattice with the sites of `A` closed. -/
+@[expose] noncomputable def thetaAvoid (A : Finset Site) (p : unitInterval) : ℝ :=
+  marks.real (closeSites A ⁻¹' percolates p)
+
+theorem thetaAvoid_empty (p : unitInterval) : thetaAvoid ∅ p = theta p := by
+  have : closeSites ∅ = id := by funext u z; simp [closeSites]
+  simp [thetaAvoid, this, theta]
+
+/-- Expected number of distinct exterior neighbours outside `A` of the origin cluster in `d`. -/
+@[expose] def exitCostAvoid (d A : Finset Site) (p : ℝ) : ℝ :=
+  ∑ k ∈ rootedAnimals d, ((exits d k \ A).card : ℝ) *
+    (p ^ k.card * (1-p) ^ (exposedSites d k \ k).card)
+
+theorem exitCostAvoid_empty (d : Finset Site) (p : ℝ) : exitCostAvoid d ∅ p = exitCost d p := by
+  simp [exitCostAvoid, exitCost]
+
+theorem occupied_closeSites {p : unitInterval} (hp : p < 1) {A : Finset Site} {u : Ranks} {z : Site}
+    (h : occupiedAt p (closeSites A u) z = true) : z ∉ A ∧ occupiedAt p u z = true := by
+  have h' := of_decide_eq_true h
+  by_cases hz : z ∈ A
+  · simp only [closeSites, hz, if_true] at h'
+    exact absurd (lt_of_lt_of_le hp h') (lt_irrefl _)
+  · simp only [closeSites, hz, if_false] at h'
+    exact ⟨hz, decide_eq_true h'⟩
+
+theorem back_mem_neighbors {v x : Site} (h : x ∈ neighbors v) : v - x ∈ neighbors (0,0) := by
+  rcases v with ⟨a, b⟩
+  rcases x with ⟨c, e⟩
+  simp only [neighbors, Finset.mem_insert, Finset.mem_singleton, Prod.ext_iff, Prod.fst_sub,
+    Prod.snd_sub] at h ⊢
+  omega
+
+private def avExteriorRanks (f : Finset Site) (x : Site)
+    (r : ({z : Site // z ∉ f} → unitInterval)) : Ranks :=
+  fun v ↦ if h : x + v ∈ f then 1 else r ⟨x + v, h⟩
+
+private theorem avExteriorRanks_measurable (f : Finset Site) (x : Site) :
+    Measurable (avExteriorRanks f x) := by
+  apply Measurable.of_eval
+  intro v
+  unfold avExteriorRanks
+  split
+  · exact measurable_const
+  · exact measurable_pi_apply _
+
+private def avExteriorEvent (p : unitInterval) (f : Finset Site) (x : Site) : Set Ranks :=
+  (fun (u : Ranks) (v : {z : Site // z ∉ f}) ↦ u v) ⁻¹' (avExteriorRanks f x ⁻¹' percolates p)
+
+private theorem avResidual_subset_exterior (p : unitInterval) (f : Finset Site) (x : Site) :
+    {u : Ranks | (remainder (occupiedAt p u) f x).Infinite} ⊆ avExteriorEvent p f x := by
+  intro u hu
+  apply hu.mono
+  intro z hz
+  apply Reach.mono_occupied (o := fun v ↦ decide (x+v ∉ f) && occupiedAt p u (x+v)) _ hz
+  intro v hv
+  obtain ⟨hf, ho⟩ := Bool.and_eq_true_iff.mp hv
+  have hn := of_decide_eq_true hf
+  simpa [occupiedAt, avExteriorRanks, hn] using ho
+
+private theorem avoid_exterior_mass_le (p : unitInterval) (hp : p < 1) (f : Finset Site)
+    (x b : Site) (hb : x + b ∈ f) :
+    marks.real (avExteriorEvent p f x) ≤ thetaAvoid {b} p := by
+  let shift := fun (u : Ranks) (v : Site) ↦ u (x+v)
+  have sub : avExteriorEvent p f x ⊆ shift ⁻¹' (closeSites {b} ⁻¹' percolates p) := by
+    intro u hu
+    apply hu.mono
+    intro z hz
+    apply Reach.mono_occupied _ hz
+    intro v hv
+    apply decide_eq_true
+    have h := of_decide_eq_true hv
+    change closeSites {b} (shift u) v ≤ p
+    by_cases hmem : x+v ∈ f
+    · have h1 : (1 : unitInterval) ≤ p := by simpa [avExteriorRanks, hmem] using h
+      exact absurd (lt_of_lt_of_le hp h1) (lt_irrefl _)
+    · have hvb : v ≠ b := fun e ↦ hmem (e ▸ hb)
+      simpa [avExteriorRanks, hmem, closeSites, hvb, shift] using h
+  have hmap : marks.map shift = marks := Measure.map_infinitePi_infinitePi_of_inj
+    (P := fun _ : Site ↦ (volume : Measure unitInterval)) (f := fun v ↦ x+v)
+    (fun _ _ h ↦ add_left_cancel h)
+  calc
+    _ ≤ marks.real (shift ⁻¹' (closeSites {b} ⁻¹' percolates p)) :=
+      measureReal_mono sub (measure_ne_top _ _)
+    _ = thetaAvoid {b} p := by
+      have mp : MeasurePreserving shift marks marks :=
+        ⟨Measurable.of_eval fun v ↦ measurable_pi_apply _, hmap⟩
+      exact mp.measureReal_preimage
+        ((percolates_measurable p).preimage (closeSites_measurable _)).nullMeasurableSet
+
+/-- Learning the cluster in the domain exposes its vertices and its inner boundary.
+The exterior continuation is independent of these observations. -/
+private theorem avExposed_exit_mass (p : unitInterval) (hp : p < 1) (f k : Finset Site) (x b : Site)
+    (hb : x + b ∈ f) :
+    marks.real (pattern p f k ∩ avExteriorEvent p f x) ≤
+      marks.real (pattern p f k) * thetaAvoid {b} p := by
+  let obs : Set (f → unitInterval) := univ.pi (fun z ↦ if z.val ∈ k then Iic p else Ioi p)
+  have ho : MeasurableSet obs := MeasurableSet.univ_pi fun z ↦ by
+    split <;> measurability
+  have eq : (fun (u : Ranks) (z : (f : Set Site)) ↦ u z) ⁻¹' obs = pattern p f k := by
+    ext u
+    simp [obs, pattern, Set.mem_pi]
+  have ind : iIndepFun (fun (i : Site) (u : Ranks) ↦ u i) marks :=
+    iIndepFun_infinitePi (P := fun _ : Site ↦ (volume : Measure unitInterval))
+      (X := fun _ v ↦ v) (fun _ ↦ measurable_id)
+  have hi := iIndepFun.indepFun_set (f : Set Site) (f : Set Site)ᶜ disjoint_compl_right ind
+    (fun i ↦ measurable_pi_apply i)
+  have h := hi.measure_inter_preimage_eq_mul obs (avExteriorRanks f x ⁻¹' percolates p) ho
+    ((percolates_measurable p).preimage (avExteriorRanks_measurable f x))
+  rw [eq] at h
+  change marks (pattern p f k ∩ avExteriorEvent p f x) =
+    marks (pattern p f k) * marks (avExteriorEvent p f x) at h
+  rw [measureReal_def, h, ENNReal.toReal_mul]
+  exact mul_le_mul_of_nonneg_left (avoid_exterior_mass_le p hp f x b hb) ENNReal.toReal_nonneg
+
+
+
+/-- The non-backtracking exit inequality. -/
+theorem thetaAvoid_le (d A : Finset Site) (hd : (0,0) ∈ d) (hA : Disjoint d A)
+    (p : unitInterval) (hp : p < 1) {B : ℝ} (hB : ∀ b ∈ neighbors (0,0), thetaAvoid {b} p ≤ B) :
+    thetaAvoid A p ≤ exitCostAvoid d A p * B := by
+  have agree (u : Ranks) (z : Site) (hz : z ∈ d) :
+      occupiedAt p (closeSites A u) z = occupiedAt p u z := by
+    have : z ∉ A := Finset.disjoint_left.mp hA hz
+    simp [occupiedAt, closeSites, this]
+  have hk (u : Ranks) : insideCluster d (occupiedAt p (closeSites A u)) =
+      insideCluster d (occupiedAt p u) := by
+    unfold insideCluster
+    congr 1
+    funext z
+    by_cases hz : z ∈ d
+    · simp [hz, agree u z hz]
+    · simp [hz]
+  let event := fun (k : Finset Site) (x : Site) ↦
+    pattern p (exposedSites d k) k ∩ avExteriorEvent p (exposedSites d k) x
+  have cover : closeSites A ⁻¹' percolates p ⊆
+      ⋃ k ∈ rootedAnimals d, ⋃ x ∈ exits d k \ A, event k x := by
+    intro u hu
+    obtain ⟨ho, x, hx, hinf⟩ := infinite_remainder hd (show (Set.ofPred (Reach
+      (occupiedAt p (closeSites A u)))).Infinite from hu)
+    rw [hk u] at hx hinf
+    have hinf' : (remainder (occupiedAt p u) (exposedSites d (insideCluster d (occupiedAt p u))) x).Infinite := by
+      apply hinf.mono
+      intro z hz
+      apply Reach.mono_occupied _ hz
+      intro v hv
+      obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hv
+      exact Bool.and_eq_true_iff.mpr ⟨h1, (occupied_closeSites hp h2).2⟩
+    have hxA : x ∉ A := by
+      obtain ⟨w, hw⟩ := hinf.nonempty
+      have h0 := (show Reach _ w from hw).origin_open
+      obtain ⟨_, h2⟩ := Bool.and_eq_true_iff.mp h0
+      simpa using (occupied_closeSites hp h2).1
+    have ho' : occupiedAt p u (0,0) = true := (agree u _ hd) ▸ ho
+    simp only [mem_iUnion]
+    exact ⟨insideCluster d (occupiedAt p u), actual_rootedAnimal hd ho', x,
+      Finset.mem_sdiff.mpr ⟨hx, hxA⟩, actual_pattern d p u, avResidual_subset_exterior p _ x hinf'⟩
+  calc
+    thetaAvoid A p ≤ marks.real (⋃ k ∈ rootedAnimals d, ⋃ x ∈ exits d k \ A, event k x) :=
+      measureReal_mono cover (measure_ne_top _ _)
+    _ ≤ ∑ k ∈ rootedAnimals d, marks.real (⋃ x ∈ exits d k \ A, event k x) :=
+      measureReal_biUnion_finset_le _ _
+    _ ≤ ∑ k ∈ rootedAnimals d, ∑ x ∈ exits d k \ A, marks.real (event k x) :=
+      Finset.sum_le_sum fun k _ ↦ measureReal_biUnion_finset_le _ _
+    _ ≤ ∑ k ∈ rootedAnimals d, ∑ _x ∈ exits d k \ A,
+          marks.real (pattern p (exposedSites d k) k) * B := by
+      apply Finset.sum_le_sum
+      intro k _
+      apply Finset.sum_le_sum
+      intro x hx
+      obtain ⟨v, hv, hxv⟩ := Finset.mem_biUnion.mp (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx).1).1
+      have hb : x + (v - x) ∈ exposedSites d k := by
+        rw [add_sub_cancel]
+        exact Finset.mem_union_left _ hv
+      exact (avExposed_exit_mass p hp _ k x (v - x) hb).trans
+        (mul_le_mul_of_nonneg_left (hB _ (back_mem_neighbors hxv)) measureReal_nonneg)
+    _ = exitCostAvoid d A (p : ℝ) * B := by
+      rw [exitCostAvoid, Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [pattern_mass p (show k ⊆ exposedSites d k from Finset.subset_union_left)]
+      simp [mul_assoc]
+
+/-- The non-backtracking finite test: one domain for each removed neighbour of the origin. -/
+theorem avoid_criterion (p : unitInterval) (hp : p < 1)
+    (h : ∀ b ∈ neighbors (0,0), ∃ d : Finset Site, (0,0) ∈ d ∧ b ∉ d ∧
+      exitCostAvoid d {b} (p : ℝ) < 1) :
+    theta p = 0 ∧ p ≤ criticalProbability := by
+  obtain ⟨b0, hb0, hmax⟩ := Finset.exists_max_image (neighbors (0,0))
+    (fun b ↦ thetaAvoid {b} p) ⟨(1,0), by simp [neighbors]⟩
+  obtain ⟨d, hd, hbd, hcost⟩ := h b0 hb0
+  have h1 := thetaAvoid_le d {b0} hd (Finset.disjoint_singleton_right.mpr hbd) p hp hmax
+  have hnn : 0 ≤ thetaAvoid {b0} p := measureReal_nonneg
+  have hzero : thetaAvoid {b0} p = 0 := le_antisymm (by nlinarith) hnn
+  have hall : ∀ b ∈ neighbors (0,0), thetaAvoid {b} p ≤ 0 := fun b hb ↦ hzero ▸ hmax b hb
+  have h2 := thetaAvoid_le {(0,0)} ∅ (Finset.mem_singleton_self _) (Finset.disjoint_empty_right _)
+    p hp hall
+  rw [thetaAvoid_empty, mul_zero] at h2
+  have hz : theta p = 0 := le_antisymm h2 measureReal_nonneg
+  refine ⟨hz, le_sInf (fun q hq ↦ ?_)⟩
+  by_contra! hqp
+  exact (show 0 < theta q from hq).not_ge (hz ▸ theta_mono hqp.le)
+
+end SquareSite
