@@ -12,13 +12,6 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
-/-- The slots whose site lies in `ξ`. -/
-def pull (φ : ℕ → V) (k : ℕ) (ξ : Finset V) : Finset ℕ := (range k).filter fun i ↦ φ i ∈ ξ
-
-/-- The site-level table of a slot table. -/
-def relabel (φ : ℕ → V) (k : ℕ) (w : Finset ℕ → Finset ℕ → ℝ) (ξ y : Finset V) : ℝ :=
-  if ξ ⊆ (range k).image φ ∧ y ⊆ (range k).image φ then w (pull φ k ξ) (pull φ k y) else 0
-
 variable {φ : ℕ → V} {k : ℕ}
 
 theorem pull_subset (ξ : Finset V) : pull φ k ξ ⊆ range k := filter_subset _ _

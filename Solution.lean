@@ -10,6 +10,10 @@ public import SquareSite.Comparison
 public import SquareSite.Retention
 public import SquareSite.Coupling
 public import SquareSite.HistoryBatch
+public import SquareSite.HistoryRelabel
+public import SquareSite.LayerCylinders
+public import SquareSite.Exploration
+public import SquareSite.LocalRule
 
 public section
 
@@ -141,6 +145,35 @@ theorem conditioned_coupling_lower_bound (q p : unitInterval) (hpq : (q : ℝ) +
     (h : ConditionedCoupling q p) : q ≤ criticalProbability :=
   lower_of_conditioned_coupling q p hpq hp hdual h
 
+theorem finite_coupling_transfer {q p : unitInterval} (h : FiniteComparisonCouplings q p) :
+    0 < theta q → 0 < layerTheta p :=
+  transfer_of_finite_couplings h
+
+theorem finite_conditioned_lower_bound (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hp : 0 < (p : ℝ))
+    (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ))
+    (h : FiniteConditionedCouplings q p) : q ≤ criticalProbability :=
+  lower_of_finite_conditioned q p hpq hp hdual h
+
+theorem layer_cluster_limit (p : unitInterval) :
+    (∀ n, MeasurableSet (layerClusterEvent p n)) ∧
+    ⋂ n, layerClusterEvent p n = graphPercolates layerAdjacent ((0,0),0) p :=
+  ⟨layerClusterEvent_measurable p, layerCluster_inter p⟩
+
+namespace Local
+
+theorem hidden_rule_tuned : ∀ s ∈ shapes, ∀ a ∈ ({.weak, .strong, .both} : Finset Parent),
+    ∀ o ∈ ({true, false} : Finset Bool), ∀ y ∈ s.masks,
+      hiddenMass (5592361/10000000) (54253476/100000000) tunedSettings s a o y =
+        maskMass (5592361/10000000) (54253476/100000000) s y a tunedSettings :=
+  tuned_hidden_rule
+
+theorem hidden_rule_revised : ∀ s ∈ shapes, ∀ a ∈ ({.weak, .strong, .both} : Finset Parent),
+    ∀ o ∈ ({true, false} : Finset Bool), ∀ y ∈ s.masks,
+      hiddenMass (279613/500000) (45/83) {} s a o y = maskMass (279613/500000) (45/83) s y a {} :=
+  revised_hidden_rule
+
+end Local
 end Comparison
 
 namespace History
@@ -167,5 +200,42 @@ theorem local_transport_batch (q : ℚ) (s : Comparison.Local.Shape) (cols : Com
     (∀ ξ y, w ξ y ≠ 0 → ξ ⊆ y) ∧ (∀ ξ y, 0 ≤ w ξ y) :=
   batch_table_of_transport q s cols w hw
 
+theorem relabelled_transport_table {V : Type*} [DecidableEq V] {φ : ℕ → V} (q : ℚ) (s : Comparison.Local.Shape)
+    (cols : Comparison.Local.Mask → ℝ) (w : Comparison.Local.Mask → Comparison.Local.Mask → ℝ)
+    (hw : Comparison.Local.MaskTransport s
+      (fun x ↦ (Comparison.Local.independentMass q s x : ℝ)) cols w)
+    (hφ : Set.InjOn φ (Finset.range (s.majority + s.minority.toNat))) :
+    let B := (Finset.range (s.majority + s.minority.toNat)).image φ
+    (∀ ξ ∈ B.powerset, ∑ y ∈ B.powerset,
+        relabel φ (s.majority + s.minority.toNat) w ξ y = prodMass (q : ℝ) B ξ) ∧
+    (∀ ξ y, relabel φ (s.majority + s.minority.toNat) w ξ y ≠ 0 → ξ ⊆ y) ∧
+    (∀ ξ y, 0 ≤ relabel φ (s.majority + s.minority.toNat) w ξ y) :=
+  site_table_of_transport q s cols w hw hφ
+
 end History
+
+namespace Exploration
+
+theorem exploration_invariant (y : Finset ℕ) (records : List (Finset ℕ)) :
+    Inv (run (rootState y) records) :=
+  inv_run (inv_root y) records
+
+theorem exploration_minority_slot {s : State} (hs : Inv s) {e : Entry} {rest : List Entry}
+    (hst : s.stack = e :: rest) :
+    (freeDirs s.assigned e.pos (minorityDirs e.dir)).length ≤ 1 :=
+  minority_le_one hs hst
+
+theorem exploration_missing_neighbour {s : State} (hs : Inv s) {e : Entry} {rest : List Entry}
+    (hst : s.stack = e :: rest) {dx : Site} (hdx : e.parentDir = some dx)
+    (horient : positive e.dir ≠ positive dx) :
+    (freeDirs s.assigned e.pos (majorityDirs e.dir)).length ≤ 1 :=
+  missing_neighbour hs hst hdx horient
+
+theorem exploration_two_majority {s : State} (hs : Inv s) {e : Entry} {rest : List Entry}
+    (hst : s.stack = e :: rest)
+    (h2 : 2 ≤ (freeDirs s.assigned e.pos (majorityDirs e.dir)).length) :
+    e.parentDir = none ∨ ∃ dx, e.parentDir = some dx ∧ positive e.dir = positive dx :=
+  two_majority_slots hs hst h2
+
+end Exploration
 end SquareSite

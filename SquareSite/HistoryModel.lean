@@ -51,4 +51,11 @@ def recordExpect : Explore V → Finset V → Finset V → (Finset V → Finset 
   | .step B w next, Y, D, g => ∑ y ∈ B.powerset,
       (∑ ξ ∈ B.powerset, w ξ y) * recordExpect (next y) (Y ∪ y) (D ∪ B) g
 
+/-- The slots whose site lies in `ξ`. -/
+def pull (φ : ℕ → V) (k : ℕ) (ξ : Finset V) : Finset ℕ := (Finset.range k).filter fun i ↦ φ i ∈ ξ
+
+/-- The site-level table of a slot table. -/
+def relabel (φ : ℕ → V) (k : ℕ) (w : Finset ℕ → Finset ℕ → ℝ) (ξ y : Finset V) : ℝ :=
+  if ξ ⊆ (Finset.range k).image φ ∧ y ⊆ (Finset.range k).image φ then w (pull φ k ξ) (pull φ k y) else 0
+
 end SquareSite.History

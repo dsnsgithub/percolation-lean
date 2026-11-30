@@ -34,7 +34,17 @@
     "SquareSite.Comparison.root_column_probability",
     "SquareSite.Comparison.conditioned_coupling_lower_bound",
     "SquareSite.History.adaptive_history_coupling",
-    "SquareSite.History.local_transport_batch"
+    "SquareSite.History.local_transport_batch",
+    "SquareSite.Comparison.finite_coupling_transfer",
+    "SquareSite.Comparison.finite_conditioned_lower_bound",
+    "SquareSite.Comparison.layer_cluster_limit",
+    "SquareSite.Comparison.Local.hidden_rule_tuned",
+    "SquareSite.Comparison.Local.hidden_rule_revised",
+    "SquareSite.History.relabelled_transport_table",
+    "SquareSite.Exploration.exploration_invariant",
+    "SquareSite.Exploration.exploration_minority_slot",
+    "SquareSite.Exploration.exploration_missing_neighbour",
+    "SquareSite.Exploration.exploration_two_majority"
   ],
   "permitted_axioms": [
     "propext",
