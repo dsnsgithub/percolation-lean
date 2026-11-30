@@ -7,12 +7,12 @@ Goal of this track: the first nontrivial, *unconditional* formal upper bound
 
 | Lean name (comparator target) | Statement |
 |---|---|
-| `SquareSite.block_upper_bound` | `(criticalProbability : ℝ) ≤ 973/1000` |
-| `SquareSite.critical_two_sided` | `(35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 973/1000` |
+| `SquareSite.block_upper_bound` | `(criticalProbability : ℝ) ≤ 946/1000` |
+| `SquareSite.critical_two_sided` | `(35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 946/1000` |
 
 So the best unconditionally formalized two-sided bound on this branch is
 
-    0.35518486 < p_c ≤ 0.973
+    0.35518486 < p_c ≤ 0.946
 
 (the lower bound is the existing `radius_two_threshold_bound` on main; numerically p_c ≈ 0.592746).
 
@@ -20,11 +20,12 @@ Supporting library (new files):
 
 * `SquareSite/BlockGeometry.lean` – deterministic part.
   * `Blocks.Good o k c`: level-0 block = site, good iff open; level-(k+1) block = 3×3 array
-    of level-k blocks (`sub c d = (3c₁+d₁, 3c₂+d₂)`), good iff at most one sub-block is bad
-    (stated decidability-free: two bad offsets coincide).
+    of level-k blocks (`sub c d = (3c₁+d₁, 3c₂+d₂)`), good iff its bad pattern is
+    `Blocks.Admissible`: ≤ 1 bad cell per side, no corner cut off by its two edge
+    neighbours, and if the centre is bad at most one other cell is bad.
   * `Blocks.Skel o k c`: union of skeletons of the good sub-blocks.
-  * `Blocks.grid_conn`: a 3×3 grid with at most one cell removed is connected (abstract
-    relation version).
+  * `Blocks.grid_conn_adm`: the good cells of an admissible pattern are grid-connected
+    (centre hub, or a walk around the ring `Blocks.ringL`; the ring facts are a `decide`).
   * `Blocks.skel_conn k`: for good blocks the skeleton is nonempty and open-connected, and
     skeletons of horizontally/vertically adjacent good blocks are joined by an open path
     (pigeonhole `Blocks.pick3` on the three facing pairs).
@@ -34,11 +35,17 @@ Supporting library (new files):
 * `SquareSite/BlockUpper.lean` – probability.
   * `Blocks.measure_bad_inter`: bad events of distinct same-level blocks are independent
     (via `iIndepFun_infinitePi` + `iIndepFun.indepFun_finset` on the restrictions).
-  * `Blocks.measure_bad_le`: `P(bad_k) ≤ q (36 q)^k`, `q = 1 - p`, when `36 q ≤ 1`
-    (renormalisation inequality `P(bad_{k+1}) ≤ 36 P(bad_k)^2`; 36 = card of `pairs`,
-    checked by `decide`).
-  * `Blocks.theta_pos : 37 (1 - p) < 1 → 0 < theta p` (union bound over levels, geometric
-    series), `Blocks.criticalProbability_le`, `Blocks.criticalProbability_le_973`.
+  * `Blocks.bad_succ_subset`: a bad block contains one of 12 same-side pairs, 4
+    corner-cutting pairs or 28 triples {centre, x, y} of bad sub-blocks.
+  * `Blocks.measure_triple`: triple independence via `Blocks.Local` events on disjoint
+    finite site sets.
+  * `Blocks.measure_bad_le`: `P(bad_k) ≤ q ρ^k`, `q = 1 - p`, `ρ = 16 q + 28 q²`
+    (renormalisation inequality `P(bad_{k+1}) ≤ 16 ε² + 28 ε³`).
+  * `Blocks.theta_pos : 17 q + 28 q² < 1 → 0 < theta p` (union bound over levels, geometric
+    series), `Blocks.criticalProbability_le`, `Blocks.criticalProbability_le_946`.
+
+History: the first version (commit 2c8805a) used "≤ 1 bad sub-block" and gave p_c ≤ 0.973
+(`37 q < 1`); it is superseded by the admissible-pattern version.
 
 The argument contains no planar topology (no circuits, no Jordan curve, no duality): only
 a fault-tolerant hierarchical connectivity invariant plus independence of disjoint blocks.
@@ -61,16 +68,26 @@ None added on this branch.
    Holley–Liggett/Liggett renewal-measure potentials `φ(A) = P(Y ∩ A = ∅)`, whose
    supermartingale property needs a real argument (Liggett 1995 gets oriented bounds this
    way). Not pursued further.
-2. **Hierarchical blocks (done, U = 0.973).** Threshold of the scheme with the crude
-   union bound: `q + 36 q/(1-36q)`-type condition, i.e. `37 q < 1`.
-3. **Improved block family (numerics, next step).** Declare a 3×3 block good when its bad
+2. **Hierarchical blocks, v1 (done, U = 0.973).** "≤ 1 bad of 9", condition `37 q < 1`.
+3. **Improved block family (done, U = 0.946).** Declare a 3×3 block good when its bad
    set B has ≤ 1 bad cell on each side (row/column of the boundary) and the good cells are
    grid-connected. Facing pairs still exist between any two adjacent good blocks, and the
    internal connectivity argument is unchanged. Minimal forbidden patterns: 16 pairs and
-   12 triples, so `P(bad_{k+1}) ≤ 16 ε² + 12 ε³`; the union bound then works for
-   `q + 16 q + 12 q² < 1`, i.e. `q < 0.05656`, giving **p_c ≤ 0.944** (needs triple
-   independence and a finite `decide` over the 512 patterns). Larger grids (5×5, …) are
-   worse because the number of minimal forbidden patterns grows too fast.
+   12 triples. The formalized version over-counts the triples as all 28 `{centre,x,y}`
+   (simpler statement), condition `17 q + 28 q² < 1`, i.e. `q < 0.0540`: **p_c ≤ 0.946**.
+   Using the exact 12 triples would give 0.944; the fixed point of the recursion
+   (ignoring the union bound over levels) is ≈ 0.94. Larger grids (5×5, …) are worse
+   because the number of minimal forbidden patterns grows too fast, so ≈ 0.94 is the
+   ceiling of fault-tolerant block schemes without planar topology.
+5. **Facts reported by another effort (not used here):** `(1-p_c)·θ(p) ≥ p - p_c` for
+   `p ≥ p_c`, and `p < p_c ⇔` some finite set containing the origin has expected exit count
+   `< 1`. Neither gives an upper bound by itself without a lower bound on θ at some p.
+   PR #7 needs `U < 0.6527` to rule out `p_c = 1 - 2 sin(π/18)`; this branch does **not**
+   reach that (0.946). Note that the classical rigorous upper bounds I am aware of
+   (Wierman's substitution method ≈ 0.6795, van den Berg–Ermakov ≈ 0.68) are themselves
+   above 0.6527, so `U < 0.6527` would require going beyond those published methods
+   (to be double-checked against the current literature); it is not a realistic next
+   step for this track.
 4. **Real Peierls / *-circuits.** The classical route (`closed *-circuit around a finite
    cluster`, count ≤ n·8·7^{n-1}) would give roughly U ≈ 0.86–0.9 naively and Wierman-type
    substitution ≈ 0.68, but requires formalizing boundary *-connectivity of finite planar
