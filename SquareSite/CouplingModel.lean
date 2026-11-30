@@ -28,4 +28,12 @@ def ComparisonCoupling (q p : unitInterval) : Prop :=
     ν.map Prod.fst = marks ∧ ν.map Prod.snd ≤ c • layerMarks ∧
     ∀ᵐ x ∂ν, x.1 ∈ percolates q → x.2 ∈ graphPercolates layerAdjacent ((0,0),0) p
 
+/-- The form in which the note's exploration delivers the coupling: the second marginal is
+exactly the two-layer law conditioned on the root column being two-open. -/
+def ConditionedCoupling (q p : unitInterval) : Prop :=
+  ∃ ν : Measure (Ranks × LayerRanks),
+    ν.map Prod.fst = marks ∧
+    ν.map Prod.snd = (layerMarks (rootColumnOpen p))⁻¹ • layerMarks.restrict (rootColumnOpen p) ∧
+    ∀ᵐ x ∂ν, x.1 ∈ percolates q → x.2 ∈ graphPercolates layerAdjacent ((0,0),0) p
+
 end SquareSite.Comparison

@@ -8,6 +8,8 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.Coupling
+public import SquareSite.HistoryBatch
 
 public section
 
@@ -108,5 +110,62 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
       (fun y ↦ Local.observedMass q h s v y Local.tunedSettings) w :=
   ⟨Local.tuned_product_normalized s hs, Local.tuned_monotone_transport s hs v hl hu⟩
 
+theorem square_in_matching (p : unitInterval) : theta p ≤ matchingTheta p :=
+  theta_le_matchingTheta p
+
+theorem harris_half_of_dual (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ)) :
+    (1/2 : ℝ) ≤ (criticalProbability : ℝ) :=
+  half_le_critical_of_dual hdual
+
+theorem exploration_reduction_half (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ))
+    (htransfer : 0 < theta q → 0 < layerTheta p) : q ≤ criticalProbability :=
+  lower_of_layer_transfer_half q p hpq hdual htransfer
+
+theorem coupling_transfer {q p : unitInterval} (h : ComparisonCoupling q p) :
+    0 < theta q → 0 < layerTheta p :=
+  transfer_of_coupling h
+
+theorem coupling_lower_bound (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ))
+    (h : ComparisonCoupling q p) : q ≤ criticalProbability :=
+  lower_of_coupling q p hpq hdual h
+
+theorem root_column_probability (p : unitInterval) :
+    layerMarks.real (rootColumnOpen p) = (p : ℝ)^2 :=
+  rootColumn_measureReal p
+
+theorem conditioned_coupling_lower_bound (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hp : 0 < (p : ℝ))
+    (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ))
+    (h : ConditionedCoupling q p) : q ≤ criticalProbability :=
+  lower_of_conditioned_coupling q p hpq hp hdual h
+
 end Comparison
+
+namespace History
+
+theorem adaptive_history_coupling {V : Type*} [DecidableEq V] {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1)
+    (e : Explore V) (R : Finset V) (he : WellFormed q e R) :
+    (∀ g : Finset V → ℝ, joint q e R ∅ ∅ ∅ (fun _ _ X ↦ g X) =
+      ∑ Z ∈ R.powerset, prodMass q R Z * g Z) ∧
+    (∀ g : Finset V → Finset V → ℝ, joint q e R ∅ ∅ ∅ (fun Y D _ ↦ g Y D) =
+      recordExpect e ∅ ∅ g) ∧
+    (∀ f : Finset V → Finset V → Finset V → ℝ, (∀ Y D X, X ∩ D ⊆ Y → f Y D X = 0) →
+      joint q e R ∅ ∅ ∅ f = 0) ∧
+    (∀ f : Finset V → Finset V → Finset V → ℝ, (∀ Y D X, 0 ≤ f Y D X) →
+      0 ≤ joint q e R ∅ ∅ ∅ f) ∧
+    joint q e R ∅ ∅ ∅ (fun _ _ _ ↦ 1) = 1 :=
+  history_coupling h0 h1 e R he
+
+theorem local_transport_batch (q : ℚ) (s : Comparison.Local.Shape) (cols : Comparison.Local.Mask → ℝ)
+    (w : Comparison.Local.Mask → Comparison.Local.Mask → ℝ)
+    (hw : Comparison.Local.MaskTransport s (fun x ↦ (Comparison.Local.independentMass q s x : ℝ)) cols w) :
+    (∀ ξ ∈ (Finset.range (s.majority + s.minority.toNat)).powerset,
+      ∑ y ∈ (Finset.range (s.majority + s.minority.toNat)).powerset, w ξ y =
+        prodMass (q : ℝ) (Finset.range (s.majority + s.minority.toNat)) ξ) ∧
+    (∀ ξ y, w ξ y ≠ 0 → ξ ⊆ y) ∧ (∀ ξ y, 0 ≤ w ξ y) :=
+  batch_table_of_transport q s cols w hw
+
+end History
 end SquareSite

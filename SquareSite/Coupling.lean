@@ -101,4 +101,43 @@ theorem lower_of_coupling (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
     (h : ComparisonCoupling q p) : q ≤ criticalProbability :=
   lower_of_layer_transfer_half q p hpq hdual (transfer_of_coupling h)
 
+theorem rootColumnOpen_eq (p : unitInterval) :
+    rootColumnOpen p = (({((0,0),0), ((0,0),1)} : Finset LayerSite) : Set LayerSite).pi
+      (fun _ ↦ Iic p) := by
+  ext w
+  simp [rootColumnOpen]
+
+theorem rootColumn_mass (p : unitInterval) :
+    layerMarks (rootColumnOpen p) = ENNReal.ofReal ((p : ℝ)^2) := by
+  rw [rootColumnOpen_eq, layerMarks, Measure.infinitePi_pi]
+  · have hne : (((0,0),0) : LayerSite) ≠ ((0,0),1) := by decide
+    rw [Finset.prod_pair hne]
+    simp only [unitInterval.volume_Iic]
+    rw [← ENNReal.ofReal_mul p.2.1, sq]
+  · intro _ _; exact measurableSet_Iic
+
+/-- The probability that the root column is two-open is `p²`. -/
+theorem rootColumn_measureReal (p : unitInterval) :
+    layerMarks.real (rootColumnOpen p) = (p : ℝ)^2 := by
+  rw [measureReal_def, rootColumn_mass, ENNReal.toReal_ofReal (sq_nonneg _)]
+
+/-- The conditioned coupling of the note is a comparison coupling with constant `p⁻²`. -/
+theorem comparisonCoupling_of_conditioned {q p : unitInterval} (hp : 0 < (p : ℝ))
+    (h : ConditionedCoupling q p) : ComparisonCoupling q p := by
+  obtain ⟨ν, h1, h2, hae⟩ := h
+  have hm : layerMarks (rootColumnOpen p) ≠ 0 := by
+    rw [rootColumn_mass]; exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
+  refine ⟨ν, (layerMarks (rootColumnOpen p))⁻¹, ENNReal.inv_ne_top.mpr hm, h1, ?_, hae⟩
+  rw [h2]
+  intro s
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+  exact mul_le_mul_right (Measure.restrict_le_self s) _
+
+/-- The lower bound from the coupling in the form the note constructs. -/
+theorem lower_of_conditioned_coupling (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hp : 0 < (p : ℝ))
+    (hdual : 1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ))
+    (h : ConditionedCoupling q p) : q ≤ criticalProbability :=
+  lower_of_coupling q p hpq hdual (comparisonCoupling_of_conditioned hp h)
+
 end SquareSite.Comparison

@@ -25,7 +25,16 @@
     "SquareSite.Comparison.matching_graph_embedding",
     "SquareSite.Comparison.matching_probability_bound",
     "SquareSite.Comparison.exploration_reduction",
-    "SquareSite.Comparison.tuned_batch_coupling"
+    "SquareSite.Comparison.tuned_batch_coupling",
+    "SquareSite.Comparison.square_in_matching",
+    "SquareSite.Comparison.harris_half_of_dual",
+    "SquareSite.Comparison.exploration_reduction_half",
+    "SquareSite.Comparison.coupling_transfer",
+    "SquareSite.Comparison.coupling_lower_bound",
+    "SquareSite.Comparison.root_column_probability",
+    "SquareSite.Comparison.conditioned_coupling_lower_bound",
+    "SquareSite.History.adaptive_history_coupling",
+    "SquareSite.History.local_transport_batch"
   ],
   "permitted_axioms": [
     "propext",
