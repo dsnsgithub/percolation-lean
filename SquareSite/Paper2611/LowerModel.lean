@@ -118,4 +118,7 @@ noncomputable def observedMass (s : Shape) (v : ℝ) (y : Mask) : ℝ :=
 /-- The event "at least one of the two majority children succeeds" for shape (2,0). -/
 def eitherMajority : Finset Mask := {{0}, {1}, {0,1}}
 
+/-- Real form of `F(v,w) = (p+qv)/(p+qv+qw)`. -/
+noncomputable def Fr (q v w : ℝ) : ℝ := ((1-q) + q*v) / ((1-q) + q*v + q*w)
+
 end SquareSite.Paper2611

@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.LayerModel
+public import SquareSite.Paper2611.UpperModel
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 
@@ -9,15 +9,11 @@ import Mathlib.Tactic.Linarith
 Its image is the matching lattice with exactly the vertical edges `(a,b) — (a,b+1)` with
 `b - a` odd removed, so it is a proper spanning subgraph. -/
 
-@[expose] public section
+public section
 
 namespace SquareSite.Paper2611
 
 open SquareSite.Comparison
-
-/-- A vertical matching-lattice edge `(a,b) — (a,b+1)` with `b - a` odd, in either orientation. -/
-def omittedEdge (z w : Site) : Prop :=
-  z.1 = w.1 ∧ ((w.2 = z.2 + 1 ∧ (z.2 - z.1) % 2 = 1) ∨ (z.2 = w.2 + 1 ∧ (w.2 - w.1) % 2 = 1))
 
 theorem layer_image_iff (a b : LayerSite) :
     layerAdjacent a b ↔

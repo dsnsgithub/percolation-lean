@@ -19,8 +19,6 @@ public section
 
 namespace SquareSite.Paper2611
 
-/-- Real form of `F(v,w) = (p+qv)/(p+qv+qw)`. -/
-noncomputable def Fr (q v w : ℝ) : ℝ := ((1-q) + q*v) / ((1-q) + q*v + q*w)
 
 theorem Fr_cast (q v w : ℚ) : Fr (q : ℝ) (v : ℝ) (w : ℝ) = ((F q v w : ℚ) : ℝ) := by
   unfold Fr F; push_cast; ring
