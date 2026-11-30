@@ -186,3 +186,11 @@ immediately by the same code.
 2. Replace the interval-arithmetic quadratic check by a lattice-reduction certificate
    (for each c₂ a Farey-type certificate on the fractional parts) to reach height ~2000 cheaply.
 3. Try to prove a one-sided monotonicity of critical-polynomial roots for site Z² (open).
+
+## Verification
+
+`lean-slot lake env lake comparator` on this branch (box, Linux, Bubblewrap available), commit
+with all 34 targets (28 from main + 6 new `ExactValue` targets): both the nanoda kernel and the
+Lean default kernel accept the solution, "Your solution is okay!". Transcript:
+`research/exact-value-comparator.txt`. `#print axioms` for every new target:
+`[propext, Classical.choice, Quot.sound]`.

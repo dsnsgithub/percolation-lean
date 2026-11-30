@@ -1,0 +1,12 @@
+Resolving dependencies
+Building Challenge
+Build completed successfully (6268 jobs).
+Exporting [34 targets + kernel prims] from Challenge
+Building Solution
+Build completed successfully (7640 jobs).
+Exporting [34 targets + kernel prims] from Solution
+Running nanoda kernel on solution
+nanoda kernel accepts the solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
