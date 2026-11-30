@@ -60,8 +60,9 @@ theorem closedEnd_closed : ∀ (b : Fin 4 → Bool) (i : Fin 4), mixedB b i = tr
 /-- Paired sides have open endpoints linked by an open path inside the cell: either the
 same corner, adjacent corners, or opposite corners with an open corner in between. -/
 theorem pairB_openLink : ∀ (b : Fin 4 → Bool) (i j : Fin 4), pairB b i j = true →
-    let k := openEnd b i; let l := openEnd b j
-    k = l ∨ l = k+1 ∨ k = l+1 ∨ (l = k+2 ∧ (b (k+1) = true ∨ b (k-1) = true)) := by
+    openEnd b i = openEnd b j ∨ openEnd b j = openEnd b i + 1 ∨ openEnd b i = openEnd b j + 1 ∨
+      (openEnd b j = openEnd b i + 2 ∧
+        (b (openEnd b i + 1) = true ∨ b (openEnd b i - 1) = true)) := by
   decide
 
 end SquareSite.Duality
