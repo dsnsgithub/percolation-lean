@@ -8,6 +8,7 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.Peierls
 
 public section
 
@@ -62,6 +63,19 @@ theorem rational_search_bounds : Monotone rationalLowerBound ∧
 theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := rationalLowerBound_tendsto hsub
+
+theorem upper_test_of_theta_pos (p : unitInterval) (h : 0 < theta p) :
+    criticalProbability ≤ p := critical_le_of_theta_pos h
+
+theorem peierls_theta_lower (hD : PlanarDuality) (p : unitInterval)
+    (hp : 8 * (1 - (p : ℝ)) < 1) :
+    1 - (1 - (p : ℝ)) - (1 - p) * (8 * (1 - p) / (1 - 8 * (1 - p)) ^ 2) ≤ theta p :=
+  theta_lower_of_duality hD p hp
+
+theorem peierls_threshold_bound (hD : PlanarDuality) :
+    (criticalProbability : ℝ) ≤ 10 / 11 ∧
+      ∀ p : unitInterval, (10 / 11 : ℝ) ≤ p → (2 / 99 : ℝ) ≤ theta p :=
+  critical_le_ten_elevenths hD
 
 namespace Comparison
 

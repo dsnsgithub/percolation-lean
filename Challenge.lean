@@ -6,6 +6,7 @@ public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
 public import SquareSite.LocalTests
+public import SquareSite.PeierlsModel
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
@@ -63,6 +64,17 @@ theorem rational_search_bounds : Monotone rationalLowerBound ∧
 theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
+
+theorem upper_test_of_theta_pos (p : unitInterval) (h : 0 < theta p) :
+    criticalProbability ≤ p := by sorry
+
+theorem peierls_theta_lower (hD : PlanarDuality) (p : unitInterval)
+    (hp : 8 * (1 - (p : ℝ)) < 1) :
+    1 - (1 - (p : ℝ)) - (1 - p) * (8 * (1 - p) / (1 - 8 * (1 - p)) ^ 2) ≤ theta p := by sorry
+
+theorem peierls_threshold_bound (hD : PlanarDuality) :
+    (criticalProbability : ℝ) ≤ 10 / 11 ∧
+      ∀ p : unitInterval, (10 / 11 : ℝ) ≤ p → (2 / 99 : ℝ) ≤ theta p := by sorry
 
 namespace Comparison
 
