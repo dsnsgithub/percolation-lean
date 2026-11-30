@@ -183,4 +183,69 @@ theorem critical_eq_sup_exit_tests
     rintro p ⟨n, hn⟩
     exact (finite_exit_criterion _ (origin_mem_ball n) p hn).2
 
+private theorem cast_exitCost (d : Finset Site) (q : ℚ) :
+    ((exitCost d q : ℚ) : ℝ) = exitCost d (q : ℝ) := by
+  simp [exitCost]
+
+private theorem testedLowerBound_le (q : ℚ) (r : ℕ) :
+    (testedLowerBound q r : ℝ) ≤ (criticalProbability : ℝ) := by
+  unfold testedLowerBound
+  split
+  · rename_i h
+    let p : unitInterval := ⟨(q : ℝ), by exact_mod_cast h.1, by exact_mod_cast h.2.1⟩
+    have cost : exitCost (ball r) (p : ℝ) < 1 := by
+      rw [show (p : ℝ) = (q : ℝ) from rfl, ← cast_exitCost]
+      exact_mod_cast h.2.2
+    exact (finite_exit_criterion _ (origin_mem_ball r) p cost).2
+  · simpa using criticalProbability.2.1
+
+theorem rationalLowerBound_mono : Monotone rationalLowerBound :=
+  monotone_nat_of_le_succ fun _ ↦ le_max_left _ _
+
+/-- Every entry is a lower bound for the infinite-lattice threshold. -/
+theorem rationalLowerBound_le (n : ℕ) :
+    (rationalLowerBound n : ℝ) ≤ (criticalProbability : ℝ) := by
+  induction n with
+  | zero => simpa [rationalLowerBound] using criticalProbability.2.1
+  | succ n ih =>
+    rw [rationalLowerBound, Rat.cast_max]
+    apply max_le ih
+    split
+    · exact testedLowerBound_le _ _
+    · simpa using criticalProbability.2.1
+
+/-- The rational lower bounds exhaust the subcritical interval under the indicated
+cluster-tail estimate. The algorithm itself uses only finite, decidable tests. -/
+theorem rationalLowerBound_tendsto
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by
+  apply tendsto_order.mpr
+  constructor
+  · intro a ha
+    by_cases hneg : a < 0
+    · apply Eventually.of_forall
+      intro n
+      have hn := rationalLowerBound_mono (Nat.zero_le n)
+      exact lt_of_lt_of_le hneg (by exact_mod_cast hn)
+    obtain ⟨q, haq, hqc⟩ := exists_rat_btwn ha
+    have hq : (0 : ℝ) ≤ q := (le_of_not_gt hneg).trans haq.le
+    have hq' : (q : ℝ) ≤ 1 := hqc.le.trans criticalProbability.2.2
+    let p : unitInterval := ⟨q, hq, hq'⟩
+    obtain ⟨r, hr⟩ := finite_test_below_of_tail p (hsub p hqc)
+    have htest : testedLowerBound q r = q := by
+      unfold testedLowerBound
+      apply ite_eq_left
+      refine ⟨by exact_mod_cast hq, by exact_mod_cast hq', ?_⟩
+      change exitCost (ball r) (q : ℝ) < 1 at hr
+      rw [← cast_exitCost] at hr
+      exact_mod_cast hr
+    let k := Encodable.encode (q,r)
+    have hseen : q ≤ rationalLowerBound (k+1) := by
+      simp only [rationalLowerBound, k, Encodable.encodek, htest]
+      exact le_max_right _ _
+    filter_upwards [eventually_ge_atTop (k+1)] with n hn
+    exact lt_of_lt_of_le haq (by exact_mod_cast hseen.trans (rationalLowerBound_mono hn))
+  · intro b hb
+    exact Eventually.of_forall fun n ↦ (rationalLowerBound_le n).trans_lt hb
+
 end SquareSite

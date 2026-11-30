@@ -14,10 +14,18 @@
     "SquareSite.radius_two_threshold_bound",
     "SquareSite.critical_cluster_size",
     "SquareSite.threshold_from_finite_tests",
+    "SquareSite.rational_search_bounds",
+    "SquareSite.rational_search_exhaustive",
     "SquareSite.Comparison.bottleneck_polynomial",
     "SquareSite.Comparison.bottleneck_root",
     "SquareSite.Comparison.edge_ceiling",
-    "SquareSite.Comparison.revised_local_tests"
+    "SquareSite.Comparison.revised_local_tests",
+    "SquareSite.Comparison.fixed_rule_window",
+    "SquareSite.Comparison.tuned_local_tests",
+    "SquareSite.Comparison.matching_graph_embedding",
+    "SquareSite.Comparison.matching_probability_bound",
+    "SquareSite.Comparison.exploration_reduction",
+    "SquareSite.Comparison.tuned_batch_coupling"
   ],
   "permitted_axioms": [
     "propext",

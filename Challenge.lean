@@ -1,5 +1,7 @@
 module
 
+public import SquareSite.LayerModel
+public import SquareSite.TransportModel
 public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
@@ -55,6 +57,13 @@ theorem threshold_from_finite_tests
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     criticalProbability = sSup {p : unitInterval | ∃ n, exitCost (ball n) (p : ℝ) < 1} := by sorry
 
+theorem rational_search_bounds : Monotone rationalLowerBound ∧
+    ∀ n, (rationalLowerBound n : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+
+theorem rational_search_exhaustive
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
+
 namespace Comparison
 
 theorem bottleneck_polynomial (q : ℝ) : slack q = -polynomial q / 708 := by sorry
@@ -67,6 +76,38 @@ theorem edge_ceiling {q rW rS rC : ℝ} (hq : q ∈ Icc (0 : ℝ) 1)
     (hdom : (1+q)*q ≤ singleEdgeMass q rW rS rC) : 3*q^2 ≤ 1 := by sorry
 
 theorem revised_local_tests : Local.allTests (279613/500000) (45/83) := by sorry
+
+theorem fixed_rule_window :
+    Local.allTests (55922789/100000000) (677777/1250000) ∧
+    ∀ q h : ℚ, 0 ≤ h → h ≤ 1 → Local.allTests q h → q < 55922790/100000000 := by sorry
+
+theorem tuned_local_tests :
+    let q : ℚ := 5592361/10000000
+    let h : ℚ := 54253476/100000000
+    Local.admissible q h Local.tunedSettings ∧ Local.normalized q h Local.tunedSettings ∧
+    Local.allTests q h Local.tunedSettings := by sorry
+
+theorem matching_graph_embedding : Function.Bijective layerCoordinates ∧
+    (∀ a b, layerAdjacent a b → matchingAdjacent (layerCoordinates a) (layerCoordinates b)) ∧
+    marks.map (fun (u : Ranks) v ↦ u (layerCoordinates v)) = layerMarks :=
+  by sorry
+
+theorem matching_probability_bound (p : unitInterval) : layerTheta p ≤ matchingTheta p :=
+  by sorry
+
+theorem exploration_reduction (q p : unitInterval) (hpq : (q : ℝ) + (p : ℝ) = 1)
+    (hdual : (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1)
+    (htransfer : 0 < theta q → 0 < layerTheta p) : q ≤ criticalProbability :=
+  by sorry
+
+theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : ℝ)
+    (hl : (Local.inputFloor s.majority Local.tunedSettings : ℝ) ≤ v) (hu : v ≤ 1) :
+    let q : ℚ := 5592361/10000000
+    let h : ℚ := 54253476/100000000
+    (∑ x ∈ s.masks, Local.independentMass q s x) = 1 ∧
+    ∃ w, Local.MaskTransport s (fun x ↦ (Local.independentMass q s x : ℝ))
+      (fun y ↦ Local.observedMass q h s v y Local.tunedSettings) w :=
+  by sorry
 
 end Comparison
 end SquareSite

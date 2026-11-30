@@ -29,4 +29,18 @@ This polynomial can be evaluated in rational arithmetic. -/
 def exitCost {R : Type*} [CommRing R] (d : Finset Site) (p : R) : R :=
   ∑ k ∈ rootedAnimals d, (exits d k).card * (p ^ k.card * (1-p) ^ (exposedSites d k \ k).card)
 
+/-- A rational finite test. Returning zero also covers out-of-range inputs. -/
+def testedLowerBound (q : ℚ) (r : ℕ) : ℚ :=
+  if 0 ≤ q ∧ q ≤ 1 ∧ exitCost (ball r) q < 1 then q else 0
+
+/-- Enumerate pairs of a rational parameter and a natural radius. Retain the
+largest certified lower bound seen in the first N tests. -/
+def rationalLowerBound : ℕ → ℚ
+  | 0 => 0
+  | n+1 =>
+    let next := match Encodable.decode (α := ℚ × ℕ) n with
+      | some (q,r) => testedLowerBound q r
+      | none => 0
+    max (rationalLowerBound n) next
+
 end SquareSite
