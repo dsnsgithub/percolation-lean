@@ -9,7 +9,7 @@ Notation: `D_n(p) = stoppedProbability n p`, `T_n(p) = clusterTail n p`, `θ = t
 
 ## (a) Kernel-checked, unconditional (Comparator: Lean kernel and nanoda accept; axioms ⊆ {propext, Quot.sound, Classical.choice})
 
-All 13 are Comparator targets (Challenge.lean / Solution.lean / comparator.json). Log: `research/moment-enclosures-comparator.log`.
+These 12, plus the conditional theorem in (b), are the 13 new Comparator targets (Challenge.lean / Solution.lean / comparator.json). Log: `research/moment-enclosures-comparator.log`.
 
 | Challenge name | Statement |
 |---|---|
