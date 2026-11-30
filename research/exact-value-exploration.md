@@ -189,7 +189,7 @@ immediately by the same code.
 
 ## Verification
 
-`lean-slot lake env lake comparator` on this branch (box, Linux, Bubblewrap available), commit
+`lean-slot lake env lake comparator` on this branch (Grok Bot box, Linux; /usr/bin/bwrap is installed, the log does not print a sandbox preflight line), commit
 with all 34 targets (28 from main + 6 new `ExactValue` targets): both the nanoda kernel and the
 Lean default kernel accept the solution, "Your solution is okay!". Transcript:
 `research/exact-value-comparator.txt`. `#print axioms` for every new target:
