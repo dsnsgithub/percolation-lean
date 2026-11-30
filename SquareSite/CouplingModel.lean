@@ -36,4 +36,26 @@ def ConditionedCoupling (q p : unitInterval) : Prop :=
     ν.map Prod.snd = (layerMarks (rootColumnOpen p))⁻¹ • layerMarks.restrict (rootColumnOpen p) ∧
     ∀ᵐ x ∂ν, x.1 ∈ percolates q → x.2 ∈ graphPercolates layerAdjacent ((0,0),0) p
 
+/-- The open cluster of the lower root site in the two-layer graph has more than `n` sites. -/
+def layerClusterEvent (p : unitInterval) (n : ℕ) : Set LayerRanks :=
+  {w | ∃ s : Finset LayerSite, n < s.card ∧
+    ∀ z ∈ s, openPath layerAdjacent (fun v ↦ w v ≤ p) ((0,0),0) z}
+
+/-- Finite-volume couplings with a uniform constant: for every `n`, a joint law in which a
+square-lattice cluster larger than `n` at `q` forces a two-layer cluster larger than `n` at `p`.
+A truncated exploration (stopped after `n+1` expansions) has this form: if it stopped, the
+comparison cluster lies inside the recorded successful columns; otherwise at least `n+1`
+successful columns are connected to the root. -/
+def FiniteComparisonCouplings (q p : unitInterval) : Prop :=
+  ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ n : ℕ, ∃ ν : Measure (Ranks × LayerRanks),
+    ν.map Prod.fst = marks ∧ ν.map Prod.snd ≤ c • layerMarks ∧
+    ∀ᵐ x ∂ν, x.1 ∈ clusterSizeEvent q n → x.2 ∈ layerClusterEvent p n
+
+/-- The same, with the two-layer marginal conditioned on a two-open root column. -/
+def FiniteConditionedCouplings (q p : unitInterval) : Prop :=
+  ∀ n : ℕ, ∃ ν : Measure (Ranks × LayerRanks),
+    ν.map Prod.fst = marks ∧
+    ν.map Prod.snd = (layerMarks (rootColumnOpen p))⁻¹ • layerMarks.restrict (rootColumnOpen p) ∧
+    ∀ᵐ x ∂ν, x.1 ∈ clusterSizeEvent q n → x.2 ∈ layerClusterEvent p n
+
 end SquareSite.Comparison
