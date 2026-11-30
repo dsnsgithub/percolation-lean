@@ -111,11 +111,11 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
 
 end Comparison
 
-theorem block_upper_bound : (criticalProbability : ℝ) ≤ 973/1000 :=
-  Blocks.criticalProbability_le_973
+theorem block_upper_bound : (criticalProbability : ℝ) ≤ 946/1000 :=
+  Blocks.criticalProbability_le_946
 
 theorem critical_two_sided :
-    (35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 973/1000 := by
+    (35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 946/1000 := by
   obtain ⟨a, ⟨⟨h1, -⟩, -, h3⟩, -⟩ := radius_two_threshold_bound
   exact ⟨lt_of_lt_of_le h1 h3, block_upper_bound⟩
 

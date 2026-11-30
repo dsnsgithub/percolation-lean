@@ -113,11 +113,11 @@ end Comparison
 
 /-- An unconditional upper bound on the critical probability, from a hierarchical 3×3 block
 (renormalisation) argument: a block is good when at most one of its nine sub-blocks is bad. -/
-theorem block_upper_bound : (criticalProbability : ℝ) ≤ 973/1000 := by sorry
+theorem block_upper_bound : (criticalProbability : ℝ) ≤ 946/1000 := by sorry
 
 /-- The two-sided bound on `p_c` that is currently formalized without hypotheses. -/
 theorem critical_two_sided :
-    (35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 973/1000 := by
+    (35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 946/1000 := by
   sorry
 
 end SquareSite
