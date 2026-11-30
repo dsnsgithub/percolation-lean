@@ -1,5 +1,6 @@
 module
 
+public import Statement
 public import SquareSite.LayerModel
 public import SquareSite.TransportModel
 public import SquareSite.ExitModel
