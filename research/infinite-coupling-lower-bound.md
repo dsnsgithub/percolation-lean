@@ -96,3 +96,37 @@ Already done on main and reused here: `tuned_batch_coupling` (local monotone tra
 1. Do the finite-cylinder version of `coupling_transfer` from item 3. Combined with `adaptive_history_coupling`, this would reduce everything to items 1, 2 and 4 for finite truncations.
 2. Define the exploration (item 1) as an `Explore Site` tree built from the local rule, truncated at depth n.
 3. Prove the posterior identity (item 2) by induction on the history, using `ratioTests` from `tuned_local_tests`.
+
+
+## Round 2 (all in Comparator; 47 targets accepted by the Lean kernel and nanoda)
+
+Newly closed (category a):
+- **Finite→infinite passage.** `SquareSite/LayerCylinders.lean`.
+  - `Comparison.layer_cluster_limit`: the events `layerClusterEvent p n` are measurable and `⋂ n, layerClusterEvent p n = graphPercolates layerAdjacent ((0,0),0) p`.
+  - `Comparison.finite_coupling_transfer`: `FiniteComparisonCouplings q p → (0 < theta q → 0 < layerTheta p)`. The hypothesis is a coupling for each `n`, with one uniform constant `c ≠ ∞`, in which `clusterSizeEvent q n` forces `layerClusterEvent p n`.
+  - `Comparison.finite_conditioned_lower_bound`: `q+p=1 → 0<p → 1 ≤ p_c+p_c* → FiniteConditionedCouplings q p → q ≤ p_c`. Here the constant is `p⁻²` (conditioning on the root column).
+- **Relabelling.** `History.relabelled_transport_table`: a slot `MaskTransport` relabelled by an injective `φ` to child sites gives a valid `WellFormed` step table on `B = (range (m+k)).image φ`. This covers the row sums (product law), the support (`ξ ⊆ y`) and nonnegativity.
+- **Public DFS exploration.** `SquareSite/ExplorationModel.lean` and `SquareSite/Exploration.lean`.
+  - The model has `State`, `Entry`, `step`, `rootState`, `run`, `slotDirs` (free majority slots first, then the minority slot) and the stack invariant `Inv`.
+  - `Exploration.exploration_invariant`: `Inv (run (rootState y) records)`.
+  - `Exploration.exploration_minority_slot`: at most 1 free minority slot.
+  - `Exploration.exploration_missing_neighbour`: a child whose orientation differs from its parent's has at most 1 free majority slot.
+  - `Exploration.exploration_two_majority`: a vertex with two majority slots is a root child or a majority child.
+- **Hidden local rule.** `SquareSite/LocalRuleModel.lean` defines `hiddenMass`: an enumeration of child column states, natural two-layer connections, the discard rule d(a,r) and the retention rule h, in either orientation.
+  - `Comparison.Local.hidden_rule_tuned` and `hidden_rule_revised`: `hiddenMass … = maskMass …` for every shape, mask, parent state and orientation (by `decide +kernel`). So the `maskMass` likelihoods used in all the local tests are exactly the probabilities the rule produces.
+- **Algebraic induction steps** (module theorem, not a Comparator target; axioms checked).
+  - `Comparison.Local.tuned_induction_steps`: from the kernel-checked ratio tests, for every real descendant product `P ≥ (1/5)^j`, cut-edge factors `t, hin ∈ [0,1]` and inputs `v`, the three bounds hold:
+    - the descendant ratio is ≥ T;
+    - the orientation-change input is ≥ N;
+    - the same-orientation input is ≥ Z.
+  - Generic versions: `descendant_step`, `orientation_step`, `same_orientation_step`.
+
+Still open (category b/c), handed over to the external Codex agent per the coordinator:
+1. Building the `Explore Site` tree from `run`/`slotDirs` with the relabelled tables. This needs the batch shape to be in `shapes`, which follows from the slot lemmas above. Empty batches need a trivial table.
+2. The probabilistic posterior identity: given the public history, the parent's posterior on (W,S,C) is ∝ (q, qv, p) with v ∈ [floor,1]. This is the likelihood factorization over the history tree. The algebraic steps are done; the conditional-probability bookkeeping is not.
+3. The deterministic certificate:
+   - (stopped) the comparison cluster lies inside the recorded successes, and those are L-connected;
+   - (not stopped after n+1 expansions) the L-cluster has more than n sites.
+
+   Together these give the a.s. implication in `FiniteConditionedCouplings`.
+4. `1 ≤ p_c + p_c*` (another worker).
