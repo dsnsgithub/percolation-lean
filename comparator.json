@@ -16,6 +16,7 @@
     "SquareSite.threshold_from_finite_tests",
     "SquareSite.rational_search_bounds",
     "SquareSite.rational_search_exhaustive",
+    "SquareSite.sixteen_site_lower_bound",
     "SquareSite.Comparison.bottleneck_polynomial",
     "SquareSite.Comparison.bottleneck_root",
     "SquareSite.Comparison.edge_ceiling",

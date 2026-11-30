@@ -8,6 +8,7 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.ExploreBound
 
 public section
 
@@ -62,6 +63,11 @@ theorem rational_search_bounds : Monotone rationalLowerBound ∧
 theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := rationalLowerBound_tendsto hsub
+
+theorem sixteen_site_lower_bound : (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by
+  obtain ⟨p, hp, _, hle⟩ := sixteen_site_threshold_bound
+  rw [← hp]
+  exact hle
 
 namespace Comparison
 

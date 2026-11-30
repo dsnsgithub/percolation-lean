@@ -64,6 +64,9 @@ theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
 
+/-- Unconditional lower bound from a 16-site finite exit test. -/
+theorem sixteen_site_lower_bound : (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+
 namespace Comparison
 
 theorem bottleneck_polynomial (q : ℝ) : slack q = -polynomial q / 708 := by sorry
