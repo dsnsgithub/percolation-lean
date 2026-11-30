@@ -1,5 +1,5 @@
 {
-  "challenge_module": "Challenge",
+  "challenge_module": "Statement",
   "solution_module": "Solution",
   "theorem_names": [
     "SquareSite.threshold_moments_converge",

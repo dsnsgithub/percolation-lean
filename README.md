@@ -48,6 +48,8 @@ lake build
 lake env lake comparator
 ```
 
-The recorded run used a Linux guest with Bubblewrap enabled. Lean's kernel and Nanoda both accepted all eight targets. The Comparator configuration allows only `propext`, `Quot.sound` and `Classical.choice`. The eight `sorry` placeholders in Challenge specify the independent statements for Comparator. The separate Solution module supplies their proofs. Comparator checks the full proof dependencies against the axiom list. [Comparator configuration](comparator.json) · [Challenge](Challenge.lean) · [Solution](Solution.lean) · [Verification transcript and axiom audit](verification.txt)
+The recorded run used a Linux guest with Bubblewrap enabled. Lean's kernel and Nanoda both accepted every target. The Comparator configuration allows only `propext`, `Quot.sound` and `Classical.choice`.
+
+**To audit, read [Statement.lean](Statement.lean).** It is the Comparator challenge module and imports only Mathlib: it spells out every definition the targets mention (the percolation model, `criticalProbability`, the finite tests, the comparison model) and then states all 24 targets with `sorry`. Its definitions are verbatim copies of the model files in `SquareSite/`, plus three short commented pins that make Lean produce identical kernel terms in a single file. The separate Solution module imports `SquareSite` and proves the same names. Comparator checks that each target statement, and every constant it depends on, is identical in Statement and Solution, so the two copies of the model cannot drift without the check failing. It also checks all proof dependencies against the axiom list. [Statement](Statement.lean) · [Comparator configuration](comparator.json) · [Solution](Solution.lean) · [Verification transcript and axiom audit](verification.txt)
 
 Created in [T3 Code](https://t3.codes).

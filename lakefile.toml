@@ -11,7 +11,7 @@ rev = "v4.36.0"
 name = "SquareSite"
 
 [[lean_lib]]
-name = "Challenge"
+name = "Statement"
 
 [[lean_lib]]
 name = "Solution"
