@@ -8,6 +8,7 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.BlockUpper
 
 public section
 
@@ -109,4 +110,13 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
   ⟨Local.tuned_product_normalized s hs, Local.tuned_monotone_transport s hs v hl hu⟩
 
 end Comparison
+
+theorem block_upper_bound : (criticalProbability : ℝ) ≤ 973/1000 :=
+  Blocks.criticalProbability_le_973
+
+theorem critical_two_sided :
+    (35518486/100000000 : ℝ) < criticalProbability ∧ (criticalProbability : ℝ) ≤ 973/1000 := by
+  obtain ⟨a, ⟨⟨h1, -⟩, -, h3⟩, -⟩ := radius_two_threshold_bound
+  exact ⟨lt_of_lt_of_le h1 h3, block_upper_bound⟩
+
 end SquareSite

@@ -25,7 +25,9 @@
     "SquareSite.Comparison.matching_graph_embedding",
     "SquareSite.Comparison.matching_probability_bound",
     "SquareSite.Comparison.exploration_reduction",
-    "SquareSite.Comparison.tuned_batch_coupling"
+    "SquareSite.Comparison.tuned_batch_coupling",
+    "SquareSite.block_upper_bound",
+    "SquareSite.critical_two_sided"
   ],
   "permitted_axioms": [
     "propext",
