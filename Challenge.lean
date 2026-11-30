@@ -148,5 +148,14 @@ theorem dual_of_crossing_estimates
     (hsub' : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
     (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1 := by sorry
 
+theorem square_crossing_union_bound (p : unitInterval) (n : ℕ) :
+    crossProb p n ≤ (n + 1) * clusterTail n p := by sorry
+
+open Comparison in
+theorem dual_upper_half_of_tail
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0))
+    (hstar : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) ≤ 1 := by sorry
+
 end Duality
 end SquareSite

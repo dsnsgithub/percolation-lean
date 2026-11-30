@@ -33,7 +33,9 @@
     "SquareSite.Duality.square_crossing_duality",
     "SquareSite.Duality.dual_lower_half_of_crossing",
     "SquareSite.Duality.dual_upper_half_of_crossing",
-    "SquareSite.Duality.dual_of_crossing_estimates"
+    "SquareSite.Duality.dual_of_crossing_estimates",
+    "SquareSite.Duality.square_crossing_union_bound",
+    "SquareSite.Duality.dual_upper_half_of_tail"
   ],
   "permitted_axioms": [
     "propext",
