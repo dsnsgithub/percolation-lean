@@ -100,4 +100,6 @@ None added on this branch.
 
 * `lake build` succeeds; `#print axioms` for both new targets:
   `[propext, Classical.choice, Quot.sound]`.
-* `lake env lake comparator` (see report / PR body for the outcome on the box).
+* `lake env lake comparator` on the box (commit with p_c ≤ 0.946, all 26 targets):
+  `nanoda kernel accepts the solution`, `Lean default kernel accepts the solution`,
+  `Your solution is okay!`.
