@@ -25,7 +25,13 @@
     "SquareSite.Comparison.matching_graph_embedding",
     "SquareSite.Comparison.matching_probability_bound",
     "SquareSite.Comparison.exploration_reduction",
-    "SquareSite.Comparison.tuned_batch_coupling"
+    "SquareSite.Comparison.tuned_batch_coupling",
+    "SquareSite.ExactValue.farey_gap",
+    "SquareSite.ExactValue.rational_exclusion",
+    "SquareSite.ExactValue.quadratic_exclusion",
+    "SquareSite.ExactValue.critical_ne_triangular_bond",
+    "SquareSite.ExactValue.envelope_consequences",
+    "SquareSite.ExactValue.square_not_self_matching"
   ],
   "permitted_axioms": [
     "propext",

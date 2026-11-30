@@ -6,6 +6,7 @@ public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
 public import SquareSite.LocalTests
+public import SquareSite.ExactValueModel
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
@@ -110,4 +111,35 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
   by sorry
 
 end Comparison
+
+namespace ExactValue
+
+theorem farey_gap {p₁ q₁ p₂ q₂ a b : ℤ} (hq₁ : 0 < q₁) (hq₂ : 0 < q₂)
+    (hdet : p₂ * q₁ - p₁ * q₂ = 1) (h₁ : p₁ * b < a * q₁) (h₂ : a * q₂ < p₂ * b) :
+    q₁ + q₂ ≤ b := by sorry
+
+theorem rational_exclusion (a : ℤ) (b : ℕ) (hb0 : 0 < b) (hb : b < 245935) :
+    ¬ ((592746050782 / 10 ^ 12 : ℝ) ≤ a / b ∧ (a / b : ℝ) ≤ 592746050794 / 10 ^ 12) :=
+  by sorry
+
+theorem quadratic_exclusion (c₀ c₁ c₂ : ℤ) (h₁ : |c₁| ≤ 100) (h₂ : |c₂| ≤ 100)
+    (hne : ¬ (c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0)) (x : ℝ)
+    (hx : x ∈ Icc (592746050782 / 10 ^ 12 : ℝ) (592746050794 / 10 ^ 12)) :
+    (c₀ : ℝ) + c₁ * x + c₂ * x ^ 2 ≠ 0 := by sorry
+
+theorem critical_ne_triangular_bond :
+    (criticalProbability : ℝ) ≠ 2 * Real.sin (Real.pi / 18) := by sorry
+
+theorem envelope_consequences
+    (h : (criticalProbability : ℝ) ∈ Icc (592746050782 / 10 ^ 12 : ℝ) (592746050794 / 10 ^ 12)) :
+    (∀ (a : ℤ) (b : ℕ), 0 < b → b < 245935 → (criticalProbability : ℝ) ≠ a / b) ∧
+    (∀ c₀ c₁ c₂ : ℤ, |c₁| ≤ 100 → |c₂| ≤ 100 → ¬ (c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0) →
+      (c₀ : ℝ) + c₁ * (criticalProbability : ℝ) + c₂ * (criticalProbability : ℝ) ^ 2 ≠ 0) :=
+  by sorry
+
+theorem square_not_self_matching :
+    ∃ a b : Site, Comparison.matchingAdjacent a b ∧ b ∉ neighbors a := by sorry
+
+end ExactValue
+
 end SquareSite

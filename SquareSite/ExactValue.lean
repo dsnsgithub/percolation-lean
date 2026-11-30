@@ -8,15 +8,15 @@ import Mathlib.Tactic
 
 /-! Exact-value exploration: what can and cannot be said about closed forms for `p_c`.
 
-* `farey_gap`: any fraction strictly between Farey neighbours `p₁/q₁ < p₂/q₂` has
+* `farey_denominator_gap`: any fraction strictly between Farey neighbours `p₁/q₁ < p₂/q₂` has
   denominator at least `q₁ + q₂`.
-* `rational_exclusion`: no rational with denominator below 245935 lies in the numerical
+* `no_small_rational`: no rational with denominator below 245935 lies in the numerical
   envelope `[0.592746050782, 0.592746050794]` (Jacobsen 2015, Mertens 2022 and two further
   published estimates all lie inside it).
-* `quadratic_exclusion`: no integer polynomial `c₀ + c₁ x + c₂ x²` with `|c₁|, |c₂| ≤ 100`
+* `no_small_quadratic`: no integer polynomial `c₀ + c₁ x + c₂ x²` with `|c₁|, |c₂| ≤ 100`
   (and arbitrary `c₀`) vanishes in the envelope; kernel-checked by `decide +kernel`.
-* `critical_ne_triangular_bond`: unconditionally, `p_c ≠ 2 sin (π/18)`.
-* `envelope_consequences`: the conditional consequences for `p_c` itself. -/
+* `critical_ne_two_sin_pi_div_18`: unconditionally, `p_c ≠ 2 sin (π/18)`.
+* `envelope_implies`: the conditional consequences for `p_c` itself. -/
 
 public section
 
@@ -24,7 +24,7 @@ open Set
 
 namespace SquareSite.ExactValue
 
-theorem farey_gap {p₁ q₁ p₂ q₂ a b : ℤ} (hq₁ : 0 < q₁) (hq₂ : 0 < q₂)
+theorem farey_denominator_gap {p₁ q₁ p₂ q₂ a b : ℤ} (hq₁ : 0 < q₁) (hq₂ : 0 < q₂)
     (hdet : p₂ * q₁ - p₁ * q₂ = 1) (h₁ : p₁ * b < a * q₁) (h₂ : a * q₂ < p₂ * b) :
     q₁ + q₂ ≤ b := by
   have e : b = q₁ * (p₂ * b - a * q₂) + q₂ * (a * q₁ - p₁ * b) := by
@@ -34,7 +34,7 @@ theorem farey_gap {p₁ q₁ p₂ q₂ a b : ℤ} (hq₁ : 0 < q₁) (hq₂ : 0 
   have v : 1 ≤ a * q₁ - p₁ * b := by linarith
   nlinarith
 
-theorem rational_exclusion (a : ℤ) (b : ℕ) (hb0 : 0 < b) (hb : b < 245935) :
+theorem no_small_rational (a : ℤ) (b : ℕ) (hb0 : 0 < b) (hb : b < 245935) :
     ¬ ((592746050782 / 10 ^ 12 : ℝ) ≤ a / b ∧ (a / b : ℝ) ≤ 592746050794 / 10 ^ 12) := by
   rintro ⟨hl, hu⟩
   have hbR : (0 : ℝ) < b := by exact_mod_cast hb0
@@ -44,7 +44,7 @@ theorem rational_exclusion (a : ℤ) (b : ℕ) (hb0 : 0 < b) (hb : b < 245935) :
   have h₂ : (a : ℝ) * 65647 < 38912 * b := by nlinarith
   have h₁' : (106865 : ℤ) * b < a * 180288 := by exact_mod_cast h₁
   have h₂' : a * 65647 < (38912 : ℤ) * b := by exact_mod_cast h₂
-  have := farey_gap (p₁ := 106865) (q₁ := 180288) (p₂ := 38912) (q₂ := 65647)
+  have := farey_denominator_gap (p₁ := 106865) (q₁ := 180288) (p₂ := 38912) (q₂ := 65647)
     (by norm_num) (by norm_num) (by norm_num) h₁' h₂'
   omega
 
@@ -77,7 +77,7 @@ theorem ceil_mul_le {m a k : ℤ} (hm : 0 < m) (h : a ≤ k * m) : (a + m - 1) /
   rw [Int.ediv_le_iff_le_mul hm]
   nlinarith
 
-theorem quadratic_exclusion (c₀ c₁ c₂ : ℤ) (h₁ : |c₁| ≤ 100) (h₂ : |c₂| ≤ 100)
+theorem no_small_quadratic (c₀ c₁ c₂ : ℤ) (h₁ : |c₁| ≤ 100) (h₂ : |c₂| ≤ 100)
     (hne : ¬ (c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0)) (x : ℝ)
     (hx : x ∈ Icc (592746050782 / 10 ^ 12 : ℝ) (592746050794 / 10 ^ 12)) :
     (c₀ : ℝ) + c₁ * x + c₂ * x ^ 2 ≠ 0 := by
@@ -152,7 +152,7 @@ theorem quadratic_exclusion (c₀ c₁ c₂ : ℤ) (h₁ : |c₁| ≤ 100) (h₂
 
 /-- Unconditional: `p_c` is not the triangular-lattice bond threshold `2 sin(π/18) ≈ 0.3473`,
 since the formalized radius-two lower bound gives `p_c > 0.35518486`. -/
-theorem critical_ne_triangular_bond :
+theorem critical_ne_two_sin_pi_div_18 :
     (criticalProbability : ℝ) ≠ 2 * Real.sin (Real.pi / 18) := by
   obtain ⟨a, ⟨ha, -, hle⟩, -⟩ := diamond_root_bound
   have hs : Real.sin (Real.pi / 18) ≤ Real.pi / 18 :=
@@ -164,18 +164,18 @@ theorem critical_ne_triangular_bond :
 
 /-- Conditional on the numerical envelope of published estimates, `p_c` is neither a
 rational of denominator below 245935 nor a root of `c₀ + c₁ x + c₂ x²` with `|c₁|,|c₂| ≤ 100`. -/
-theorem envelope_consequences
+theorem envelope_implies
     (h : (criticalProbability : ℝ) ∈ Icc (592746050782 / 10 ^ 12 : ℝ) (592746050794 / 10 ^ 12)) :
     (∀ (a : ℤ) (b : ℕ), 0 < b → b < 245935 → (criticalProbability : ℝ) ≠ a / b) ∧
     (∀ c₀ c₁ c₂ : ℤ, |c₁| ≤ 100 → |c₂| ≤ 100 → ¬ (c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0) →
       (c₀ : ℝ) + c₁ * (criticalProbability : ℝ) + c₂ * (criticalProbability : ℝ) ^ 2 ≠ 0) := by
-  refine ⟨fun a b hb0 hb he ↦ rational_exclusion a b hb0 hb (he ▸ h), ?_⟩
+  refine ⟨fun a b hb0 hb he ↦ no_small_rational a b hb0 hb (he ▸ h), ?_⟩
   intro c₀ c₁ c₂ h₁ h₂ hne
-  exact quadratic_exclusion c₀ c₁ c₂ h₁ h₂ hne _ h
+  exact no_small_quadratic c₀ c₁ c₂ h₁ h₂ hne _ h
 
 /-- Z² is not self-matching: its matching graph has strictly more adjacencies, so the
 self-matching argument that gives `1/2` for the triangular lattice does not apply. -/
-theorem square_not_self_matching :
+theorem matching_strictly_larger :
     ∃ a b : Site, Comparison.matchingAdjacent a b ∧ b ∉ neighbors a := by
   refine ⟨(0, 0), (1, 1), ⟨by decide, by norm_num, by norm_num, by norm_num, by norm_num⟩, ?_⟩
   simp [neighbors]
