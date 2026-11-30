@@ -25,7 +25,21 @@
     "SquareSite.Comparison.matching_graph_embedding",
     "SquareSite.Comparison.matching_probability_bound",
     "SquareSite.Comparison.exploration_reduction",
-    "SquareSite.Comparison.tuned_batch_coupling"
+    "SquareSite.Comparison.tuned_batch_coupling",
+    "SquareSite.Paper2611.lemma23_scalar_inequalities",
+    "SquareSite.Paper2611.lemma23_input_floor",
+    "SquareSite.Paper2611.section23_comparisons",
+    "SquareSite.Paper2611.section23_upper_event_counts",
+    "SquareSite.Paper2611.section23_binding_margin",
+    "SquareSite.Paper2611.lemma24_batch_coupling",
+    "SquareSite.Paper2611.lemma23_branch_step",
+    "SquareSite.Paper2611.lemma23_type_change",
+    "SquareSite.Paper2611.lemma23_F_monotone",
+    "SquareSite.Paper2611.matching_image_exact",
+    "SquareSite.Paper2611.upper_cross_tile_edges",
+    "SquareSite.Paper2611.upper_factors_are_tile_intersections",
+    "SquareSite.Paper2611.theorem1_lower_conditional",
+    "SquareSite.Paper2611.theorem1_upper_final_step"
   ],
   "permitted_axioms": [
     "propext",

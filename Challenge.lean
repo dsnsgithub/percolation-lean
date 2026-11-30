@@ -6,6 +6,8 @@ public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
 public import SquareSite.LocalTests
+public import SquareSite.Paper2611.LowerModel
+public import SquareSite.Paper2611.UpperModel
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
@@ -110,4 +112,69 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
   by sorry
 
 end Comparison
+namespace Paper2611
+
+open SquareSite.Comparison SquareSite.Comparison.Local
+
+theorem lemma23_scalar_inequalities : scalarCertificate q₀ d₀ γ₀ T₀ Z₀ M₀ N₀ := by sorry
+
+theorem lemma23_input_floor : min M₀ (γ₀*N₀) = 3453453/12500000 ∧
+    F q₀ (a q₀ γ₀ * Z₀) (Bstar q₀ d₀) =
+      575162746015891485151323/1402509817889376385151323 := by sorry
+
+theorem section23_comparisons : lowerCertificate q₀ d₀ γ₀ M₀ N₀ := by sorry
+
+theorem section23_upper_event_counts :
+    (⟨0,true⟩ : Shape).upperEvents.card = 1 ∧ (⟨1,false⟩ : Shape).upperEvents.card = 1 ∧
+    (⟨1,true⟩ : Shape).upperEvents.card = 4 ∧ (⟨2,false⟩ : Shape).upperEvents.card = 4 ∧
+    (⟨2,true⟩ : Shape).upperEvents.card = 18 := by sorry
+
+theorem section23_binding_margin : eitherMajority ∈ (⟨2,false⟩ : Shape).upperEvents ∧
+    margin q₀ d₀ γ₀ M₀ ⟨2,false⟩ eitherMajority / (1 + q₀*M₀) =
+      14394176127638528447/131099282080000000000000000 ∧
+    (1-q₀)^2 - (q₀^3 + q₀^4*(q₀*M₀ + (1-q₀)))/(1+q₀*M₀) =
+      14394176127638528447/131099282080000000000000000 ∧
+    ∀ s ∈ shapes, ∀ U ∈ s.upperEvents, ∀ v ∈ ({inputLow γ₀ M₀ N₀ s.majority, 1} : Finset ℚ),
+      (14394176127638528447/131099282080000000000000000 : ℚ) ≤ margin q₀ d₀ γ₀ v s U / (1 + q₀*v) :=
+  by sorry
+
+theorem lemma24_batch_coupling (s : Shape) (hs : s ∈ shapes) (v : ℝ)
+    (hl : (inputLow γ₀ M₀ N₀ s.majority : ℝ) ≤ v) (hu : v ≤ 1) :
+    (∑ x ∈ s.masks, independentMass q₀ s x) = 1 ∧
+    ∃ w, MaskTransport s (fun x ↦ (independentMass q₀ s x : ℝ)) (fun y ↦ observedMass s v y) w :=
+  by sorry
+
+theorem lemma23_branch_step {A r₁ r₂ h W : ℝ} (hA : 1 ≤ A) (h₁ : (T₀ : ℝ) ≤ r₁)
+    (h₂ : (T₀ : ℝ) ≤ r₂) (hh0 : 0 ≤ h) (hh1 : h ≤ 1) (hW0 : 0 ≤ W) (hWB : W ≤ (B q₀ : ℝ)) :
+    (T₀ : ℝ) ≤ Fr (q₀ : ℝ) (A*(r₁*r₂)) (h*W) ∧ Fr (q₀ : ℝ) (A*(r₁*r₂)) (h*W) ≤ 1 := by sorry
+
+theorem lemma23_type_change {AV hz : ℝ} (hAV : (T₀ : ℝ)^2 ≤ AV) (hz0 : 0 ≤ hz) (hz1 : hz ≤ 1) :
+    (Z₀ : ℝ) ≤ (N₀ : ℝ) ∧ (N₀ : ℝ) ≤ Fr (q₀ : ℝ) AV hz := by sorry
+
+theorem lemma23_F_monotone {q X x Y y : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (hX : 0 ≤ X) (hXx : X ≤ x)
+    (hy : 0 ≤ y) (hyY : y ≤ Y) : Fr q X Y ≤ Fr q x y := by sorry
+
+theorem matching_image_exact (a b : LayerSite) :
+    layerAdjacent a b ↔
+      matchingAdjacent (layerCoordinates a) (layerCoordinates b) ∧
+        ¬ omittedEdge (layerCoordinates a) (layerCoordinates b) := by sorry
+
+theorem upper_cross_tile_edges :
+    (∀ u v : Site, tile 0 u ≠ tile 0 v → (adjJ u v ↔ adjH u v)) ∧
+    (∀ u v : Site, tile 1 u ≠ tile 1 v → (adjH u v ↔ v ∈ neighbors u)) := by sorry
+
+theorem upper_factors_are_tile_intersections (u v : Site) :
+    factorKey u = factorKey v ↔ tile 0 u = tile 0 v ∧ tile 1 u = tile 1 v := by sorry
+
+theorem theorem1_lower_conditional (q p : unitInterval) (hq : (q : ℝ) = 11171/20000)
+    (hp : (p : ℝ) = 8829/20000)
+    (hdual : (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1)
+    (htransfer : 0 < theta q → 0 < layerTheta p) :
+    (11171/20000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+
+theorem theorem1_upper_final_step (u : unitInterval) (h : 0 < theta u) :
+    criticalProbability ≤ u := by sorry
+
+end Paper2611
+
 end SquareSite
