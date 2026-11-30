@@ -1,5 +1,6 @@
 module
 
+public import SquareSite.SeriesModel
 public import SquareSite.LayerModel
 public import SquareSite.TransportModel
 public import SquareSite.ExitModel
@@ -60,6 +61,21 @@ theorem critical_from_diamonds :
 
 theorem factorial_diagonal_converges :
     Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  by sorry
+
+theorem factorial_excess_bound (k n : ℕ) :
+    (moment k n : ℝ) ≤ (criticalProbability : ℝ) + (1-(criticalProbability : ℝ))/(k+1) :=
+  by sorry
+
+theorem corrected_factorial_bounds : Monotone factorialLowerBound ∧
+    (∀ n, (factorialLowerBound n : ℝ) ≤ (criticalProbability : ℝ)) ∧
+    Tendsto (fun n ↦ (factorialLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  by sorry
+
+theorem exact_positive_factorial_series :
+    (∀ n : ℕ, 0 ≤ factorialLowerBound (n+1) - factorialLowerBound n) ∧
+    HasSum (fun n ↦ ((factorialLowerBound (n+1) - factorialLowerBound n : ℚ) : ℝ))
+      (criticalProbability : ℝ) :=
   by sorry
 
 theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :

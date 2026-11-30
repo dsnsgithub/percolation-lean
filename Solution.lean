@@ -1,5 +1,6 @@
 module
 
+public import SquareSite.MomentSeries
 public import SquareSite.Layers
 public import SquareSite.Transports
 public import SquareSite.Diagonal
@@ -61,6 +62,21 @@ theorem critical_from_diamonds :
 theorem factorial_diagonal_converges :
     Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
   diagonal_limit_of_subcritical_tail subcritical_scaled_tail
+
+theorem factorial_excess_bound (k n : ℕ) :
+    (moment k n : ℝ) ≤ (criticalProbability : ℝ) + (1-(criticalProbability : ℝ))/(k+1) :=
+  moment_overshoot k n
+
+theorem corrected_factorial_bounds : Monotone factorialLowerBound ∧
+    (∀ n, (factorialLowerBound n : ℝ) ≤ (criticalProbability : ℝ)) ∧
+    Tendsto (fun n ↦ (factorialLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  ⟨factorialLowerBound_mono, factorialLowerBound_le, factorialLowerBound_limit⟩
+
+theorem exact_positive_factorial_series :
+    (∀ n : ℕ, 0 ≤ factorialLowerBound (n+1) - factorialLowerBound n) ∧
+    HasSum (fun n ↦ ((factorialLowerBound (n+1) - factorialLowerBound n : ℚ) : ℝ))
+      (criticalProbability : ℝ) :=
+  factorial_series
 
 theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :
     clusterTail n p = marks.real (clusterSizeEvent p n) := clusterTail_eq_measure n p
