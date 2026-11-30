@@ -1,0 +1,1 @@
+pairs=136, H=100, x-involving relations found: 0

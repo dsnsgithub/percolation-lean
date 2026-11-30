@@ -1,0 +1,16 @@
+triangular 1x1 0.5
+triangular 2x2 0.5
+triangular 3x3 0.5
+triangular 4x4 0.5
+triangular 2x1 0.5
+triangular 3x1 0.5
+triangular 4x2 0.5
+triangular 5x5 0.5
+square 1x1 0.5
+square 2x2 0.541196100146197
+square 3x3 0.586511455112676
+square 4x4 0.590672112331028
+square 2x1 0.5
+square 3x1 0.5
+square 4x2 0.563864986818846
+square 5x5 0.591988256518334
