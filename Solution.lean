@@ -8,6 +8,7 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.Enclosures
 
 public section
 
@@ -62,6 +63,64 @@ theorem rational_search_bounds : Monotone rationalLowerBound ∧
 theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := rationalLowerBound_tendsto hsub
+
+section Enclosures
+open MeasureTheory
+
+theorem moment_depth_monotone (k : ℕ) : Monotone (fun n ↦ moment k n) :=
+  moment_mono_depth k
+
+theorem moment_power_antitone (n : ℕ) : Antitone (fun k ↦ moment k n) :=
+  moment_anti_power n
+
+theorem moment_below_extinction_moment (k n : ℕ) :
+    (moment k n : ℝ) ≤ ∫ p : unitInterval, (1 - theta p) ^ k :=
+  moment_le_extinction_moment k n
+
+theorem threshold_below_extinction_moment (k : ℕ) :
+    (criticalProbability : ℝ) ≤ ∫ p : unitInterval, (1 - theta p) ^ k :=
+  critical_le_extinction_moment k
+
+theorem extinction_moments_decrease :
+    Antitone (fun k : ℕ ↦ ∫ p : unitInterval, (1 - theta p) ^ k) :=
+  extinction_moment_anti
+
+theorem threshold_inf_sup :
+    (criticalProbability : ℝ) = ⨅ k, ⨆ n, (moment k n : ℝ) :=
+  critical_eq_iInf_iSup
+
+theorem moment_uniform_upper_half {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, ∀ k ≥ K, ∀ n, (moment k n : ℝ) < criticalProbability + ε :=
+  moment_uniform_upper hε
+
+theorem schedule_with_tail_estimate (κ : ℕ → ℕ) (hκ : Tendsto κ atTop atTop)
+    (htail : ∀ p < criticalProbability,
+      Tendsto (fun n : ℕ ↦ (κ n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (moment (κ n) n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  moment_schedule_limit κ hκ htail
+
+theorem tail_moment_integral (n : ℕ) :
+    (tailMoment n : ℝ) = ∫ p : unitInterval, clusterTail n p :=
+  tailMoment_eq_integral n
+
+theorem tail_moment_limit :
+    Tendsto (fun n ↦ (tailMoment n : ℝ)) atTop (𝓝 (∫ p : unitInterval, theta p)) :=
+  tailMoment_tendsto
+
+theorem tail_moment_above_density (n : ℕ) :
+    (∫ p : unitInterval, theta p) ≤ tailMoment n :=
+  integral_theta_le_tailMoment n
+
+theorem inner_error_bound (k n : ℕ) :
+    (∫ p : unitInterval, (1 - theta p) ^ k) ≤
+      (moment k n : ℝ) + k * ((tailMoment n : ℝ) - ∫ p : unitInterval, theta p) :=
+  extinction_moment_le_moment_add k n
+
+theorem tail_certificate_vacuous (k n : ℕ) (U : unitInterval) :
+    (U : ℝ) ≤ (moment k n : ℝ) + k * ∫ p : unitInterval, (Iio U).indicator (clusterTail n) p :=
+  moment_tail_certificate_vacuous k n U
+
+end Enclosures
 
 namespace Comparison
 

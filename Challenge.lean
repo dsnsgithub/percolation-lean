@@ -6,6 +6,7 @@ public import SquareSite.ExitModel
 public import SquareSite.Model
 public import SquareSite.ComparisonLaw
 public import SquareSite.LocalTests
+public import SquareSite.EnclosureModel
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
@@ -63,6 +64,51 @@ theorem rational_search_bounds : Monotone rationalLowerBound ∧
 theorem rational_search_exhaustive
     (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
     Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
+
+section Enclosures
+open MeasureTheory
+
+theorem moment_depth_monotone (k : ℕ) : Monotone (fun n ↦ moment k n) := by sorry
+
+theorem moment_power_antitone (n : ℕ) : Antitone (fun k ↦ moment k n) := by sorry
+
+theorem moment_below_extinction_moment (k n : ℕ) :
+    (moment k n : ℝ) ≤ ∫ p : unitInterval, (1 - theta p) ^ k := by sorry
+
+theorem threshold_below_extinction_moment (k : ℕ) :
+    (criticalProbability : ℝ) ≤ ∫ p : unitInterval, (1 - theta p) ^ k := by sorry
+
+theorem extinction_moments_decrease :
+    Antitone (fun k : ℕ ↦ ∫ p : unitInterval, (1 - theta p) ^ k) := by sorry
+
+theorem threshold_inf_sup :
+    (criticalProbability : ℝ) = ⨅ k, ⨆ n, (moment k n : ℝ) := by sorry
+
+theorem moment_uniform_upper_half {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, ∀ k ≥ K, ∀ n, (moment k n : ℝ) < criticalProbability + ε := by sorry
+
+theorem schedule_with_tail_estimate (κ : ℕ → ℕ) (hκ : Tendsto κ atTop atTop)
+    (htail : ∀ p < criticalProbability,
+      Tendsto (fun n : ℕ ↦ (κ n : ℝ) * clusterTail n p) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (moment (κ n) n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) := by sorry
+
+theorem tail_moment_integral (n : ℕ) :
+    (tailMoment n : ℝ) = ∫ p : unitInterval, clusterTail n p := by sorry
+
+theorem tail_moment_limit :
+    Tendsto (fun n ↦ (tailMoment n : ℝ)) atTop (𝓝 (∫ p : unitInterval, theta p)) := by sorry
+
+theorem tail_moment_above_density (n : ℕ) :
+    (∫ p : unitInterval, theta p) ≤ tailMoment n := by sorry
+
+theorem inner_error_bound (k n : ℕ) :
+    (∫ p : unitInterval, (1 - theta p) ^ k) ≤
+      (moment k n : ℝ) + k * ((tailMoment n : ℝ) - ∫ p : unitInterval, theta p) := by sorry
+
+theorem tail_certificate_vacuous (k n : ℕ) (U : unitInterval) :
+    (U : ℝ) ≤ (moment k n : ℝ) + k * ∫ p : unitInterval, (Iio U).indicator (clusterTail n) p := by sorry
+
+end Enclosures
 
 namespace Comparison
 

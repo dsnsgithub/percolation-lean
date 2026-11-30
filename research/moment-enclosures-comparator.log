@@ -1,0 +1,50 @@
+Resolving dependencies
+Building Challenge
+⚠ [6266/6268] Replayed Challenge
+warning: Challenge.lean:21:8: declaration uses `sorry`
+warning: Challenge.lean:25:8: declaration uses `sorry`
+warning: Challenge.lean:28:8: declaration uses `sorry`
+warning: Challenge.lean:31:8: declaration uses `sorry`
+warning: Challenge.lean:33:8: declaration uses `sorry`
+warning: Challenge.lean:36:8: declaration uses `sorry`
+warning: Challenge.lean:40:8: declaration uses `sorry`
+warning: Challenge.lean:44:8: declaration uses `sorry`
+warning: Challenge.lean:47:8: declaration uses `sorry`
+warning: Challenge.lean:50:8: declaration uses `sorry`
+warning: Challenge.lean:54:8: declaration uses `sorry`
+warning: Challenge.lean:57:8: declaration uses `sorry`
+warning: Challenge.lean:61:8: declaration uses `sorry`
+warning: Challenge.lean:64:8: declaration uses `sorry`
+warning: Challenge.lean:71:8: declaration uses `sorry`
+warning: Challenge.lean:73:8: declaration uses `sorry`
+warning: Challenge.lean:75:8: declaration uses `sorry`
+warning: Challenge.lean:78:8: declaration uses `sorry`
+warning: Challenge.lean:81:8: declaration uses `sorry`
+warning: Challenge.lean:84:8: declaration uses `sorry`
+warning: Challenge.lean:87:8: declaration uses `sorry`
+warning: Challenge.lean:90:8: declaration uses `sorry`
+warning: Challenge.lean:95:8: declaration uses `sorry`
+warning: Challenge.lean:98:8: declaration uses `sorry`
+warning: Challenge.lean:101:8: declaration uses `sorry`
+warning: Challenge.lean:104:8: declaration uses `sorry`
+warning: Challenge.lean:108:8: declaration uses `sorry`
+warning: Challenge.lean:115:8: declaration uses `sorry`
+warning: Challenge.lean:117:8: declaration uses `sorry`
+warning: Challenge.lean:120:8: declaration uses `sorry`
+warning: Challenge.lean:124:8: declaration uses `sorry`
+warning: Challenge.lean:126:8: declaration uses `sorry`
+warning: Challenge.lean:130:8: declaration uses `sorry`
+warning: Challenge.lean:136:8: declaration uses `sorry`
+warning: Challenge.lean:141:8: declaration uses `sorry`
+warning: Challenge.lean:144:8: declaration uses `sorry`
+warning: Challenge.lean:149:8: declaration uses `sorry`
+Build completed successfully (6268 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.threshold_moments_converge, SquareSite.threshold_factorial_formula, SquareSite.fixed_depth_moments, SquareSite.first_moment_example, SquareSite.finite_cluster_tail, SquareSite.finite_moment_bounds, SquareSite.diagonal_with_tail_estimate, SquareSite.finite_domain_lower_test, SquareSite.radius_two_exit_polynomial, SquareSite.radius_two_threshold_bound, SquareSite.critical_cluster_size, SquareSite.threshold_from_finite_tests, SquareSite.rational_search_bounds, SquareSite.rational_search_exhaustive, SquareSite.moment_depth_monotone, SquareSite.moment_power_antitone, SquareSite.moment_below_extinction_moment, SquareSite.threshold_below_extinction_moment, SquareSite.extinction_moments_decrease, SquareSite.threshold_inf_sup, SquareSite.moment_uniform_upper_half, SquareSite.schedule_with_tail_estimate, SquareSite.tail_moment_integral, SquareSite.tail_moment_limit, SquareSite.tail_moment_above_density, SquareSite.inner_error_bound, SquareSite.tail_certificate_vacuous, SquareSite.Comparison.bottleneck_polynomial, SquareSite.Comparison.bottleneck_root, SquareSite.Comparison.edge_ceiling, SquareSite.Comparison.revised_local_tests, SquareSite.Comparison.fixed_rule_window, SquareSite.Comparison.tuned_local_tests, SquareSite.Comparison.matching_graph_embedding, SquareSite.Comparison.matching_probability_bound, SquareSite.Comparison.exploration_reduction, SquareSite.Comparison.tuned_batch_coupling, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+Build completed successfully (6450 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.threshold_moments_converge, SquareSite.threshold_factorial_formula, SquareSite.fixed_depth_moments, SquareSite.first_moment_example, SquareSite.finite_cluster_tail, SquareSite.finite_moment_bounds, SquareSite.diagonal_with_tail_estimate, SquareSite.finite_domain_lower_test, SquareSite.radius_two_exit_polynomial, SquareSite.radius_two_threshold_bound, SquareSite.critical_cluster_size, SquareSite.threshold_from_finite_tests, SquareSite.rational_search_bounds, SquareSite.rational_search_exhaustive, SquareSite.moment_depth_monotone, SquareSite.moment_power_antitone, SquareSite.moment_below_extinction_moment, SquareSite.threshold_below_extinction_moment, SquareSite.extinction_moments_decrease, SquareSite.threshold_inf_sup, SquareSite.moment_uniform_upper_half, SquareSite.schedule_with_tail_estimate, SquareSite.tail_moment_integral, SquareSite.tail_moment_limit, SquareSite.tail_moment_above_density, SquareSite.inner_error_bound, SquareSite.tail_certificate_vacuous, SquareSite.Comparison.bottleneck_polynomial, SquareSite.Comparison.bottleneck_root, SquareSite.Comparison.edge_ceiling, SquareSite.Comparison.revised_local_tests, SquareSite.Comparison.fixed_rule_window, SquareSite.Comparison.tuned_local_tests, SquareSite.Comparison.matching_graph_embedding, SquareSite.Comparison.matching_probability_bound, SquareSite.Comparison.exploration_reduction, SquareSite.Comparison.tuned_batch_coupling, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+Running nanoda kernel on solution
+nanoda kernel accepts the solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
