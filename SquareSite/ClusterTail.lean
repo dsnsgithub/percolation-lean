@@ -27,7 +27,7 @@ theorem card_reached_of_not_stops {o : Site → Bool} {n : ℕ} (h : ¬ stops o 
 /-- Once the search has stopped, it contains the entire cluster. Otherwise it has
 already found at least one new vertex at every step. -/
 theorem cluster_larger_iff {o : Site → Bool} (n : ℕ) :
-    (∃ s : Finset Site, n < s.card ∧ ∀ z ∈ s, Reach o z) ↔ n < (reached o n).card := by
+    (∃ s : Finset Site, n < s.card ∧ ∀ z ∈ s, BReach o z) ↔ n < (reached o n).card := by
   constructor
   · rintro ⟨s, hs, hr⟩
     by_cases h : stops o n
@@ -39,7 +39,7 @@ theorem cluster_larger_iff {o : Site → Bool} (n : ℕ) :
 private theorem clusterSizeEvent_decomposition (p : unitInterval) (n : ℕ) :
     clusterSizeEvent p n = ⋃ a ∈ clusterSizeMasks n, pattern p (ball n) a := by
   ext u
-  change (∃ s : Finset Site, n < s.card ∧ ∀ z ∈ s, Reach (occupiedAt p u) z) ↔ _
+  change (∃ s : Finset Site, n < s.card ∧ ∀ z ∈ s, BReach (occupiedAt p u) z) ↔ _
   rw [cluster_larger_iff]
   simp only [mem_iUnion]
   constructor
@@ -97,7 +97,7 @@ theorem tendsto_clusterTail (p : unitInterval) :
     (tendsto_measure_iInter_atTop (μ := marks)
       (fun n ↦ (clusterSizeEvent_measurable p n).nullMeasurableSet) ant
       ⟨0, measure_ne_top _ _⟩)
-  simpa only [clusterTail_eq_measure, clusterSize_inter, Function.comp_def, ← measureReal_def, theta] using lim
+  simpa only [clusterTail_eq_measure, clusterSize_inter, Function.comp_def, ← measureReal_def, theta_eq_percolates] using lim
 
 theorem not_stopped_le_clusterTail (n : ℕ) (p : unitInterval) :
     1 - stoppedProbability n p ≤ clusterTail n p := by

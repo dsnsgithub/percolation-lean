@@ -125,9 +125,9 @@ theorem theta_one : theta 1 = 1 := by
     have occ : occupiedAt 1 u = fun _ ↦ true := by
       funext z
       exact decide_eq_true (unitInterval.le_one (u z))
-    change (Set.ofPred (Reach (occupiedAt 1 u))).Infinite
+    change (Set.ofPred (BReach (occupiedAt 1 u))).Infinite
     rw [occ]
-    have full : Set.ofPred (Reach (fun _ ↦ true)) = univ := by
+    have full : Set.ofPred (BReach (fun _ ↦ true)) = univ := by
       apply eq_univ_of_forall
       rintro ⟨x,y⟩
       obtain ⟨n, hn⟩ := exists_nat_ge (max (max (x+y) (x-y)) (max (-x+y) (-x-y)))
@@ -137,7 +137,7 @@ theorem theta_one : theta 1 = 1 := by
       exact ⟨hn.1.1, hn.1.2, hn.2.1, hn.2.2⟩
     rw [full]
     exact infinite_univ
-  simp [theta, hu]
+  simp [theta_eq_percolates, hu]
 
 /-- At criticality every finite domain has at least one expected exit. -/
 theorem critical_exitCost_ge_one (d : Finset Site) (hd : (0,0) ∈ d) :

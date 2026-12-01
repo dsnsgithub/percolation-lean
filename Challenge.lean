@@ -17,9 +17,9 @@ theorem critical_upper_bound :
 -/
 
 theorem critical_lower_bound :
-    (35518486/100000000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+    (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 1 := by sorry
+    (criticalProbability : ℝ) ≤ 8123108/10000000 := by sorry
 
 end SquareSite
