@@ -11,9 +11,6 @@ rev = "v4.36.0"
 name = "Statements"
 
 [[lean_lib]]
-name = "Statement"
-
-[[lean_lib]]
 name = "SquareSite"
 
 [[lean_lib]]
