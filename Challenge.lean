@@ -1,12 +1,6 @@
 module
 
-public import Statement
-public import SquareSite.LayerModel
-public import SquareSite.TransportModel
-public import SquareSite.ExitModel
-public import SquareSite.Model
-public import SquareSite.ComparisonLaw
-public import SquareSite.LocalTests
+public import Statements
 
 /-! Independent specifications for Lean Comparator. The placeholders live only in the
 challenge module. Solution imports the model and proved lemmas independently. -/
