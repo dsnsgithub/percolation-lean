@@ -4,7 +4,7 @@
 
 The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
-### $0.5592 \le p_c \le 0.6335$
+### $0.560346 \le p_c \le 0.6335$
 
 
 ## Progress
