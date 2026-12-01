@@ -9,7 +9,7 @@ The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^
 
 ## Progress
 
-**Lean proves $0.35518486 \le p_c \le 1$.** The lower bound comes from an exact finite-domain exit test. The project also proves that an iterated limit of explicit rational factorial sums equals $p_c$. Its value remains unevaluated.
+**Lean proves $0.3665 \le p_c \le 0.8123108$.**
 
 [Statements.lean](Statements.lean) defines the model using only Mathlib. [Challenge.lean](Challenge.lean) imports only those definitions. [Solution.lean](Solution.lean) imports them and supplies the proofs.
 

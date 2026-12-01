@@ -55,7 +55,7 @@ theorem reached_congr (h : ∀ u ∈ ball n, o u = o' u) : reached o n = reached
       rw [h z hz]
     · simp [he]
 
-theorem reach_iff_mem_reached : Reach o z ↔ ∃ n, z ∈ reached o n := by
+theorem reach_iff_mem_reached : BReach o z ↔ ∃ n, z ∈ reached o n := by
   constructor
   · intro hz
     induction hz with
@@ -68,12 +68,12 @@ theorem reach_iff_mem_reached : Reach o z ↔ ∃ n, z ∈ reached o n := by
     | zero =>
       by_cases h : o (0, 0) = true
       · simp [reached, h] at hn
-        exact hn ▸ Reach.origin h
+        exact hn ▸ BReach.origin h
       · simp [reached, h] at hn
     | succ n ih =>
       rcases mem_reached_succ.mp hn with hn | ⟨⟨u, hu, edge⟩, h⟩
       · exact ih hn
-      · exact Reach.step (ih hu) edge h
+      · exact BReach.step (ih hu) edge h
 
 theorem stops_succ (h : stops o n) : stops o (n + 1) := by
   change reached o (n + 2) = reached o (n + 1)
@@ -90,12 +90,12 @@ theorem reached_eq_of_stops (hn : stops o n) (k : ℕ) : reached o (n + k) = rea
       _ = reached o (n + 1) := by simp only [reached, ih]
       _ = _ := hn
 
-theorem mem_reached_of_stops (hn : stops o n) (hz : Reach o z) : z ∈ reached o n := by
+theorem mem_reached_of_stops (hn : stops o n) (hz : BReach o z) : z ∈ reached o n := by
   obtain ⟨m, hm⟩ := reach_iff_mem_reached.mp hz
   exact reached_eq_of_stops hn m ▸ (reached_mono_time o (Nat.le_add_left m n) hm)
 
 /-- The search stops in finite time exactly when the actual origin cluster is finite. -/
-theorem finite_iff_stops : (Set.ofPred (Reach o)).Finite ↔ ∃ n, stops o n := by
+theorem finite_iff_stops : (Set.ofPred (BReach o)).Finite ↔ ∃ n, stops o n := by
   classical
   constructor
   · intro hc
@@ -210,7 +210,7 @@ theorem tendsto_stoppedProbability (p : unitInterval) :
   have he : ⋃ n, stoppedEvent p n = (percolates p)ᶜ := by
     ext u
     rw [Set.mem_iUnion]
-    change (∃ n, stops (occupiedAt p u) n) ↔ ¬ ¬ (Set.ofPred (Reach (occupiedAt p u))).Finite
+    change (∃ n, stops (occupiedAt p u) n) ↔ ¬ ¬ (Set.ofPred (BReach (occupiedAt p u))).Finite
     rw [not_not, finite_iff_stops]
   have hm : MeasurableSet ((percolates p)ᶜ) :=
     he ▸ MeasurableSet.iUnion (stoppedEvent_measurable p)
@@ -220,10 +220,11 @@ theorem tendsto_stoppedProbability (p : unitInterval) :
   have lim := (ENNReal.tendsto_toReal (measure_ne_top marks _)).comp
     (tendsto_measure_iUnion_atTop (μ := marks) inc)
   simpa only [stoppedProbability_eq_measure, he, Function.comp_def, ← measureReal_def,
-    probReal_compl_eq_one_sub hm', theta] using lim
+    probReal_compl_eq_one_sub hm', theta_eq_percolates] using lim
 
 theorem theta_mono : Monotone theta := by
   intro p q hpq
+  rw [theta_eq_percolates, theta_eq_percolates]
   apply measureReal_mono (h₂ := measure_ne_top _ _)
   intro u hu
   apply hu.mono

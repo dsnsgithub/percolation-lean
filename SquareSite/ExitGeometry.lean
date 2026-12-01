@@ -9,20 +9,20 @@ open Set
 
 namespace SquareSite
 
-theorem Reach.isOpen {o : Site → Bool} {z : Site} (h : Reach o z) : o z = true := by
+theorem BReach.isOpen {o : Site → Bool} {z : Site} (h : BReach o z) : o z = true := by
   cases h <;> assumption
 
-theorem Reach.mono_occupied {o o' : Site → Bool} (h : ∀ z, o z = true → o' z = true)
-    {z : Site} (hr : Reach o z) : Reach o' z := by
+theorem BReach.mono_occupied {o o' : Site → Bool} (h : ∀ z, o z = true → o' z = true)
+    {z : Site} (hr : BReach o z) : BReach o' z := by
   induction hr with
   | origin ho => exact .origin (h _ ho)
   | step _ he ho ih => exact .step ih he (h _ ho)
 
-theorem Reach.origin_open {o : Site → Bool} {z : Site} (h : Reach o z) : o (0,0) = true := by
+theorem BReach.origin_open {o : Site → Bool} {z : Site} (h : BReach o z) : o (0,0) = true := by
   induction h <;> assumption
 
 theorem insideCluster_iff (d : Finset Site) (o : Site → Bool) (z : Site) :
-    z ∈ insideCluster d o ↔ Reach (fun v ↦ decide (v ∈ d) && o v) z := by
+    z ∈ insideCluster d o ↔ BReach (fun v ↦ decide (v ∈ d) && o v) z := by
   let r := fun v ↦ decide (v ∈ d) && o v
   have hsub : reached r d.card ⊆ d := by
     intro v hv
@@ -43,12 +43,12 @@ private theorem insideCluster_open {d : Finset Site} {o : Site → Bool} {v : Si
 theorem actual_rootedAnimal {d : Finset Site} {o : Site → Bool}
     (h0 : (0,0) ∈ d) (ho : o (0,0) = true) : insideCluster d o ∈ rootedAnimals d := by
   let k := insideCluster d o
-  have hk {z : Site} : z ∈ k ↔ Reach (fun v ↦ decide (v ∈ d) && o v) z := insideCluster_iff d o z
-  have walk {z : Site} (h : Reach (fun v ↦ decide (v ∈ d) && o v) z) :
-      Reach (fun v ↦ decide (v ∈ k) && true) z := by
+  have hk {z : Site} : z ∈ k ↔ BReach (fun v ↦ decide (v ∈ d) && o v) z := insideCluster_iff d o z
+  have walk {z : Site} (h : BReach (fun v ↦ decide (v ∈ d) && o v) z) :
+      BReach (fun v ↦ decide (v ∈ k) && true) z := by
     induction h with
-    | origin h => exact .origin (by simp [hk.mpr (Reach.origin h)])
-    | step path he h ih => exact .step ih he (by simp [hk.mpr (Reach.step path he h)])
+    | origin h => exact .origin (by simp [hk.mpr (BReach.origin h)])
+    | step path he h ih => exact .step ih he (by simp [hk.mpr (BReach.step path he h)])
   apply Finset.mem_filter.mpr
   refine ⟨Finset.mem_powerset.mpr (fun z h ↦ (insideCluster_open h).1), ?_, ?_⟩
   · exact hk.mpr (.origin (by simp [h0, ho]))
@@ -74,7 +74,7 @@ theorem insideCluster_mono (d : Finset Site) {o o' : Site → Bool}
     (h : ∀ z, o z = true → o' z = true) : insideCluster d o ⊆ insideCluster d o' := by
   intro z hz
   apply (insideCluster_iff d o' z).mpr
-  apply Reach.mono_occupied _ ((insideCluster_iff d o z).mp hz)
+  apply BReach.mono_occupied _ ((insideCluster_iff d o z).mp hz)
   intro v hv
   obtain ⟨hd, ho⟩ := Bool.and_eq_true_iff.mp hv
   exact Bool.and_eq_true_iff.mpr ⟨hd, h v ho⟩
@@ -108,14 +108,14 @@ theorem insideCluster_of_pattern {d k : Finset Site} (hk : k ∈ rootedAnimals d
       exact of_decide_eq_true ((obs _ hf).symm.trans hopen)
   · intro z hz
     have hr := (insideCluster_iff k (fun _ ↦ true) z).mp (ha.2.2.symm ▸ hz)
-    apply (insideCluster_iff _ _ _).mpr (Reach.mono_occupied _ hr)
+    apply (insideCluster_iff _ _ _).mpr (BReach.mono_occupied _ hr)
     intro v hv
     have hvk : v ∈ k := of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
     simp [hkd hvk, obs v (Finset.mem_union_left _ hvk), hvk]
 
 /-- Clusters explored from x use relative coordinates centred at x. -/
 @[expose] def remainder (o : Site → Bool) (f : Finset Site) (x : Site) : Set Site :=
-  Set.ofPred (Reach (fun v ↦ decide (x + v ∉ f) && o (x + v)))
+  Set.ofPred (BReach (fun v ↦ decide (x + v ∉ f) && o (x + v)))
 
 private theorem neighbors_sub {v w : Site} (x : Site) (h : w ∈ neighbors v) :
     w - x ∈ neighbors (v - x) := by
@@ -134,8 +134,8 @@ private theorem neighbors_sub {v w : Site} (x : Site) (h : w ∈ neighbors v) :
 
 /-- On the last departure from the interior cluster, the path enters an exterior
 neighbour. Its remaining open sites avoid every site inspected in the domain. -/
-private theorem reached_after_exit {d : Finset Site} {o : Site → Bool} (h0 : (0,0) ∈ d)
-    {z : Site} (hr : Reach o z) :
+theorem reached_after_exit {d : Finset Site} {o : Site → Bool} (h0 : (0,0) ∈ d)
+    {z : Site} (hr : BReach o z) :
     let k := insideCluster d o
     z ∈ k ∨ ∃ x ∈ exits d k, z - x ∈ remainder o (exposedSites d k) x := by
   let k := insideCluster d o
@@ -150,18 +150,18 @@ private theorem reached_after_exit {d : Finset Site} {o : Site → Bool} (h0 : (
       · have hb := Finset.mem_biUnion.mpr ⟨v, hv, he⟩
         have hout : w ∉ d := fun hd ↦ hf (Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hb, hd⟩))
         refine Or.inr ⟨w, Finset.mem_sdiff.mpr ⟨hb, hout⟩, ?_⟩
-        change Reach (fun v ↦ decide (w + v ∉ exposedSites d k) && o (w + v)) (w-w)
+        change BReach (fun v ↦ decide (w + v ∉ exposedSites d k) && o (w + v)) (w-w)
         rw [sub_self]
         exact .origin (by change (decide (w + 0 ∉ _) && o (w + 0)) = true; simp [hf, ho])
-      · refine Or.inr ⟨x, hx, Reach.step hreach (neighbors_sub x he) ?_⟩
+      · refine Or.inr ⟨x, hx, BReach.step hreach (neighbors_sub x he) ?_⟩
         simpa [add_comm x] using And.intro hf ho
 
 theorem infinite_remainder {d : Finset Site} {o : Site → Bool} (h0 : (0,0) ∈ d)
-    (h : (Set.ofPred (Reach o)).Infinite) :
+    (h : (Set.ofPred (BReach o)).Infinite) :
     o (0,0) = true ∧ ∃ x ∈ exits d (insideCluster d o),
       (remainder o (exposedSites d (insideCluster d o)) x).Infinite := by
   obtain ⟨y, hy⟩ := h.nonempty
-  refine ⟨(show Reach o y from hy).origin_open, ?_⟩
+  refine ⟨(show BReach o y from hy).origin_open, ?_⟩
   let k := insideCluster d o
   by_contra! hfin
   apply h

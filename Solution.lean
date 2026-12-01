@@ -1,7 +1,8 @@
 module
 
 public import Statements
-import SquareSite.ExitLowerBound
+import SquareSite.ExploreBound
+import SquareSite.MatchingBlock
 
 public section
 
@@ -16,11 +17,12 @@ theorem critical_upper_bound :
 -/
 
 theorem critical_lower_bound :
-    (35518486/100000000 : ℝ) ≤ (criticalProbability : ℝ) :=
-  ExitLowerBound.radius_two_lower_bound
+    (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by
+  obtain ⟨p, hp, _, hle⟩ := sixteen_site_threshold_bound
+  exact hp ▸ hle
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 1 :=
-  criticalProbability.2.2
+    (criticalProbability : ℝ) ≤ 8123108/10000000 :=
+  Comparison.threshold_upper_block.le
 
 end SquareSite
