@@ -1,6 +1,9 @@
 module
 
 public import Statements
+
+public import SquareSite.MatchingBlock
+public import SquareSite.MomentSeries
 public import SquareSite.Layers
 public import SquareSite.Transports
 public import SquareSite.Diagonal
@@ -9,6 +12,8 @@ public import SquareSite.ExitBounds
 public import SquareSite.OrderOfLimits
 public import SquareSite.Comparison
 public import SquareSite.Retention
+public import SquareSite.Susceptibility
+public import SquareSite.Duality.SubcriticalCrossing
 
 public section
 
@@ -28,6 +33,54 @@ theorem fixed_depth_moments (n : ℕ) :
     Tendsto (fun k ↦ (moment k n : ℝ)) atTop (𝓝 0) := fixed_depth_limit n
 
 theorem first_moment_example : moment 1 0 = 8/15 := by decide +kernel
+
+theorem finite_witness_iff_subcritical (p : unitInterval) :
+    p < criticalProbability ↔ ∃ d : Finset Site, (0,0) ∈ d ∧ exitCost d (p : ℝ) < 1 :=
+  subcritical_iff_exit p
+
+theorem supercritical_density_bound (p : unitInterval) (hp : criticalProbability ≤ p) :
+    (p : ℝ) - criticalProbability ≤ (1-(criticalProbability : ℝ)) * theta p :=
+  theta_mean_field p hp
+
+theorem finite_tail_density_lower_bound (n : ℕ) (p : unitInterval) :
+    (p : ℝ) - clusterTail n p ≤ (criticalProbability : ℝ) :=
+  density_sub_tail_le n p
+
+theorem truncated_susceptibility_bound (d : Finset Site) (hd : (0,0) ∈ d) (p : unitInterval)
+    (h : exitCost d (p : ℝ) < 1) (n : ℕ) :
+    ∑ j ∈ Finset.range n, clusterTail j p ≤ d.card / (1-exitCost d (p : ℝ)) :=
+  susceptibility_bound d hd p h n
+
+theorem subcritical_tail_decay (p : unitInterval) (hp : p < criticalProbability) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)*clusterTail n p) atTop (𝓝 0) :=
+  subcritical_scaled_tail p hp
+
+theorem rational_search_converges :
+    Tendsto (fun n ↦ (rationalLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  rationalLowerBound_tendsto subcritical_scaled_tail
+
+theorem critical_from_diamonds :
+    criticalProbability = sSup {p : unitInterval | ∃ n, exitCost (ball n) (p : ℝ) < 1} :=
+  critical_eq_sup_exit_tests subcritical_scaled_tail
+
+theorem factorial_diagonal_converges :
+    Tendsto (fun n ↦ (moment n n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  diagonal_limit_of_subcritical_tail subcritical_scaled_tail
+
+theorem factorial_excess_bound (k n : ℕ) :
+    (moment k n : ℝ) ≤ (criticalProbability : ℝ) + (1-(criticalProbability : ℝ))/(k+1) :=
+  moment_overshoot k n
+
+theorem corrected_factorial_bounds : Monotone factorialLowerBound ∧
+    (∀ n, (factorialLowerBound n : ℝ) ≤ (criticalProbability : ℝ)) ∧
+    Tendsto (fun n ↦ (factorialLowerBound n : ℝ)) atTop (𝓝 (criticalProbability : ℝ)) :=
+  ⟨factorialLowerBound_mono, factorialLowerBound_le, factorialLowerBound_limit⟩
+
+theorem exact_positive_factorial_series :
+    (∀ n : ℕ, 0 ≤ factorialLowerBound (n+1) - factorialLowerBound n) ∧
+    HasSum (fun n ↦ ((factorialLowerBound (n+1) - factorialLowerBound n : ℚ) : ℝ))
+      (criticalProbability : ℝ) :=
+  factorial_series
 
 theorem finite_cluster_tail (n : ℕ) (p : unitInterval) :
     clusterTail n p = marks.real (clusterSizeEvent p n) := clusterTail_eq_measure n p
@@ -109,5 +162,88 @@ theorem tuned_batch_coupling (s : Local.Shape) (hs : s ∈ Local.shapes) (v : �
       (fun y ↦ Local.observedMass q h s v y Local.tunedSettings) w :=
   ⟨Local.tuned_product_normalized s hs, Local.tuned_monotone_transport s hs v hl hu⟩
 
+theorem matching_block_algebraic_bound : ∃! a : ℝ,
+    a ∈ Ioo (18768920/100000000 : ℝ) (18768921/100000000) ∧
+    32*a^2-20*a^3+4*a^4 = 1 ∧ a ≤ (matchingCritical : ℝ) ∧
+    (criticalProbability : ℝ) ≤ 1-a := threshold_upper_block_root
+
+theorem matching_block_upper_bound : (criticalProbability : ℝ) < 8123108/10000000 := threshold_upper_block
+
 end Comparison
+namespace Duality
+
+open Comparison in
+theorem matching_subcritical_tail (q : unitInterval) (hq : q < matchingCritical) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)*marks.real (matchingSizeEvent q n)) atTop (𝓝 0) :=
+  matching_scaled_tail q hq
+
+open Comparison in
+theorem matching_crossing_finite_bound (q : unitInterval) (n : ℕ) :
+    starCrossProb q n ≤ (n+1 : ℝ)*marks.real (matchingSizeEvent q n) :=
+  star_crossing_size_bound q n
+
+open Comparison in
+theorem matching_subcritical_crossings (q : unitInterval) (hq : q < matchingCritical) :
+    Tendsto (starCrossProb q) atTop (𝓝 0) :=
+  subcritical_star_crossing q hq
+
+open Comparison in
+theorem dual_upper_half : (criticalProbability : ℝ) + (matchingCritical : ℝ) ≤ 1 :=
+  critical_sum_upper
+
+open Comparison in
+theorem matching_theta_dominates (p : unitInterval) : theta p ≤ matchingTheta p :=
+    theta_le_matchingTheta p
+
+open Comparison in
+theorem matching_critical_le_critical : matchingCritical ≤ criticalProbability :=
+    matchingCritical_le_criticalProbability
+
+theorem board_crossing_dichotomy (c : Site → Bool) (m n : ℕ) :
+    openCrossingLR c m n ∨ closedStarCrossingBT c m n :=
+    crossing_dichotomy c m n
+
+theorem board_crossing_exclusion (c : Site → Bool) (m n : ℕ) :
+    ¬ (openCrossingLR c m n ∧ closedStarCrossingBT c m n) :=
+    crossing_exclusion c m n
+
+theorem square_crossing_duality (p : unitInterval) (n : ℕ) :
+    crossProb p n + starCrossProb (unitInterval.symm p) n = 1 :=
+    crossProb_add_starCrossProb p n
+
+open Comparison in
+theorem dual_lower_half_of_crossing
+    (hcross : ∀ p : unitInterval, criticalProbability < p → Tendsto (crossProb p) atTop (𝓝 1))
+    (hstar : ∀ q : unitInterval, matchingCritical < q → Tendsto (starCrossProb q) atTop (𝓝 1)) :
+    1 ≤ (criticalProbability : ℝ) + (matchingCritical : ℝ) :=
+    one_le_critical_add_matching hcross hstar
+
+open Comparison in
+theorem dual_upper_half_of_crossing
+    (hcross : ∀ p : unitInterval, p < criticalProbability → Tendsto (crossProb p) atTop (𝓝 0))
+    (hstar : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) ≤ 1 :=
+    critical_add_matching_le_one hcross hstar
+
+open Comparison in
+theorem dual_of_crossing_estimates
+    (hsup : ∀ p : unitInterval, criticalProbability < p → Tendsto (crossProb p) atTop (𝓝 1))
+    (hsub : ∀ p : unitInterval, p < criticalProbability → Tendsto (crossProb p) atTop (𝓝 0))
+    (hsup' : ∀ q : unitInterval, matchingCritical < q → Tendsto (starCrossProb q) atTop (𝓝 1))
+    (hsub' : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) = 1 :=
+    critical_duality_of_crossing_estimates hsup hsub hsup' hsub'
+
+theorem square_crossing_union_bound (p : unitInterval) (n : ℕ) :
+    crossProb p n ≤ (n + 1) * clusterTail n p :=
+    crossProb_le_tail p n
+
+open Comparison in
+theorem dual_upper_half_of_tail
+    (hsub : ∀ p < criticalProbability, Tendsto (fun n : ℕ ↦ (n : ℝ) * clusterTail n p) atTop (𝓝 0))
+    (hstar : ∀ q : unitInterval, q < matchingCritical → Tendsto (starCrossProb q) atTop (𝓝 0)) :
+    (criticalProbability : ℝ) + (matchingCritical : ℝ) ≤ 1 :=
+    critical_add_matching_le_one_of_tail hsub hstar
+
+end Duality
 end SquareSite

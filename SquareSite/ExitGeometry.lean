@@ -134,7 +134,7 @@ private theorem neighbors_sub {v w : Site} (x : Site) (h : w ∈ neighbors v) :
 
 /-- On the last departure from the interior cluster, the path enters an exterior
 neighbour. Its remaining open sites avoid every site inspected in the domain. -/
-private theorem reached_after_exit {d : Finset Site} {o : Site → Bool} (h0 : (0,0) ∈ d)
+theorem reached_after_exit {d : Finset Site} {o : Site → Bool} (h0 : (0,0) ∈ d)
     {z : Site} (hr : Reach o z) :
     let k := insideCluster d o
     z ∈ k ∨ ∃ x ∈ exits d k, z - x ∈ remainder o (exposedSites d k) x := by

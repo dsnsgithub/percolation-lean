@@ -1,6 +1,6 @@
 module
 
-public import Statement
+public import Statements
 
 /-! The definitions formerly in this file now live in `Statement.lean` (Mathlib-only, the single
 source of truth). This module is kept as a re-export so existing imports keep working. -/
