@@ -18,12 +18,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and verify with lean-action
+      - name: Build with lean-action
         uses: leanprover/lean-action@v1
         with:
           # Build the `Solution` target (the lakefile default target).
           build: true
-          # Independently type-check the compiled environment with nanoda,
-          # rejecting any `sorry` placeholders.
-          nanoda: true
-          nanoda-allow-sorry: false
+
+      # `comparator.json` registers nanoda as an external kernel, so provide
+      # `nanoda_bin` on PATH before running the comparator.
+      - name: Build nanoda
+        run: |
+          git clone --depth 1 --branch debug https://github.com/ammkrn/nanoda_lib.git "$RUNNER_TEMP/nanoda_lib"
+          cargo build --release --manifest-path "$RUNNER_TEMP/nanoda_lib/Cargo.toml"
+          echo "$RUNNER_TEMP/nanoda_lib/target/release" >> "$GITHUB_PATH"
+
+      # Checks that Solution proves the same statements as Challenge, uses only
+      # the permitted axioms, and is accepted by Lean and nanoda.
+      - name: Verify with Lean comparator
+        run: lake env lake comparator --inadvisably-no-sandbox
