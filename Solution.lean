@@ -2,7 +2,7 @@ module
 
 public import Statements
 import SquareSite.Lower.TunedLowerBound
-import SquareSite.Upper.MatchingBlock
+import SquareSite.Upper.Substitution2x2
 
 public section
 
@@ -13,7 +13,7 @@ theorem critical_lower_bound :
   Comparison.DFS.tuned_lower_bound
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 8123108/10000000 :=
-  Comparison.threshold_upper_block.le
+    (criticalProbability : ℝ) ≤ 679493/1000000 :=
+  Upper.threshold_upper_substitution2x2
 
 end SquareSite

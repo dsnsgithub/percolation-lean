@@ -3,7 +3,7 @@ Percolation-Lean Verification Report
 
 Verified bounds:
   SquareSite.critical_lower_bound : (5592361/10000000 : ℝ) ≤ (criticalProbability : ℝ)
-  SquareSite.critical_upper_bound : (criticalProbability : ℝ) ≤ 8123108/10000000
+  SquareSite.critical_upper_bound : (criticalProbability : ℝ) ≤ 679493/1000000
 
 1. Build & Comparator Check
 ---------------------------
@@ -17,7 +17,7 @@ Key output:
   Building Challenge
   Build completed successfully (6256 jobs).
   Building Solution
-  Build completed successfully (6454 jobs).
+  Build completed successfully (6450 jobs).
   Running nanoda kernel on solution
   nanoda kernel accepts the solution
   Running Lean default kernel on solution
@@ -44,8 +44,8 @@ Output:
 245eeca60ad7e99bd253e9c281ab49e8b894e1a96a572a3380cfa9f54a2ec7d9  lake-manifest.json
 a4d9c176bc3d90c2fab01a7debdb080f7dc4b4540d5cbbf7ffd7e979b56dc77a  comparator.json
 c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  Statements.lean
-b668f75d4ed935f67930717e6e48f4a99a7ad74d27592409e0bc6d829331e7d8  Challenge.lean
-04736a1ef814413582dd07c649c066e7e632601166fd82c32673dfbcfe5cd324  Solution.lean
+7751cb73f9c5257d8fa6330ba6b2499fefcae1585aa80cf5ef8d9447d07c8e7d  Challenge.lean
+9e84094b422577d35dace248502a325e66741f4356ec798ac7cc0e2efcee3b4b  Solution.lean
 331d547fc5868be7d70583e00e7f204e0e8566b8ed86de165d7a13ad0c7e6cdd  SquareSite/Core/Base.lean
 b50782542c5bd962128e0d9ebba9e1e5479de9e49878607fc7ea3bdbc06fabe1  SquareSite/Core/Bernoulli.lean
 5e312e7e63991a787d79ece39c90970fe47acd35d32b1a8c2f61082412acbf81  SquareSite/Core/ClusterTail.lean
@@ -58,7 +58,7 @@ e63f670da7bc4df25279b7c57180519a8e8298bf0596268facc71720eeb3aa7d  SquareSite/Dua
 7a01285ddf4c84aa3b362852a3cb3fb695daa32a57af603e350714edc130cd56  SquareSite/Duality/MatchingBasics.lean
 4f6c58d4ea82ce0c181de2bb587c32c48f253834a8c32c06cf2a0f64f394e7dc  SquareSite/Duality/Probability.lean
 8728d9048f6c56918743a869a39b24c46db94cde833863dc2dbe192b96676dee  SquareSite/Duality/Rectangle.lean
-e02023c78731cd0d164242e89153a858db2ed708f99e6df6c07a7bfe93eaad8  SquareSite/Duality/SubcriticalCrossing.lean
+e02023c78731cd0d164242e89153a5858db2ed708f99e6df6c07a7bfe93eaad8  SquareSite/Duality/SubcriticalCrossing.lean
 f2e22443b038e45305ebd03e1518091e4d630e693a5e156e8edb10d201cf34d7  SquareSite/Duality/Uniqueness.lean
 33c3fa83fc2e03ff398f76d180af730dcbac20b9496215a0cd2386a7c1c6633d  SquareSite/Duality/ZeroOne.lean
 1947790c7b23d804a34b45af547fe8baf09c67d8e2d1139f19bb670683a851c7  SquareSite/Duality/Zhang.lean
@@ -93,8 +93,12 @@ a2e100c1f459987e177f5ad6a723e1c8b78a1ade10657a7bb1f673a5b86404cb  SquareSite/Low
 99fb9020a9d196773b0eb3b9070d9db8759785e9bb6dd1e845a151a72e6e9fe4  SquareSite/Lower/Retention.lean
 c93c93992c4e30755f9a84b4341d268c1241f691385dfccd9ed5de08b27bc86f  SquareSite/Lower/Transports.lean
 f45b493e8ac1e63c1b87f84e87b3bfa53a322c8641670afb867bfc58c369c7fb  SquareSite/Lower/TunedLowerBound.lean
+52173adbd0c0e4eeea2e47dd69f0c98b8cb8d32ea6577ca8c236ca3e5b5cb2c6  SquareSite/Upper/JGraph.lean
+6cf31b7ecdac81141b201380e65be3808958ea516358aefc202031c337f17aba  SquareSite/Upper/JRectangle.lean
+fe8672e39a726ec32827c9b33b614eb9eb818b2de718bf21e06fc419cbc1a9db  SquareSite/Upper/JSharpness.lean
 372a5bc691eead3db348a5ef10832885ccaa75b392e5629acd79a62402019bf1  SquareSite/Upper/MatchingBlock.lean
 ca7f2462911c92323b1e68e18c4ca2caadef11dffee1efdcd3cf274a6d1e6a25  SquareSite/Upper/MatchingSharpness.lean
 8e9d8fb0637f41fb36f1694dea4884689bc60747178ad48ea9ff116db6295801  SquareSite/Upper/Sharpness.lean
+10db1e947d840ec7d7c8130051871197354d4e3ef602a39084fd97668ea85df7  SquareSite/Upper/Substitution2x2.lean
 968faa8633eba695f7204a23ba1031a54b99d1f1a0faa2407151ec955f04dd0c  SquareSite/Upper/Susceptibility.lean
 d27a799261e4ca912fe0336a4884aaacb3020e1160b36641e3da2cff15e6d54f  SquareSite/Upper/Wired.lean
