@@ -6,8 +6,6 @@ The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^
 
 ### $0.56267205 < p_c \le 0.6272$
 
-The [algebraic lower-bound proof](assets/proofs/checkerboard_and_layer_coupling.pdf) also gives endpoint comparisons for checkerboard percolation. The upper bound is from the [two-sided bounds paper](assets/proofs/twosidedboundssquaresitepercolation056141706272.pdf).
-
 ## Progress
 
 **Lean proves $0.5 \le p_c \le 0.8123108$.**
