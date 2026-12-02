@@ -16,6 +16,5 @@ The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^
 Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Quot.sound` and `Classical.choice`.
 ```
 lake exe cache get
-lake build
 lake env lake comparator
 ``` 
