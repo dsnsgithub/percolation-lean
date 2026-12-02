@@ -6,6 +6,7 @@ The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^
 
 ### $0.56267205 < p_c \le 0.6272$
 
+
 ## Progress
 
 **Lean proves $0.5 \le p_c \le 0.8123108$.**
