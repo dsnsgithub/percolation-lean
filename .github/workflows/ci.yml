@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify proofs
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Install Lean and the trusted Mathlib cache, but do not build the
+      # project: the comparator must build Challenge and Solution itself.
+      - name: Set up Lean and Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          use-mathlib-cache: true
+
+      # `comparator.json` registers nanoda as an external kernel.
+      - name: Build nanoda
+        run: |
+          git clone --depth 1 --branch debug https://github.com/ammkrn/nanoda_lib.git "$RUNNER_TEMP/nanoda_lib"
+          cargo build --release --manifest-path "$RUNNER_TEMP/nanoda_lib/Cargo.toml"
+          echo "$RUNNER_TEMP/nanoda_lib/target/release" >> "$GITHUB_PATH"
+
+      # Ubuntu 24.04+ restricts unprivileged user namespaces, which bubblewrap
+      # needs for the comparator's sandbox.
+      - name: Set up the comparator sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo sysctl -w kernel.unprivileged_userns_clone=1 || true
+          bwrap --unshare-user --ro-bind / / true
+
+      # The comparator's guarantee assumes the solution was not built outside
+      # the sandbox, so discard any root build artifacts restored from cache.
+      - name: Discard cached build artifacts
+        run: rm -rf .lake/build .lake/lakefile.olean
+
+      # Builds Challenge and Solution inside the sandbox, checks that the
+      # statements match, that only permitted axioms are used, and that Lean
+      # and nanoda accept the proof.
+      - name: Verify with Lean comparator
+        run: lake env lake comparator
