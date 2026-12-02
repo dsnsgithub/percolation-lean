@@ -8,16 +8,8 @@ public section
 
 namespace SquareSite
 
-/-
 theorem critical_lower_bound :
     (56267205/100000000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
-
-theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 392/625 := by sorry
--/
-
-theorem critical_lower_bound :
-    (5592361/10000000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 679493/1000000 := by sorry
