@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.FiniteClusters
+public import SquareSite.Core.FiniteClusters
 
 /-! The event that the origin cluster has at least n+1 vertices is decided in the ball
 of radius n. The definition by finite witnesses also covers infinite clusters. -/

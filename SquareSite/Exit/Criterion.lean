@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.ExitGeometry
+public import SquareSite.Exit.Geometry
 public import Mathlib.Probability.Independence.InfinitePi
 
 /-! A finite domain with fewer than one expected exit certifies extinction on the

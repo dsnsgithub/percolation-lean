@@ -1,7 +1,7 @@
 module
 
-public import SquareSite.ExitModel
-public import SquareSite.ClusterTail
+public import SquareSite.Core.Base
+public import SquareSite.Core.ClusterTail
 
 public section
 

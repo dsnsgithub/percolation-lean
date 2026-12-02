@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Duality.Crossing
+public import SquareSite.Core.Base
 public import SquareSite.Duality.Local
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -94,7 +94,7 @@ def closedConn (col : Site → Bool) (m n : ℕ) : Site → Site → Prop :=
 theorem side_ends (c : Site) (i : Fin 4) :
     (i.val < 2 → ep0 (side c i) = corner c i ∧ ep1 (side c i) = corner c (i+1)) ∧
     (2 ≤ i.val → ep0 (side c i) = corner c (i+1) ∧ ep1 (side c i) = corner c i) := by
-  fin_cases i <;> simp [side, corner, ep0, ep1] <;> rfl
+  fin_cases i <;> simp [side, corner, ep0, ep1]
 
 theorem openEndG_side (col : Site → Bool) (c : Site) (i : Fin 4)
     (h : mixedB (colorsAt col c) i = true) :
@@ -120,12 +120,12 @@ theorem mixed_side (col : Site → Bool) (c : Site) (i : Fin 4) :
   · obtain ⟨h0, h1⟩ := hs.2 (by omega); rw [h0, h1]; exact ⟨fun h e ↦ h e.symm, fun h e ↦ h e.symm⟩
 
 theorem side_inj (c : Site) {i j : Fin 4} (h : side c i = side c j) : i = j := by
-  fin_cases i <;> fin_cases j <;> simp_all [side, Prod.ext_iff] <;> omega
+  fin_cases i <;> fin_cases j <;> simp_all [side, Prod.ext_iff]
 
 theorem side_cell {c : Site} {i : Fin 4} {e : Edge} (h : side c i = e) :
     c = e.1 ∨ c = otherCell e := by
   subst h
-  fin_cases i <;> simp [side, otherCell, Prod.ext_iff] <;> omega
+  fin_cases i <;> simp [side, otherCell, Prod.ext_iff]
 
 theorem side_of_cell (e : Edge) : (∃ i, side e.1 i = e) ∧ ∃ i, side (otherCell e) i = e := by
   obtain ⟨⟨x, y⟩, d⟩ := e
@@ -149,7 +149,7 @@ theorem sideIndex_spec {c : Site} {i : Fin 4} {e : Edge} (h : side c i = e) :
     sideIndex c e = i := by
   subst h
   obtain ⟨x, y⟩ := c
-  fin_cases i <;> simp [sideIndex, side, Prod.ext_iff] <;> omega
+  fin_cases i <;> simp [sideIndex, side, Prod.ext_iff]
 
 theorem partnerIndex_spec : ∀ (b : Fin 4 → Bool) (i : Fin 4), mixedB b i = true →
     pairB b i (partnerIndex b i) = true := by
@@ -163,16 +163,16 @@ theorem corner_mem_box {m n : ℕ} {c : Site} (hc : c ∈ cells m n) (k : Fin 4)
 
 theorem corner_neighbor (c : Site) (k : Fin 4) : corner c (k+1) ∈ neighbors (corner c k) := by
   obtain ⟨x, y⟩ := c
-  fin_cases k <;> simp [corner, neighbors] <;> first | rfl | decide | omega | skip
+  fin_cases k <;> simp [corner, neighbors]
 
 theorem corner_neighbor' (c : Site) (k : Fin 4) : corner c k ∈ neighbors (corner c (k+1)) := by
   obtain ⟨x, y⟩ := c
-  fin_cases k <;> simp [corner, neighbors] <;> first | rfl | decide | omega | skip
+  fin_cases k <;> simp [corner, neighbors]
 
 theorem corner_matching (c : Site) {k l : Fin 4} (h : k ≠ l) :
     matchingAdjacent (corner c k) (corner c l) := by
   obtain ⟨x, y⟩ := c
-  fin_cases k <;> fin_cases l <;> simp_all [corner, matchingAdjacent, Prod.ext_iff] <;> omega
+  fin_cases k <;> fin_cases l <;> simp_all [corner, matchingAdjacent, Prod.ext_iff]
 
 
 /-! ### Degrees in the pairing graph -/
@@ -265,7 +265,9 @@ theorem exists_odd_reachable {V : Type*} [Fintype V] (G : SimpleGraph V) [Decida
       rw [SimpleGraph.mem_neighborFinset] at hb
       exact hr hb.2
   have hv : Odd (G'.degree v) := by
-    rw [hdeg, if_pos (SimpleGraph.Reachable.refl v)]; exact h
+    rw [hdeg]; split_ifs with hr
+    · exact h
+    · exact absurd (SimpleGraph.Reachable.refl v) hr
   obtain ⟨w, hw, hodd⟩ := G'.exists_ne_odd_degree_of_exists_odd_degree v hv
   rw [hdeg] at hodd
   split_ifs at hodd with hr
@@ -277,25 +279,16 @@ theorem exists_odd_reachable {V : Type*} [Fintype V] (G : SimpleGraph V) [Decida
 theorem aug_true {c : Site → Bool} {m n : ℕ} {v : Site} (h : aug c m n v = true)
     (h1 : v.1 ≠ -1) (h2 : v.1 ≠ (m : ℤ)+1) : c v = true ∧ v.2 ≠ -1 ∧ v.2 ≠ (n : ℤ)+1 := by
   unfold aug at h
-  by_cases ha : v.1 = -1 ∨ v.1 = (m : ℤ)+1
+  split_ifs at h with ha hb
   · exact absurd ha (by omega)
-  · rw [if_neg ha] at h
-    by_cases hb : v.2 = -1 ∨ v.2 = (n : ℤ)+1
-    · rw [if_pos hb] at h; exact absurd h (by decide)
-    · rw [if_neg hb] at h; exact ⟨h, fun e ↦ hb (.inl e), fun e ↦ hb (.inr e)⟩
+  · exact ⟨h, fun e ↦ hb (.inl e), fun e ↦ hb (.inr e)⟩
 
 theorem aug_false {c : Site → Bool} {m n : ℕ} {v : Site} (h : aug c m n v = false) :
     v.1 ≠ -1 ∧ v.1 ≠ (m : ℤ)+1 ∧ (v.2 = -1 ∨ v.2 = (n : ℤ)+1 ∨ c v = false) := by
   unfold aug at h
-  by_cases ha : v.1 = -1 ∨ v.1 = (m : ℤ)+1
-  · rw [if_pos ha] at h; exact absurd h (by decide)
-  · rw [if_neg ha] at h
-    refine ⟨fun e ↦ ha (.inl e), fun e ↦ ha (.inr e), ?_⟩
-    by_cases hb : v.2 = -1 ∨ v.2 = (n : ℤ)+1
-    · rcases hb with hb | hb
-      · exact .inl hb
-      · exact .inr (.inl hb)
-    · rw [if_neg hb] at h; exact .inr (.inr h)
+  split_ifs at h with ha hb
+  · exact ⟨fun e ↦ ha (.inl e), fun e ↦ ha (.inr e), hb.elim .inl (.inr ∘ .inl)⟩
+  · exact ⟨fun e ↦ ha (.inl e), fun e ↦ ha (.inr e), .inr (.inr h)⟩
 
 theorem odd_edges (c : Site → Bool) (m n : ℕ) (e : Edge) (hmix : mixedG (aug c m n) e)
     (hodd : (e.1 ∈ cells m n ∧ otherCell e ∉ cells m n) ∨
@@ -304,7 +297,7 @@ theorem odd_edges (c : Site → Bool) (m n : ℕ) (e : Edge) (hmix : mixedG (aug
       e = (((m : ℤ), (n : ℤ)+1), false) ∨ e = ((-1, -1), false) := by
   obtain ⟨⟨x, y⟩, d⟩ := e
   simp only [mixedG, ep0, ep1, otherCell, cells, Finset.mem_product, Finset.mem_Icc] at hmix hodd
-  cases d <;> simp only [Bool.false_eq_true, if_false, if_true, Prod.mk.injEq, and_true,
+  cases d <;> simp only [Bool.false_eq_true, ite_false, ite_true, Prod.mk.injEq, and_true,
     reduceCtorEq, and_false, or_false] at hmix hodd ⊢ <;> unfold aug at hmix <;>
     split_ifs at hmix <;> simp_all <;> omega
 
@@ -458,11 +451,11 @@ theorem crossing_dichotomy (c : Site → Bool) (m n : ℕ) :
   let e0 : {e // e ∈ edgesFS m n} := ⟨side (-1, -1) 0, side_mem_edges hcell 0⟩
   have he0 : e0.1 = ((-1, -1), false) := rfl
   have hmix0 : mixedG (aug c m n) e0.1 := by
-    rw [he0]; simp only [mixedG, ep0, ep1, aug]; split_ifs <;> simp_all <;> omega
+    rw [he0]; simp only [mixedG, ep0, ep1, aug]; (split_ifs <;> simp_all); omega
   have hodd0 : Odd ((pairGraph (aug c m n) m n).degree e0) := by
-    rw [degree_eq, if_pos hmix0, cellsOf_eq, he0, Finset.filter_insert, Finset.filter_singleton,
-      if_pos (by simpa using hcell), if_neg (by simp [otherCell, cells])]
-    simp
+    rw [degree_eq]; split_ifs
+    rw [cellsOf_eq, he0, Finset.filter_insert, Finset.filter_singleton]
+    simp [otherCell, cells]
   obtain ⟨w, hw, hr, hodd⟩ := exists_odd_reachable _ e0 hodd0
   rw [degree_eq] at hodd
   split_ifs at hodd with hmix
@@ -480,15 +473,15 @@ theorem crossing_dichotomy (c : Site → Bool) (m n : ℕ) :
   rcases hcases with h | h | h | h
   · left
     have : openEndG (aug c m n) w.1 = ((m : ℤ)+1, -1) := by
-      rw [h]; simp only [openEndG, ep0, ep1, aug]; split_ifs <;> simp_all <;> omega
+      rw [h]; simp only [openEndG, ep0, ep1, aug]; split_ifs <;> simp_all
     exact open_extract c m n (a := (-1, -1)) rfl rfl (this ▸ hlo)
   · right
     have : closedEndG (aug c m n) w.1 = (0, (n : ℤ)+1) := by
-      rw [h]; simp only [closedEndG, ep0, ep1, aug]; split_ifs <;> simp_all <;> omega
+      rw [h]; simp only [closedEndG, ep0, ep1, aug]; split_ifs <;> simp_all
     exact closed_extract c m n (a := (0, -1)) rfl rfl (this ▸ hlc)
   · left
     have : openEndG (aug c m n) w.1 = ((m : ℤ)+1, (n : ℤ)+1) := by
-      rw [h]; simp only [openEndG, ep0, ep1, aug]; split_ifs <;> simp_all <;> omega
+      rw [h]; simp only [openEndG, ep0, ep1, aug]; split_ifs <;> simp_all
     exact open_extract c m n (a := (-1, -1)) rfl rfl (this ▸ hlo)
   · exact absurd (Subtype.ext h) hw
 

@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Bernoulli
+public import SquareSite.Core.Bernoulli
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-! Scalar estimates for exit decompositions and cluster-size tails. -/

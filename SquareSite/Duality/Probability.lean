@@ -108,7 +108,7 @@ theorem crossProb_add_closed (p : unitInterval) (n : ℕ) :
   have hc : {u : Ranks | closedStarCrossingBT (occupiedAt p u) n n} =
       {u : Ranks | openCrossingLR (occupiedAt p u) n n}ᶜ := by
     ext u
-    simp only [mem_setOf_eq, mem_compl_iff]
+    simp only [mem_ofPred_eq, mem_compl_iff]
     constructor
     · exact fun h h' ↦ crossing_exclusion _ n n ⟨h', h⟩
     · exact fun h ↦ (crossing_dichotomy _ n n).resolve_left h

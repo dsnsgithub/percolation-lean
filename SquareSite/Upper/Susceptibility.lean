@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Sharpness
+public import SquareSite.Upper.Sharpness
 public import SquareSite.FiniteRange.Convolution
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 

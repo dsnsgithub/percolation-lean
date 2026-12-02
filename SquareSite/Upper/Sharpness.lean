@@ -1,8 +1,8 @@
 module
 
-public import SquareSite.Wired
+public import SquareSite.Upper.Wired
 public import SquareSite.FiniteRange.Integrated
-public import SquareSite.ExitBounds
+public import SquareSite.Exit.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
