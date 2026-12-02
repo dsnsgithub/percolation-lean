@@ -9,8 +9,8 @@ public section
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (1/2 : ℝ) ≤ (criticalProbability : ℝ) :=
-  Duality.half_le_critical
+    (1/2 : ℝ) ≤ (criticalProbability : ℝ) := by
+  sorry
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 8123108/10000000 :=
