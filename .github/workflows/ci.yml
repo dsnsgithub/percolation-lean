@@ -38,8 +38,6 @@ jobs:
         with:
           path: .lake/packages
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
-          restore-keys: |
-            lake-deps-${{ runner.os }}-${{ runner.arch }}-
 
       # On a cache hit the Mathlib build is already in `.lake/packages`, so
       # running the cache client again would just re-download and re-extract
@@ -50,10 +48,12 @@ jobs:
           MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
         run: lake exe cache get
 
-      # Only the main branch writes this cache. PR runs restore main's trusted
-      # dependency tree and never upload their own copy.
+      # Save on any branch. The key only changes with the toolchain or the
+      # manifest, so re-runs of the same PR hit this cache instead of paying
+      # for the Mathlib download again. PR caches are scoped to their own PR;
+      # the default-branch cache stays the trusted one they restore from.
       - name: Cache Lake dependencies
-        if: steps.lake-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        if: steps.lake-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v5
         with:
