@@ -3,7 +3,8 @@
   "solution_module": "Solution",
   "theorem_names": [
     "SquareSite.critical_lower_bound",
-    "SquareSite.critical_upper_bound"
+    "SquareSite.critical_upper_bound",
+    "SquareSite.critical_irrational"
   ],
   "permitted_axioms": [
     "propext",

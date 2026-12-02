@@ -16,4 +16,6 @@ theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 65270365/100000000 :=
   Upper.Checkerboard.threshold_upper_checkerboard
 
+theorem critical_irrational : Irrational (criticalProbability : ℝ) := by sorry
+
 end SquareSite
