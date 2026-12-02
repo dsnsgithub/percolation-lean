@@ -1,8 +1,8 @@
 module
 
-public import SquareSite.MatchingModel
+public import SquareSite.Core.Base
 public import SquareSite.FiniteRange.Tail
-public import SquareSite.Susceptibility
+public import SquareSite.Upper.Susceptibility
 public import SquareSite.Duality.SubcriticalCrossing
 
 /-! Sharpness on the eight-neighbour matching lattice, followed by the upper

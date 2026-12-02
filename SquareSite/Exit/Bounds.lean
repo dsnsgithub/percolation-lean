@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.ExitProbability
+public import SquareSite.Exit.Probability
 
 /-! The size of the boundary limits the expected number of exits. A finite test
 therefore detects any parameter for which n times the cluster-size tail tends to zero. -/
