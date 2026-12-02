@@ -2,7 +2,7 @@ module
 
 public import Statements
 import SquareSite.Lower.AlgebraicLowerBound
-import SquareSite.Upper.Substitution2x2
+import SquareSite.Upper.CheckerboardUpper
 
 public section
 
@@ -13,7 +13,7 @@ theorem critical_lower_bound :
   Comparison.TwoType.algebraic_lower_bound
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 679493/1000000 :=
-  Upper.threshold_upper_substitution2x2
+    (criticalProbability : ℝ) ≤ 65270365/100000000 :=
+  Upper.Checkerboard.threshold_upper_checkerboard
 
 end SquareSite
