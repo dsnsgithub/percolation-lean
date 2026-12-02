@@ -10,7 +10,7 @@ namespace SquareSite
 
 /-
 theorem critical_lower_bound :
-    (140177/250000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+    (561417/1000000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 392/625 := by sorry
