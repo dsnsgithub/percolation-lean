@@ -18,32 +18,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # lean-action installs elan but does not cache toolchains itself, so keep
-      # the downloaded Lean toolchain between runs.
-      - name: Restore Lean toolchain
-        id: elan-cache
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.elan/toolchains
-          key: elan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
-
-      # Install Lean and the trusted Mathlib cache, but do not build the
-      # project: the comparator must build Challenge and Solution itself.
-      - name: Set up Lean and Mathlib cache
+      # Install Lean, but leave all caching to the steps below. lean-action's
+      # own cache is keyed by commit, so it re-uploads the multi-gigabyte
+      # `.lake` tree on every push even when dependencies have not changed.
+      - name: Set up Lean
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
           build: false
-          use-mathlib-cache: true
+          use-github-cache: false
+          use-mathlib-cache: false
 
-      # Save the toolchain now so a later proof failure still keeps it cached.
-      - name: Cache Lean toolchain
-        if: steps.elan-cache.outputs.cache-hit != 'true'
+      # Cache only the resolved packages, not the root project's build
+      # artifacts. The key excludes the commit: dependencies change when the
+      # manifest changes, not when the proof sources change.
+      - name: Restore Lake dependencies
+        id: lake-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+          restore-keys: |
+            lake-deps-${{ runner.os }}-${{ runner.arch }}-
+
+      # On a cache hit the Mathlib build is already in `.lake/packages`, so
+      # running the cache client again would just re-download and re-extract
+      # thousands of files.
+      - name: Fetch Mathlib cache
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        env:
+          MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+        run: lake exe cache get
+
+      # Only the main branch writes this cache. PR runs restore main's trusted
+      # dependency tree and never upload their own copy.
+      - name: Cache Lake dependencies
+        if: steps.lake-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v5
         with:
-          path: ~/.elan/toolchains
-          key: elan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
+          path: .lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
       # `comparator.json` registers nanoda as an external kernel. Builds are
       # slow, so cache the compiled binary under the upstream revision it was
