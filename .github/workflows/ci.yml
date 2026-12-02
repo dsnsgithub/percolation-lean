@@ -18,6 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # lean-action installs elan but does not cache toolchains itself, so keep
+      # the downloaded Lean toolchain between runs.
+      - name: Restore Lean toolchain
+        id: elan-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.elan/toolchains
+          key: elan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
+
       # Install Lean and the trusted Mathlib cache, but do not build the
       # project: the comparator must build Challenge and Solution itself.
       - name: Set up Lean and Mathlib cache
@@ -27,12 +36,49 @@ jobs:
           build: false
           use-mathlib-cache: true
 
-      # `comparator.json` registers nanoda as an external kernel.
+      # Save the toolchain now so a later proof failure still keeps it cached.
+      - name: Cache Lean toolchain
+        if: steps.elan-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.elan/toolchains
+          key: elan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
+
+      # `comparator.json` registers nanoda as an external kernel. Builds are
+      # slow, so cache the compiled binary under the upstream revision it was
+      # built from; the `debug` branch moving invalidates the cache.
+      - name: Resolve nanoda revision
+        id: nanoda-rev
+        run: |
+          rev="$(git ls-remote --exit-code https://github.com/ammkrn/nanoda_lib.git refs/heads/debug | cut -f1)"
+          test -n "$rev"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cached nanoda
+        id: nanoda-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/nanoda_lib/target/release
+          key: nanoda-${{ runner.os }}-${{ runner.arch }}-${{ steps.nanoda-rev.outputs.rev }}
+
       - name: Build nanoda
+        if: steps.nanoda-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch debug https://github.com/ammkrn/nanoda_lib.git "$RUNNER_TEMP/nanoda_lib"
           cargo build --release --manifest-path "$RUNNER_TEMP/nanoda_lib/Cargo.toml"
-          echo "$RUNNER_TEMP/nanoda_lib/target/release" >> "$GITHUB_PATH"
+
+      # Save immediately so a later proof failure does not throw away the build.
+      - name: Cache nanoda build
+        if: steps.nanoda-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/nanoda_lib/target/release
+          key: nanoda-${{ runner.os }}-${{ runner.arch }}-${{ steps.nanoda-rev.outputs.rev }}
+
+      - name: Put nanoda on PATH
+        run: echo "$RUNNER_TEMP/nanoda_lib/target/release" >> "$GITHUB_PATH"
 
       # Ubuntu 24.04+ restricts unprivileged user namespaces, which bubblewrap
       # needs for the comparator's sandbox.
