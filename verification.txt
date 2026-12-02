@@ -1,248 +1,81 @@
-Source verification with Lean v4.36.0
-Note: Bubblewrap namespace preflight fails in this container environment (bwrap: No permissions to create a new namespace); verified with:
-$ lake env lake comparator --inadvisably-no-sandbox
+Percolation-Lean Verification Report
+====================================
 
-c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  Statements.lean
-daebaa3a9a60e2e550408d6c647ad4512b62c1678bfff77b90cff5ae6373fddc  Challenge.lean
-234bc14ea419e42648becafd43d900a1372d537ae580172be88b9b0d14835a87  Solution.lean
-a4d9c176bc3d90c2fab01a7debdb080f7dc4b4540d5cbbf7ffd7e979b56dc77a  comparator.json
+Verified bounds:
+  SquareSite.critical_lower_bound : (1/2 : ℝ) ≤ (criticalProbability : ℝ)
+  SquareSite.critical_upper_bound : (criticalProbability : ℝ) ≤ 8123108/10000000
+
+1. Build & Comparator Check
+---------------------------
+Command:
+  lake env lake comparator --inadvisably-no-sandbox
+  (Note: --inadvisably-no-sandbox is required in container environments where bwrap cannot create user namespaces.)
+
+Exit code: 0
+
+Key output:
+  Building Challenge
+  Build completed successfully (6256 jobs).
+  Building Solution
+  Build completed successfully (6416 jobs).
+  Running nanoda kernel on solution
+  nanoda kernel accepts the solution
+  Running Lean default kernel on solution
+  Lean default kernel accepts the solution
+  Your solution is okay!
+
+2. Axiom Audit (#print axioms)
+------------------------------
+Command:
+  lake env lean --stdin <<'LEOF'
+  import Solution
+  #print axioms SquareSite.critical_lower_bound
+  #print axioms SquareSite.critical_upper_bound
+  LEOF
+
+Output:
+  'SquareSite.critical_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'SquareSite.critical_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+3. SHA-256 Checksums of Verified Sources
+----------------------------------------
+582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  lean-toolchain
 576bd7cf1ae49f33a8f4eaf7468e0178ffd24cc45d98aae47e1157f705e006b6  lakefile.toml
 245eeca60ad7e99bd253e9c281ab49e8b894e1a96a572a3380cfa9f54a2ec7d9  lake-manifest.json
-582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  lean-toolchain
-331d547fc5868be7d70583e00e7f204e0e8566b8ed86de165d7a13ad0c7e6cdd  SquareSite/Base.lean
-0673965a0e6154283c4ac13d105331986fc38fd6cba7b01dedf287fb98e65b8a  SquareSite/Bernoulli.lean
-8199281046275f68b2db6f8febc7287f337a040f26cc6ce100cdd3b65f2d2676  SquareSite/ClusterTail.lean
-6c22def80d69ec499d81bd1f51e3cdcf2735b9c769dec0da5400ae03616adfc6  SquareSite/Comparison.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/ComparisonLaw.lean
-640ff76e5c1942a33debc2af0721298b21be28b3850af7c2c4bfd6c01d46ad6e  SquareSite/Diagonal.lean
-bd8108d0cda53156f95ce0ddb11a616aa41b60967f8d7372cf2bf3de98859e91  SquareSite/Diamond.lean
-31f286747e7d79fdb7e587c7f830a164d2ba9ebf77c146e38ce396ce6c758817  SquareSite/Duality/Crossing.lean
-22206203dc8b92121bcd685a95519876298caf443e20ea8bd0d558d41612ae53  SquareSite/Duality/Exclusion.lean
+a4d9c176bc3d90c2fab01a7debdb080f7dc4b4540d5cbbf7ffd7e979b56dc77a  comparator.json
+c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  Statements.lean
+6ffeff0f78017375c34df6e5a295738c7bfc67e551a70fbfa85249e4112ba390  Challenge.lean
+df8a8854d40fb41c5ef1649791a7b56cc3ceed99cbcef74ad267395bcc7a1aeb  Solution.lean
+331d547fc5868be7d70583e00e7f204e0e8566b8ed86de165d7a13ad0c7e6cdd  SquareSite/Core/Base.lean
+b50782542c5bd962128e0d9ebba9e1e5479de9e49878607fc7ea3bdbc06fabe1  SquareSite/Core/Bernoulli.lean
+5e312e7e63991a787d79ece39c90970fe47acd35d32b1a8c2f61082412acbf81  SquareSite/Core/ClusterTail.lean
+0ddcabd03e7282724d07034286c8a827bd5d6997dc231f71b7305bf51b76bc11  SquareSite/Core/Cylinder.lean
+ff7514f0dea8e44a2730a69b118453dfd267d72973e2dab2528526b53587534d  SquareSite/Core/FiniteClusters.lean
+2280ca0f071f01bf198281fb2154fdab763e7ad058b8e92d12abd386b871e6d1  SquareSite/Duality/Exclusion.lean
+dc19883665c034ad15aad8722b8c055b75a02f1095a80aee6990ffb6cfa90119  SquareSite/Duality/Harris.lean
+dbf9a8898cf40bcf4abc469dccc77612b27f5732a64ea9a425582b62551086a7  SquareSite/Duality/Hubs.lean
 e63f670da7bc4df25279b7c57180519a8e8298bf0596268facc71720eeb3aa7d  SquareSite/Duality/Local.lean
-f2fc55699e34485795ddcc3e97e6c2496ca72d4e4784a6df1f9791353d48f9e8  SquareSite/Duality/MatchingBasics.lean
-063a660b303202fe3bf846a5c95deab6e73c14a0885ec8d83ea21475dad0f8ed  SquareSite/Duality/Probability.lean
-c16bd4d5eb0354ab145de259bcfe39be13129bf317be574f725b93ea25d4bb0d  SquareSite/Duality/Rectangle.lean
-5e37b305b4f84de67ed5c89eee620ab48aea71c516b771d3a8fd23987e3f8fe5  SquareSite/Duality/SubcriticalCrossing.lean
-0717db4c3ff86f3c825bdfe382af81d41d3a8e9b3437137f443a1bcd45b57f54  SquareSite/ExitBounds.lean
-c65c5e7f26971f514761bde0ff737806145e14b2d0de0c9a4bcf5f60cb6f6df0  SquareSite/ExitCriterion.lean
-77e2142e5419f98fd8da85fcc29928b0d1f890f4d00e2732cc60647e8afbd756  SquareSite/ExitGeometry.lean
-9d7faa176931b54bf2ce8a9a1fc3afae1eee682fada944085c6187e6dae048cc  SquareSite/ExitLowerBound.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/ExitModel.lean
-22a8c67d30cf8cf4512abbdb6d8cc9177ce14ae2d2da85d09c9c3a786c428e8b  SquareSite/ExitProbability.lean
-81a107ed5c636d38b7a9af52124586b77886793098427675d01ad1294fd2c29b  SquareSite/Explore.lean
-b57500fd76c4b987bf4256285670ddc59e28254ca25fec67d15b3221814a8b02  SquareSite/ExploreBits.lean
-56acccf49ff031ace999f776572af7826f6d7c48844c67c7149e9636ea9dde65  SquareSite/ExploreBound.lean
-6bdb774d622c44a768265f7f8331c529175c5797b09e33ca197a5f59f721b400  SquareSite/FiniteClusters.lean
-34a24830afce795cceb5086d7f42da78f1209610f751e23fc508247e6613c412  SquareSite/FiniteRange/Cluster.lean
+7a01285ddf4c84aa3b362852a3cb3fb695daa32a57af603e350714edc130cd56  SquareSite/Duality/MatchingBasics.lean
+4f6c58d4ea82ce0c181de2bb587c32c48f253834a8c32c06cf2a0f64f394e7dc  SquareSite/Duality/Probability.lean
+8728d9048f6c56918743a869a39b24c46db94cde833863dc2dbe192b96676dee  SquareSite/Duality/Rectangle.lean
+e02023c78731cd0d164242e89153a5858db2ed708f99e6df6c07a7bfe93eaad8  SquareSite/Duality/SubcriticalCrossing.lean
+f2e22443b038e45305ebd03e1518091e4d630e693a5e156e8edb10d201cf34d7  SquareSite/Duality/Uniqueness.lean
+33c3fa83fc2e03ff398f76d180af730dcbac20b9496215a0cd2386a7c1c6633d  SquareSite/Duality/ZeroOne.lean
+1947790c7b23d804a34b45af547fe8baf09c67d8e2d1139f19bb670683a851c7  SquareSite/Duality/Zhang.lean
+6867de4190e3b464df4b1f155cc2771ddb36223232817a0d3d6554c0dc6a957f  SquareSite/Exit/Bounds.lean
+e1ff390a3076cf842338379db2df187a8aa6b2d58a44717d8082caa0f8ecb28a  SquareSite/Exit/Criterion.lean
+15c70b3381d5a6547c30e8cb86705c023dd40744220bc5b5334f12f515c7f04e  SquareSite/Exit/Geometry.lean
+be9bd35ea0327c077ef393e5decdf7859406d09d93b159d91ba3e5ca329b41f7  SquareSite/Exit/Probability.lean
+4c1bc458147507e4acea0cea1a285bb89f04969dbeb837f2913845bf2dbdd582  SquareSite/FiniteRange/Cluster.lean
 6199b2fdad9cf8a7e0d1ece1e914b87a02972e7bd8c8ca8eb436a664ce3c350a  SquareSite/FiniteRange/Connections.lean
-4749cc55be7e6a40a3a5f37fbdb417d80501fc9fb1cd14c97163eff5a19a354c  SquareSite/FiniteRange/Convolution.lean
+d4b18c6cff4664a26a7324ce87db0fc5bd798a5ba2269c44d543229c783fc8e1  SquareSite/FiniteRange/Convolution.lean
 71bba40773f8be9ff62727f0ad294b38014d74c04bd8e6196f40dbed554ddc41  SquareSite/FiniteRange/Exposure.lean
 7573e0c2386b8bffc6cd79290b930d822b69be9ee2b314f851fa0d1352d6d5a1  SquareSite/FiniteRange/Infinite.lean
 69e95a77aa2ec328444c01c6b000165060b38a57bfec57336ab7413179729efe  SquareSite/FiniteRange/Integrated.lean
 c88655ec580bb4c5496a393c50af09905fc4d7218d8bc9efa17c6297fc86c0b0  SquareSite/FiniteRange/Tail.lean
 e3188f66d72d8a4ad3d89d7df1fd8dbe011e669d06460b91da89bc1aa0d52c14  SquareSite/FiniteRange/Wired.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/LayerModel.lean
-1a1a9e25d8c0db558399a8ea2ef636c7c3879b7f87db154550b6f5d9ff8485e5  SquareSite/Layers.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/LocalTests.lean
-70fdeccbbd0b661737a083059134189abf23de7b14263442384f14c58ce1278a  SquareSite/MatchingBlock.lean
-31f286747e7d79fdb7e587c7f830a164d2ba9ebf77c146e38ce396ce6c758817  SquareSite/MatchingModel.lean
-ffcb10ec074e5e586f4b597980b540c4d7a124cbff6872022a29461d77ab4f17  SquareSite/MatchingSharpness.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/Model.lean
-c05c6436e526abf7a125df0580c8bd5aa3815d451980a9da6470c6b21917edac  SquareSite/MomentSeries.lean
-577f53e8f0aaf5cb868bad1a3aa3a2f482fa9fc5ee77a6706d90c1146f26601e  SquareSite/Moments.lean
-9d6aa0ad8a9accca3bc931aba3477e99afcd270b92591abacb2e7fc58622b32b  SquareSite/OrderOfLimits.lean
-54e50b280b27f42462a4cf7620dbed47bd303bc8fbfc05088f93ba7c6a586b38  SquareSite/Retention.lean
-31f286747e7d79fdb7e587c7f830a164d2ba9ebf77c146e38ce396ce6c758817  SquareSite/SeriesModel.lean
-5b04461879029c236dab7926a8acc84f3b59857b5e0fca61f83f4f8a7703db55  SquareSite/Sharpness.lean
-265c88b0d6c5e5d4190b5d8ce961f903e568a5d20d5ad386e96af5ec462579dd  SquareSite/Susceptibility.lean
-7954b0e2a245befddee295516b59d229f35b73d786ce05bf3ad7864902d1be85  SquareSite/TransportModel.lean
-20da75ab1d919445d041cde8908c423dc5df79ab31539beb96da46e869d797c5  SquareSite/Transports.lean
-d27a799261e4ca912fe0336a4884aaacb3020e1160b36641e3da2cff15e6d54f  SquareSite/Wired.lean
-
-WARNING: Sandbox disabled, this run is not trustworthy.
-Resolving dependencies
-Building Challenge
-⚠ [6254/6256] Replayed Challenge
-warning: Challenge.lean:19:8: declaration uses `sorry`
-warning: Challenge.lean:22:8: declaration uses `sorry`
-Build completed successfully (6256 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
-Building Solution
-⚠ [6398/6416] Replayed SquareSite.Duality.Rectangle
-warning: SquareSite/Duality/Rectangle.lean:97:48: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:97:52: Unused tactic linter: `rfl` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:97:52: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:123:64: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:123:68: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:123:68: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:128:55: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:128:59: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:128:59: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:152:55: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:152:59: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:152:59: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:166:43: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:166:47: Unused tactic linter: `first
-| rfl
-| decide
-| omega
-| skip` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:166:47: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:170:43: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:170:47: Unused tactic linter: `first
-| rfl
-| decide
-| omega
-| skip` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:170:47: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:175:84: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:175:88: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:175:88: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:268:14: `if_pos` has been deprecated: Use `ite_eq_left` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
-warning: SquareSite/Duality/Rectangle.lean:282:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-warning: SquareSite/Duality/Rectangle.lean:284:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
-warning: SquareSite/Duality/Rectangle.lean:285:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-warning: SquareSite/Duality/Rectangle.lean:291:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
-warning: SquareSite/Duality/Rectangle.lean:292:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-warning: SquareSite/Duality/Rectangle.lean:298:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-warning: SquareSite/Duality/Rectangle.lean:307:45: `if_false` has been deprecated: Use `ite_false` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
-warning: SquareSite/Duality/Rectangle.lean:307:55: `if_true` has been deprecated: Use `ite_true` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
-warning: SquareSite/Duality/Rectangle.lean:307:45: `if_false` has been deprecated: Use `ite_false` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
-warning: SquareSite/Duality/Rectangle.lean:307:55: `if_true` has been deprecated: Use `ite_true` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
-warning: SquareSite/Duality/Rectangle.lean:463:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
-warning: SquareSite/Duality/Rectangle.lean:464:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
-warning: SquareSite/Duality/Rectangle.lean:464:37: `if_neg` has been deprecated: Use `ite_eq_right` instead
-
-Hint: Replace the deprecated name:
-  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-warning: SquareSite/Duality/Rectangle.lean:461:72: Unused tactic linter: `<;>` can be replaced with `;`.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:483:74: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:483:78: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:487:76: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:487:80: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:491:74: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:491:78: Unused tactic linter: `omega` is never executed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Duality/Rectangle.lean:483:78: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:487:80: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:491:78: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-warning: SquareSite/Duality/Rectangle.lean:461:72: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
-
-Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-⚠ [6406/6416] Replayed SquareSite.Duality.Probability
-warning: SquareSite/Duality/Probability.lean:111:15: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
-
-Hint: Replace the deprecated name:
-  m̵e̵m̵_̵s̵e̵t̵O̵f̵_̵e̵q̵m̲e̲m̲_̲o̲f̲P̲r̲e̲d̲_̲e̲q̲
-Build completed successfully (6416 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
-Running nanoda kernel on solution
-nanoda kernel accepts the solution
-Running Lean default kernel on solution
-Lean default kernel accepts the solution
-Your solution is okay!
-Comparator exit code 0
-
-Separate #print axioms audit of Solution targets
-'SquareSite.critical_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SquareSite.critical_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+372a5bc691eead3db348a5ef10832885ccaa75b392e5629acd79a62402019bf1  SquareSite/Upper/MatchingBlock.lean
+ca7f2462911c92323b1e68e18c4ca2caadef11dffee1efdcd3cf274a6d1e6a25  SquareSite/Upper/MatchingSharpness.lean
+8e9d8fb0637f41fb36f1694dea4884689bc60747178ad48ea9ff116db6295801  SquareSite/Upper/Sharpness.lean
+968faa8633eba695f7204a23ba1031a54b99d1f1a0faa2407151ec955f04dd0c  SquareSite/Upper/Susceptibility.lean
+d27a799261e4ca912fe0336a4884aaacb3020e1160b36641e3da2cff15e6d54f  SquareSite/Upper/Wired.lean

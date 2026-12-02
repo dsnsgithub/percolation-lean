@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Model
+public import SquareSite.Core.Base
 public import Mathlib.MeasureTheory.Measure.Real
 
 @[expose] public section

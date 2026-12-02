@@ -9,7 +9,7 @@ The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^
 
 ## Progress
 
-**Lean proves $0.3665 \le p_c \le 0.8123108$.**
+**Lean proves $0.5 \le p_c \le 0.8123108$.**
 
 [Statements.lean](Statements.lean) defines the model using only Mathlib. [Challenge.lean](Challenge.lean) imports only those definitions. [Solution.lean](Solution.lean) imports them and supplies the proofs.
 

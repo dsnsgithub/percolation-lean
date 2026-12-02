@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Duality.Crossing
+public import SquareSite.Core.Base
 
 /-! # Planar duality on rectangles (exclusion half)
 

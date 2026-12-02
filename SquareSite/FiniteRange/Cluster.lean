@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Bernoulli
+public import SquareSite.Core.Bernoulli
 
 /-! Open paths and finite exit probabilities for a prescribed finite neighbourhood
 at each site. The vertices of the underlying graph are lattice coordinates. -/

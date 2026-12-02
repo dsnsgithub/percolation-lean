@@ -1,17 +1,16 @@
 module
 
 public import Statements
-import SquareSite.ExploreBound
-import SquareSite.MatchingBlock
+import SquareSite.Duality.Zhang
+import SquareSite.Upper.MatchingBlock
 
 public section
 
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by
-  obtain ⟨p, hp, _, hle⟩ := sixteen_site_threshold_bound
-  exact hp ▸ hle
+    (1/2 : ℝ) ≤ (criticalProbability : ℝ) :=
+  Duality.half_le_critical
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 8123108/10000000 :=

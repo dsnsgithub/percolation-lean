@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.ExitCriterion
+public import SquareSite.Exit.Criterion
 
 public section
 

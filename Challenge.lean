@@ -17,7 +17,7 @@ theorem critical_upper_bound :
 -/
 
 theorem critical_lower_bound :
-    (733/2000 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
+    (1/2 : ℝ) ≤ (criticalProbability : ℝ) := by sorry
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 8123108/10000000 := by sorry

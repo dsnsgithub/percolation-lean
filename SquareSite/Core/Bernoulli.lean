@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.ExitProbability
+public import SquareSite.Exit.Probability
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset

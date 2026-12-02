@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.MatchingSharpness
+public import SquareSite.Upper.MatchingSharpness
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow

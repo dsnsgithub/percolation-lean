@@ -1,7 +1,7 @@
 module
 
 public import SquareSite.Duality.Probability
-public import SquareSite.ClusterTail
+public import SquareSite.Core.ClusterTail
 public import Mathlib.Probability.Independence.InfinitePi
 
 /-! # Subcritical crossings from the subcritical tail estimate

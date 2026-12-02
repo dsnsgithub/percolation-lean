@@ -1,7 +1,7 @@
 module
 
-public import SquareSite.LayerModel
-public import SquareSite.FiniteClusters
+public import SquareSite.Core.Base
+public import SquareSite.Core.FiniteClusters
 
 /-! Elementary comparisons between nearest-neighbour site percolation on `ℤ²` and site
 percolation on its matching graph (`ℤ²` with diagonal adjacencies). -/
