@@ -1,7 +1,7 @@
 module
 
 public import Statements
-import SquareSite.Duality.Zhang
+import SquareSite.Lower.TunedLowerBound
 import SquareSite.Upper.MatchingBlock
 
 public section
@@ -9,8 +9,8 @@ public section
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (1/2 : ℝ) ≤ (criticalProbability : ℝ) :=
-  Duality.half_le_critical
+    (5592361/10000000 : ℝ) ≤ (criticalProbability : ℝ) :=
+  Comparison.DFS.tuned_lower_bound
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 8123108/10000000 :=
