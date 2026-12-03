@@ -2,7 +2,7 @@
 
 # Site percolation threshold bounds on $\mathbb Z^2$
 
-The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
+The current best known bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
 ### $0.56267205 < p_c \le 0.6275$
 
