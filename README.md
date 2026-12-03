@@ -6,13 +6,14 @@ The new Lean-proven bounds for independent nearest-neighbour site percolation on
 
 ### $0.56267205 \le p_c \le 0.6275$
 
+Proven and formalized with GPT 6.2 Astra and Gemini 4 Neon.
+
+## History of bounds for $p_c$
+
 The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which are not formalized, are [0.55855, 0.63345].
 
 The exact value of $p_c$ is not known; numerical work places it at
 $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
-The main rigorous milestones are:
-
-## History of bounds for $p_c$
 
 | Year | Lower bound | Upper bound | Paper |
 |------|-------------|-------------|-------|
