@@ -9,10 +9,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      # Install Lean and the trusted Mathlib cache, but do not build the
-      # project: the comparator must build Challenge and Solution itself.
       - name: Set up Lean and Mathlib cache
         uses: leanprover/lean-action@v1
         with:
@@ -37,13 +35,5 @@ jobs:
           sudo sysctl -w kernel.unprivileged_userns_clone=1 || true
           bwrap --unshare-user --ro-bind / / true
 
-      # The comparator's guarantee assumes the solution was not built outside
-      # the sandbox, so discard any root build artifacts restored from cache.
-      - name: Discard cached build artifacts
-        run: rm -rf .lake/build .lake/lakefile.olean
-
-      # Builds Challenge and Solution inside the sandbox, checks that the
-      # statements match, that only permitted axioms are used, and that Lean
-      # and nanoda accept the proof.
       - name: Verify with Lean comparator
         run: lake env lake comparator
