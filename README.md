@@ -8,28 +8,6 @@ The new Lean-proven bounds for independent nearest-neighbour site percolation on
 
 Proven and formalized with GPT 6.2 Astra and Gemini 4 Neon.
 
-## History of bounds for $p_c$
-
-The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which are not formalized, are [0.55855, 0.63345].
-
-The exact value of $p_c$ is not known; numerical work places it at
-$p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
-
-| Year | Lower bound | Upper bound | Paper |
-|------|-------------|-------------|-------|
-| 1960 | $p_c \ge 1/2$ | | [Harris](https://doi.org/10.1017/S0305004100034241) |
-| 1985 | $p_c > 0.503478$ | | [Tóth](https://doi.org/10.1007/BF00532582) |
-| 1987 | $p_c > 0.522105$ | | [Zuev](https://doi.org/10.1137/1132084) |
-| 1989 | $p_c > 0.5416$ | | [Menshikov–Pelikh](https://doi.org/10.1007/BF01158144) |
-| 1995 | | $p_c \le 0.679492$ | [Wierman](https://doi.org/10.1017/S0963548300001565) |
-| 1996 | $p_c > 0.556$ | | [van den Berg–Ermakov](https://doi.org/10.1002/(SICI)1098-2418(199605)8:3%3C199::AID-RSA4%3E3.0.CO;2-T) |
-| 2024 | | $p_c \le 0.666894$ | [Wierman–Oberly](https://doi.org/10.1007/978-3-031-62166-6_9) |
-| 2024 | | $p_c \le 0.662869$ | [Oberly–Wierman poster](https://engineering.jhu.edu/designcenter/design-gallery/entry/12743) |
-| 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
-| 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
-| 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
-| 2026 | $p_c \ge 0.56267205$ | $p_c \le 0.6275$ | this work ([PDF](<assets/pdf-proofs/Square Site Percolation Bounds.pdf>)) |
-
 ## Auditing the Proof
 [Challenge.lean](Challenge.lean) defines the proved bounds for $p_c$, only importing `Statements.lean`. 
 
@@ -46,3 +24,25 @@ Run this on a machine with at least 16GB of memory.
 lake exe cache get
 lake env lake comparator
 ```
+
+## History of bounds for $p_c$
+
+The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which are not formalized, are [0.55855, 0.63345].
+
+The exact value of $p_c$ is not known; computer simulation places it at
+$p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
+
+| Year | Lower bound | Upper bound | Paper |
+|------|-------------|-------------|-------|
+| 1960 | $p_c \ge 1/2$ | | [Harris](https://doi.org/10.1017/S0305004100034241) |
+| 1985 | $p_c > 0.503478$ | | [Tóth](https://doi.org/10.1007/BF00532582) |
+| 1987 | $p_c > 0.522105$ | | [Zuev](https://doi.org/10.1137/1132084) |
+| 1989 | $p_c > 0.5416$ | | [Menshikov–Pelikh](https://doi.org/10.1007/BF01158144) |
+| 1995 | | $p_c \le 0.679492$ | [Wierman](https://doi.org/10.1017/S0963548300001565) |
+| 1996 | $p_c > 0.556$ | | [van den Berg–Ermakov](https://doi.org/10.1002/(SICI)1098-2418(199605)8:3%3C199::AID-RSA4%3E3.0.CO;2-T) |
+| 2024 | | $p_c \le 0.666894$ | [Wierman–Oberly](https://doi.org/10.1007/978-3-031-62166-6_9) |
+| 2024 | | $p_c \le 0.662869$ | [Oberly–Wierman poster](https://engineering.jhu.edu/designcenter/design-gallery/entry/12743) |
+| 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
+| 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
+| 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
+| 2026 | $p_c \ge 0.56267205$ | $p_c \le 0.6275$ | this work ([PDF](<assets/pdf-proofs/Square Site Percolation Bounds.pdf>)) |
