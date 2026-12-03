@@ -2,11 +2,9 @@
 
 # Site percolation threshold bounds on $\mathbb Z^2$
 
-The current best known bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
+The new Lean proven bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
 ### $0.56267205 < p_c \le 0.6275$
-
-These results are formally proven in Lean.
 
 The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which aren't formalized, are [0.55855, 0.63345].
 
@@ -21,6 +19,7 @@ Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Q
 
 This guarantees that so long as [Challenge.lean](Challenge.lean)/[Statements.lean](Statements.lean) are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
 
+Run this on a machine with at least 16GB of memory.
 ```
 lake exe cache get
 lake env lake comparator
