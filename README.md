@@ -4,16 +4,22 @@
 
 The new bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
-### $0.56267205 < p_c \le 0.6272$
+### $0.56267205 < p_c \le 0.6275$
 
+These results are formally proven in Lean.
 
-## Progress
+The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which aren't formalized, are [0.55855, 0.63345].
 
-**Lean proves $0.56267205 \le p_c \le 0.6275$.**
+## Auditing the Proof
+[Challenge.lean](Challenge.lean) defines the proved bounds for p_c, only importing `Statements.lean`. 
 
-[Statements.lean](Statements.lean) defines the model using only Mathlib. [Challenge.lean](Challenge.lean) imports only those definitions. [Solution.lean](Solution.lean) imports them and supplies the proofs.
+[Statements.lean](Statements.lean) defines the square lattice and p_c using only Mathlib. 
 
-Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Quot.sound` and `Classical.choice`.
+[Solution.lean](Solution.lean) imports them and supplies the proofs.
+
+Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Quot.sound` and `Classical.choice`. 
+This guarantees that so long as Challenge.lean and Statements.lean are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
+
 ```
 lake exe cache get
 lake env lake comparator
