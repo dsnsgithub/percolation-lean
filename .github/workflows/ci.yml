@@ -18,12 +18,18 @@ jobs:
           build: false
           use-mathlib-cache: true
 
-      # `comparator.json` registers nanoda as an external kernel.
       - name: Build nanoda
         run: |
           git clone --depth 1 --branch debug https://github.com/ammkrn/nanoda_lib.git "$RUNNER_TEMP/nanoda_lib"
           cargo build --release --manifest-path "$RUNNER_TEMP/nanoda_lib/Cargo.toml"
           echo "$RUNNER_TEMP/nanoda_lib/target/release" >> "$GITHUB_PATH"
+
+      - name: Add swap space
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile  
 
       # Ubuntu 24.04+ restricts unprivileged user namespaces, which bubblewrap
       # needs for the comparator's sandbox.
