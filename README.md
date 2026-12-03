@@ -4,7 +4,7 @@
 
 The new Lean proven bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
-### $0.56267205 < p_c \le 0.6275$
+### $0.56267205 \le p_c \le 0.6275$
 
 The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which aren't formalized, are [0.55855, 0.63345].
 
