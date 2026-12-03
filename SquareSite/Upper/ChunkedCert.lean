@@ -789,4 +789,640 @@ theorem validMaskCoupling_of_chunked
     simp only [checkFlowChunks, hbeqS, hbeqT, Bool.and_self]
   exact validMaskCoupling_of_cert hmp hnS hnT hOrbS hOrbT hD hS_tau hT_tau hS_tot hT_tot hwS hwT hcert
 
+
+/-! ### Packed-`Nat` Fibers & Flows (Low-RAM, GMP-Accelerated Checker)
+
+Packs up to 32 16-bit masks per `Nat` word (`PackedFiber`) and up to 8 flow arcs per `Nat` word
+(`PackedArcs`, with a 17-bit `bandMask` in `hdr = bandMask * 16 + cnt` so target-band scans skip
+~85–90% of words in O(1)), then reduces directly to `validMaskCoupling_of_chunked` via unpacking.
+-/
+
+/-- Packed mask fiber: each `(cnt, word)` encodes `cnt` 16-bit masks in LSB-first order. -/
+abbrev PackedFiber := List (ℕ × ℕ)
+
+/-- Packed flow arcs for one source orbit: each `(hdr, word)` encodes `cnt = hdr % 16` arcs
+(`j * 2 + flip` in low 16 bits, weight `w` above bit 16, each arc taking `arcMod = 2^arcBits`),
+and `bandMask = hdr / 16` has bit `j / 512` set for every arc in `word`. -/
+abbrev PackedArcs := List (ℕ × ℕ)
+
+def unpackFiberWord : ℕ → ℕ → List ℕ
+  | 0, _ => []
+  | cnt + 1, w => Nat.mod w 65536 :: unpackFiberWord cnt (Nat.div w 65536)
+
+def unpackFiber (pf : PackedFiber) : List ℕ :=
+  (pf.map fun p ↦ unpackFiberWord p.1 p.2).flatten
+
+def unpackFiberChunk (ch : List PackedFiber) : List (List ℕ) :=
+  ch.map unpackFiber
+
+def unpackFiberChunks (chs : List (List PackedFiber)) : List (List (List ℕ)) :=
+  chs.map unpackFiberChunk
+
+def unpackArcsWord (arcMod : ℕ) : ℕ → ℕ → List (ℕ × Bool × ℕ)
+  | 0, _ => []
+  | cnt + 1, word =>
+    let arc := Nat.mod word arcMod
+    let jf := Nat.mod arc 65536
+    (Nat.div jf 2, Nat.beq (Nat.mod jf 2) 1, Nat.div arc 65536) ::
+      unpackArcsWord arcMod cnt (Nat.div word arcMod)
+
+def unpackArcs (arcMod : ℕ) (pa : PackedArcs) : List (ℕ × Bool × ℕ) :=
+  (pa.map fun p ↦ unpackArcsWord arcMod (Nat.mod p.1 16) p.2).flatten
+
+def unpackFlowChunk (arcMod : ℕ) (ch : List PackedArcs) : List (List (ℕ × Bool × ℕ)) :=
+  ch.map (unpackArcs arcMod)
+
+def unpackFlowChunks (arcMod : ℕ) (chs : List (List PackedArcs)) :
+    List (List (List (ℕ × Bool × ℕ))) :=
+  chs.map (unpackFlowChunk arcMod)
+
+/-! #### Fast packed fiber partition checking -/
+
+def checkFiberWordGo (orbTbl : Tree4K) (i lb : ℕ) (hasLb : Bool) : ℕ → ℕ → Option (ℕ × Bool)
+  | 0, _ => some (lb, hasLb)
+  | cnt + 1, word =>
+    let m := Nat.mod word 65536
+    if (!hasLb || Nat.blt lb m) && Nat.beq (orbLookup orbTbl m) i then
+      checkFiberWordGo orbTbl i m true cnt (Nat.div word 65536)
+    else none
+
+def checkPackedFiberGo (orbTbl : Tree4K) (i lb : ℕ) (hasLb : Bool) (acc : ℕ) : PackedFiber → Option ℕ
+  | [] => some acc
+  | (cnt, word) :: rest =>
+    match checkFiberWordGo orbTbl i lb hasLb cnt word with
+    | none => none
+    | some (lb', hasLb') =>
+      checkPackedFiberGo orbTbl i lb' hasLb' (Nat.add acc cnt) rest
+
+def checkPackedGroupChunkGo (orbTbl : Tree4K) (start acc : ℕ) : List PackedFiber → Option ℕ
+  | [] => some acc
+  | pf :: rest =>
+    match checkPackedFiberGo orbTbl start 0 false 0 pf with
+    | none => none
+    | some len =>
+      checkPackedGroupChunkGo orbTbl (Nat.add start 1) (Nat.add acc len) rest
+
+def checkPackedGroupChunk (orbTbl : Tree4K) (start : ℕ) (ch : List PackedFiber) : Option ℕ :=
+  checkPackedGroupChunkGo orbTbl start 0 ch
+
+private theorem unpackFiberWord_length (cnt w : ℕ) : (unpackFiberWord cnt w).length = cnt := by
+  induction cnt generalizing w with
+  | zero => rfl
+  | succ n ih => simp [unpackFiberWord, ih]
+
+private theorem checkFiberWordGo_sound {orbTbl : Tree4K} {i lb lb' : ℕ} {hasLb hasLb' : Bool}
+    {cnt word : ℕ} (h : checkFiberWordGo orbTbl i lb hasLb cnt word = some (lb', hasLb')) :
+    ∀ rest, checkFiberGo orbTbl i lb' hasLb' rest = true →
+      checkFiberGo orbTbl i lb hasLb (unpackFiberWord cnt word ++ rest) = true := by
+  induction cnt generalizing lb hasLb word with
+  | zero =>
+    unfold checkFiberWordGo at h
+    injection h with hpair
+    cases hpair
+    intro rest hrest; simpa [unpackFiberWord] using hrest
+  | succ n ih =>
+    unfold checkFiberWordGo at h
+    dsimp only at h
+    split at h
+    · rename_i hc
+      simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', Nat.blt_eq, Nat.beq_eq] at hc
+      intro rest hrest
+      have hsub := ih h rest hrest
+      unfold unpackFiberWord
+      rw [List.cons_append]
+      unfold checkFiberGo
+      have hm_lt : Nat.mod word 65536 < 65536 := Nat.mod_lt word (by omega)
+      have hcond1 : (!hasLb || decide (lb < Nat.mod word 65536)) = true := by
+        rcases hc.1 with h1 | h2
+        · simp [h1]
+        · simp [h2]
+      simp [hcond1, hm_lt, hc.2, hsub]
+    · cases h
+
+private theorem checkPackedFiberGo_sound {orbTbl : Tree4K} {i lb : ℕ} {hasLb : Bool}
+    {acc : ℕ} {pf : PackedFiber} {total : ℕ}
+    (h : checkPackedFiberGo orbTbl i lb hasLb acc pf = some total) :
+    checkFiberGo orbTbl i lb hasLb (unpackFiber pf) = true ∧ acc + (unpackFiber pf).length = total := by
+  induction pf generalizing lb hasLb acc with
+  | nil =>
+    unfold checkPackedFiberGo at h
+    injection h with h0; subst h0
+    exact ⟨rfl, by simp [unpackFiber]⟩
+  | cons p rest ih =>
+    rcases p with ⟨cnt, word⟩
+    unfold checkPackedFiberGo at h
+    cases h1 : checkFiberWordGo orbTbl i lb hasLb cnt word with
+    | none => rw [h1] at h; cases h
+    | some st =>
+      rcases st with ⟨lb', hasLb'⟩
+      rw [h1] at h
+      dsimp only at h
+      obtain ⟨hrest_ok, hrest_len⟩ := ih h
+      have hok := checkFiberWordGo_sound h1 (unpackFiber rest) hrest_ok
+      refine ⟨?_, ?_⟩
+      · simpa [unpackFiber] using hok
+      · simp only [unpackFiber, List.map_cons, List.flatten_cons, List.length_append, unpackFiberWord_length]
+        change acc + cnt + (List.map (fun p ↦ unpackFiberWord p.1 p.2) rest).flatten.length = total at hrest_len
+        omega
+
+private theorem checkPackedGroupChunkGo_sound {orbTbl : Tree4K} {start acc total : ℕ}
+    {ch : List PackedFiber}
+    (h : checkPackedGroupChunkGo orbTbl start acc ch = some total) :
+    ∃ c, checkGroupChunk orbTbl start (unpackFiberChunk ch) = some c ∧ acc + c = total := by
+  induction ch generalizing start acc with
+  | nil =>
+    unfold checkPackedGroupChunkGo at h
+    injection h with h0; subst h0
+    exact ⟨0, rfl, by omega⟩
+  | cons pf rest ih =>
+    unfold checkPackedGroupChunkGo at h
+    cases h1 : checkPackedFiberGo orbTbl start 0 false 0 pf with
+    | none => rw [h1] at h; cases h
+    | some len =>
+      rw [h1] at h
+      dsimp only at h
+      obtain ⟨hf_ok, hf_len⟩ := checkPackedFiberGo_sound h1
+      obtain ⟨c', hrest_ok, hrest_sum⟩ := ih h
+      dsimp only [unpackFiberChunk] at hrest_ok
+      refine ⟨len + c', ?_, ?_⟩
+      · unfold unpackFiberChunk checkGroupChunk
+        simp only [List.map_cons]
+        have hcf : checkFiber orbTbl start (unpackFiber pf) = true := hf_ok
+        rw [ite_eq_left hcf, show start + 1 = Nat.add start 1 from rfl, hrest_ok]
+        have hlen : (unpackFiber pf).length = len := by omega
+        rw [hlen]
+      · have hadd : Nat.add acc len = acc + len := rfl
+        rw [hadd] at hrest_sum
+        omega
+
+theorem checkPackedGroupChunk_sound {orbTbl : Tree4K} {start c : ℕ} {ch : List PackedFiber}
+    (h : checkPackedGroupChunk orbTbl start ch = some c) :
+    checkGroupChunk orbTbl start (unpackFiberChunk ch) = some c := by
+  obtain ⟨c', h1, h2⟩ := checkPackedGroupChunkGo_sound h
+  have : c' = c := by omega
+  rwa [this] at h1
+
+theorem orbitFibersValid_of_packed_512_chunks {nOrbs : ℕ} {orbTbl : Tree4K}
+    {chunks : List (List PackedFiber)} {counts : List ℕ}
+    (hlen : (chunks.map List.length).sum = nOrbs)
+    (hcnt_len : counts.length = chunks.length)
+    (hcnt_sum : counts.sum = 65536)
+    (hle : ∀ c (hc : c < chunks.length), (chunks[c]'hc).length ≤ 512)
+    (h512 : ∀ c (hc : c + 1 < chunks.length), (chunks[c]'(by omega)).length = 512)
+    (hchk : ∀ c (hc : c < chunks.length),
+      checkPackedGroupChunk orbTbl (c * 512) (chunks[c]'hc) = some (counts[c]'(hcnt_len ▸ hc))) :
+    OrbitFibersValid nOrbs orbTbl (unpackFiberChunks chunks).flatten := by
+  refine orbitFibersValid_of_512_chunks (counts := counts) ?_ ?_ hcnt_sum ?_ ?_ ?_
+  · rw [List.length_flatten, unpackFiberChunks, List.map_map]
+    simpa [Function.comp_def, unpackFiberChunk] using hlen
+  · simpa [unpackFiberChunks] using hcnt_len
+  · intro c hc
+    have hc' : c < chunks.length := by simpa [unpackFiberChunks] using hc
+    simpa [unpackFiberChunks, unpackFiberChunk] using hle c hc'
+  · intro c hc
+    have hc' : c + 1 < chunks.length := by simpa [unpackFiberChunks] using hc
+    simpa [unpackFiberChunks, unpackFiberChunk] using h512 c hc'
+  · intro c hc
+    have hc' : c < chunks.length := by simpa [unpackFiberChunks] using hc
+    have h1 := checkPackedGroupChunk_sound (hchk c hc')
+    simpa [unpackFiberChunks] using h1
+
+/-! #### Fast packed fiber summation & source/target checkers -/
+
+def sumFiberWord (w : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, acc => acc
+  | cnt + 1, word, acc =>
+    sumFiberWord w cnt (Nat.div word 65536) (Nat.add acc (w (Nat.mod word 65536)))
+
+def sumPackedFiber (w : ℕ → ℕ) (pf : PackedFiber) : ℕ :=
+  pf.foldl (fun acc p ↦ sumFiberWord w p.1 p.2 acc) 0
+
+private theorem sumFiberWord_eq (w1 w2 : ℕ → ℕ) (hw : ∀ m, w1 m = w2 m) (cnt word acc : ℕ) :
+    sumFiberWord w1 cnt word acc = (unpackFiberWord cnt word).foldl (fun s m ↦ s + w2 m) acc := by
+  induction cnt generalizing word acc with
+  | zero => rfl
+  | succ n ih =>
+    unfold sumFiberWord unpackFiberWord
+    rw [List.foldl_cons, ih, hw]
+    rfl
+
+private theorem sumPackedFiber_eq (w1 w2 : ℕ → ℕ) (hw : ∀ m, w1 m = w2 m) (pf : PackedFiber) :
+    sumPackedFiber w1 pf = (unpackFiber pf).foldl (fun s m ↦ s + w2 m) 0 := by
+  unfold sumPackedFiber unpackFiber
+  suffices ∀ acc, pf.foldl (fun a p ↦ sumFiberWord w1 p.1 p.2 a) acc =
+      ((pf.map fun p ↦ unpackFiberWord p.1 p.2).flatten).foldl (fun s m ↦ s + w2 m) acc from this 0
+  induction pf with
+  | nil => intro acc; rfl
+  | cons p rest ih =>
+    intro acc
+    simp only [List.foldl_cons, List.map_cons, List.flatten_cons, List.foldl_append]
+    rw [sumFiberWord_eq w1 w2 hw, ih]
+
+def checkSrcArcsWord (arcMod nT : ℕ) (repT : PartTree) (rS : List ℕ) (bandMask : ℕ) :
+    ℕ → ℕ → ℕ → Option ℕ
+  | 0, _, acc => some acc
+  | cnt + 1, word, acc =>
+    let arc := Nat.mod word arcMod
+    let jf := Nat.mod arc 65536
+    let j := Nat.div jf 2
+    let fl := Nat.beq (Nat.mod jf 2) 1
+    let w := Nat.div arc 65536
+    if Nat.blt j nT &&
+       Nat.beq (Nat.mod (Nat.div bandMask (Nat.pow 2 (Nat.div j 512))) 2) 1 &&
+       partLe rS (if fl then tauPart (repT.get j) else repT.get j) then
+      checkSrcArcsWord arcMod nT repT rS bandMask cnt (Nat.div word arcMod) (Nat.add acc w)
+    else none
+
+def checkSrcArcsPacked (arcMod nT : ℕ) (repT : PartTree) (rS : List ℕ) :
+    PackedArcs → ℕ → Option ℕ
+  | [], acc => some acc
+  | (hdr, word) :: rest, acc =>
+    match checkSrcArcsWord arcMod nT repT rS (Nat.div hdr 16) (Nat.mod hdr 16) word acc with
+    | none => none
+    | some acc' => checkSrcArcsPacked arcMod nT repT rS rest acc'
+
+def checkSrcChunkPacked (arcMod nT : ℕ) (repS repT : PartTree) (wS : ℕ → ℕ)
+    (start : ℕ) : List PackedFiber → List PackedArcs → Bool
+  | [], [] => true
+  | pf :: pfs, pa :: pas =>
+    let expected := sumPackedFiber wS pf
+    match checkSrcArcsPacked arcMod nT repT (repS.get start) pa 0 with
+    | none => false
+    | some got =>
+      if Nat.beq got expected then
+        checkSrcChunkPacked arcMod nT repS repT wS (Nat.add start 1) pfs pas
+      else false
+  | _, _ => false
+
+/-- Pure `Nat`-primitive version of `Tree512.addAt`. -/
+@[inline] def Tree512.addAtFast (t : Tree512) (i v : ℕ) : Tree512 :=
+  N8.modify t (Nat.div i 64) fun t1 ↦
+    N8.modify t1 (Nat.mod (Nat.div i 8) 8) fun t2 ↦
+      N8.modify t2 (Nat.mod i 8) (fun x ↦ Nat.add x v)
+
+private theorem Tree512.addAtFast_eq (t : Tree512) (i v : ℕ) :
+    Tree512.addAtFast t i v = Tree512.addAt t i v := by
+  unfold Tree512.addAtFast Tree512.addAt
+  have h1 : i >>> 6 = Nat.div i 64 := by rw [Nat.shiftRight_eq_div_pow]; norm_num; rfl
+  have h2 : (i >>> 3) &&& 7 = Nat.mod (Nat.div i 8) 8 := by
+    rw [Nat.and_two_pow_sub_one_eq_mod _ 3, Nat.shiftRight_eq_div_pow]; norm_num; rfl
+  have h3 : i &&& 7 = Nat.mod i 8 := by
+    rw [Nat.and_two_pow_sub_one_eq_mod _ 3]; norm_num; rfl
+  rw [h1, h2, h3]; rfl
+
+def accumTgtBandWord (arcMod band : ℕ) (tAcc : Tree512) : ℕ → ℕ → Tree512
+  | 0, _ => tAcc
+  | cnt + 1, word =>
+    let arc := Nat.mod word arcMod
+    let j := Nat.div (Nat.mod arc 65536) 2
+    if Nat.beq (Nat.div j 512) band then
+      accumTgtBandWord arcMod band (Tree512.addAtFast tAcc (Nat.mod j 512) (Nat.div arc 65536)) cnt (Nat.div word arcMod)
+    else
+      accumTgtBandWord arcMod band tAcc cnt (Nat.div word arcMod)
+
+def accumTgtBandPackedArcs (arcMod band bandDiv : ℕ) (tAcc : Tree512) : PackedArcs → Tree512
+  | [] => tAcc
+  | (hdr, word) :: rest =>
+    if Nat.beq (Nat.mod (Nat.div hdr bandDiv) 2) 1 then
+      accumTgtBandPackedArcs arcMod band bandDiv (accumTgtBandWord arcMod band tAcc (Nat.mod hdr 16) word) rest
+    else
+      accumTgtBandPackedArcs arcMod band bandDiv tAcc rest
+
+def accumTgtBandPackedChunk (arcMod band bandDiv : ℕ) (tAcc : Tree512) :
+    List PackedArcs → Tree512
+  | [] => tAcc
+  | pa :: rest =>
+    accumTgtBandPackedChunk arcMod band bandDiv (accumTgtBandPackedArcs arcMod band bandDiv tAcc pa) rest
+
+def accumTgtBandPackedAll (arcMod band bandDiv : ℕ) (tAcc : Tree512) :
+    List (List PackedArcs) → Tree512
+  | [] => tAcc
+  | ch :: rest =>
+    accumTgtBandPackedAll arcMod band bandDiv (accumTgtBandPackedChunk arcMod band bandDiv tAcc ch) rest
+
+def buildTgtBandExpectedPacked (wT : ℕ → ℕ) (idx : ℕ) (acc : Tree512) :
+    List PackedFiber → Tree512
+  | [] => acc
+  | pf :: rest =>
+    let massT := sumPackedFiber wT pf
+    buildTgtBandExpectedPacked wT (Nat.add idx 1) (Tree512.addAtFast acc idx massT) rest
+
+def checkTgtBandPacked (arcMod band : ℕ) (wT : ℕ → ℕ)
+    (tgtFiberBand : List PackedFiber) (allSrcFlowChunks : List (List PackedArcs)) : Bool :=
+  let bandDiv := Nat.pow 2 (Nat.add band 4)
+  let got := accumTgtBandPackedAll arcMod band bandDiv Tree512.zero allSrcFlowChunks
+  let exp := buildTgtBandExpectedPacked wT 0 Tree512.zero tgtFiberBand
+  Tree512.beq got exp
+
+/-! #### Soundness bridge from packed checks to `validMaskCoupling_of_chunked` -/
+
+/-- Invariant verified during `checkSrcChunkPacked`: every arc in `(hdr, word)` has its target
+band bit `j / 512` set in `hdr / 16`. -/
+private def WordBandValid (arcMod hdr word : ℕ) : Prop :=
+  ∀ a ∈ unpackArcsWord arcMod (Nat.mod hdr 16) word,
+    (Nat.div hdr 16) / 2 ^ (a.1 / 512) % 2 = 1
+
+private def ChunkBandValid (arcMod : ℕ) (ch : List PackedArcs) : Prop :=
+  ∀ pa ∈ ch, ∀ p ∈ pa, WordBandValid arcMod p.1 p.2
+
+private theorem checkSrcArcsWord_sound {arcMod nT : ℕ} {repT : PartTree} {rS : List ℕ}
+    {bandMask cnt word acc got : ℕ}
+    (h : checkSrcArcsWord arcMod nT repT rS bandMask cnt word acc = some got) :
+    (∀ a ∈ unpackArcsWord arcMod cnt word,
+      a.1 < nT ∧ bandMask / 2 ^ (a.1 / 512) % 2 = 1 ∧
+      partLe rS (if a.2.1 then tauPart (repT.get a.1) else repT.get a.1) = true) ∧
+    ∀ massS rest, checkSrcArcs nT rS repT massS got rest = true →
+      checkSrcArcs nT rS repT massS acc (unpackArcsWord arcMod cnt word ++ rest) = true := by
+  induction cnt generalizing word acc with
+  | zero =>
+    unfold checkSrcArcsWord at h
+    injection h with hEq; subst hEq
+    exact ⟨by simp [unpackArcsWord], fun _ _ hr ↦ by simpa [unpackArcsWord] using hr⟩
+  | succ n ih =>
+    unfold checkSrcArcsWord at h
+    dsimp only at h
+    set arc := Nat.mod word arcMod
+    set jf := Nat.mod arc 65536
+    set j := Nat.div jf 2
+    set fl := Nat.beq (Nat.mod jf 2) 1
+    set w := Nat.div arc 65536
+    by_cases hc : (Nat.blt j nT &&
+        Nat.beq (Nat.mod (Nat.div bandMask (Nat.pow 2 (Nat.div j 512))) 2) 1 &&
+        partLe rS (if fl then tauPart (repT.get j) else repT.get j)) = true
+    · rw [ite_eq_left hc] at h
+      simp only [Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at hc
+      obtain ⟨hrest_prop, hrest_chk⟩ := ih h
+      refine ⟨?_, ?_⟩
+      · intro a ha
+        unfold unpackArcsWord at ha
+        simp only [List.mem_cons] at ha
+        rcases ha with rfl | ha'
+        · exact ⟨hc.1.1, hc.1.2, hc.2⟩
+        · exact hrest_prop a ha'
+      · intro massS rest hrest
+        unfold unpackArcsWord
+        rw [List.cons_append]
+        unfold checkSrcArcs
+        have hcond : (decide (j < nT) &&
+            partLe rS (if fl then tauPart (repT.get j) else repT.get j)) = true := by
+          simp [hc.1.1, hc.2]
+        change (if (decide (j < nT) &&
+            partLe rS (if fl then tauPart (repT.get j) else repT.get j)) = true then
+          checkSrcArcs nT rS repT massS (acc + w) (unpackArcsWord arcMod n (Nat.div word arcMod) ++ rest)
+          else false) = true
+        rw [ite_eq_left hcond]
+        exact hrest_chk massS rest hrest
+    · rw [ite_eq_right hc] at h; cases h
+
+private theorem checkSrcArcsPacked_sound {arcMod nT : ℕ} {repT : PartTree} {rS : List ℕ}
+    {pa : PackedArcs} {acc got : ℕ}
+    (h : checkSrcArcsPacked arcMod nT repT rS pa acc = some got) :
+    (∀ p ∈ pa, WordBandValid arcMod p.1 p.2) ∧
+    checkSrcArcs nT rS repT got acc (unpackArcs arcMod pa) = true := by
+  induction pa generalizing acc with
+  | nil =>
+    unfold checkSrcArcsPacked at h
+    injection h with hEq; subst hEq
+    exact ⟨by simp, by simp [unpackArcs, checkSrcArcs]⟩
+  | cons p rest ih =>
+    rcases p with ⟨hdr, word⟩
+    unfold checkSrcArcsPacked at h
+    cases h1 : checkSrcArcsWord arcMod nT repT rS (Nat.div hdr 16) (Nat.mod hdr 16) word acc with
+    | none => rw [h1] at h; cases h
+    | some acc' =>
+      rw [h1] at h
+      dsimp only at h
+      obtain ⟨hword_prop, hword_chk⟩ := checkSrcArcsWord_sound h1
+      obtain ⟨hrest_band, hrest_chk⟩ := ih h
+      refine ⟨?_, ?_⟩
+      · intro q hq
+        simp only [List.mem_cons] at hq
+        rcases hq with rfl | hq'
+        · exact fun a ha ↦ (hword_prop a ha).2.1
+        · exact hrest_band q hq'
+      · unfold unpackArcs
+        simp only [List.map_cons, List.flatten_cons]
+        exact hword_chk got (unpackArcs arcMod rest) hrest_chk
+
+private theorem checkSrcChunkPacked_sound {arcMod nT : ℕ} {repS repT : PartTree}
+    {wS_fast wS_int : ℕ → ℕ} (hwS : ∀ m, wS_fast m = wS_int m)
+    {start : ℕ} {pfs : List PackedFiber} {pas : List PackedArcs}
+    (h : checkSrcChunkPacked arcMod nT repS repT wS_fast start pfs pas = true) :
+    ChunkBandValid arcMod pas ∧
+    checkSrcChunk nT repS repT wS_int start (unpackFiberChunk pfs) (unpackFlowChunk arcMod pas) = true := by
+  induction pfs generalizing start pas with
+  | nil =>
+    cases pas with
+    | nil => exact ⟨by simp [ChunkBandValid], rfl⟩
+    | cons _ _ => simp [checkSrcChunkPacked] at h
+  | cons pf pfs' ih =>
+    cases pas with
+    | nil => simp [checkSrcChunkPacked] at h
+    | cons pa pas' =>
+      unfold checkSrcChunkPacked at h
+      dsimp only at h
+      cases h1 : checkSrcArcsPacked arcMod nT repT (repS.get start) pa 0 with
+      | none => rw [h1] at h; cases h
+      | some got =>
+        rw [h1] at h
+        dsimp only at h
+        by_cases hbeq : Nat.beq got (sumPackedFiber wS_fast pf) = true
+        · rw [ite_eq_left hbeq] at h
+          have hgot : got = sumPackedFiber wS_fast pf := Nat.beq_eq.mp hbeq
+          obtain ⟨hband_pa, hchk_pa⟩ := checkSrcArcsPacked_sound h1
+          obtain ⟨hband_rest, hchk_rest⟩ := ih h
+          refine ⟨?_, ?_⟩
+          · intro x hx
+            simp only [List.mem_cons] at hx
+            rcases hx with rfl | hx'
+            · exact hband_pa
+            · exact hband_rest x hx'
+          · unfold unpackFiberChunk unpackFlowChunk checkSrcChunk
+            simp only [List.map_cons, Bool.and_eq_true]
+            have hmass : (unpackFiber pf).foldl (fun acc m ↦ acc + wS_int m) 0 = got := by
+              rw [← sumPackedFiber_eq wS_fast wS_int hwS pf, hgot]
+            rw [hmass]
+            exact ⟨hchk_pa, hchk_rest⟩
+        · rw [ite_eq_right hbeq] at h; cases h
+
+private theorem accumTgtBandWord_eq (arcMod band : ℕ) (tAcc : Tree512) (cnt word : ℕ) :
+    accumTgtBandWord arcMod band tAcc cnt word =
+      accumTgtBandArcs band tAcc (unpackArcsWord arcMod cnt word) := by
+  induction cnt generalizing tAcc word with
+  | zero => rfl
+  | succ n ih =>
+    unfold accumTgtBandWord unpackArcsWord accumTgtBandArcs
+    dsimp only
+    set j := Nat.div (Nat.mod (Nat.mod word arcMod) 65536) 2
+    have hdiv : (j >>> 9 == band) = Nat.beq (Nat.div j 512) band := by
+      rw [Nat.shiftRight_eq_div_pow]; norm_num; rfl
+    have hmod : j &&& 511 = Nat.mod j 512 := by
+      rw [Nat.and_two_pow_sub_one_eq_mod _ 9]; norm_num; rfl
+    rw [hdiv, hmod, Tree512.addAtFast_eq]
+    split_ifs <;> exact ih _ _
+
+private theorem accumTgtBandArcs_append (band : ℕ) (tAcc : Tree512)
+    (l1 l2 : List (ℕ × Bool × ℕ)) :
+    accumTgtBandArcs band tAcc (l1 ++ l2) =
+      accumTgtBandArcs band (accumTgtBandArcs band tAcc l1) l2 := by
+  induction l1 generalizing tAcc with
+  | nil => rfl
+  | cons a rest ih =>
+    rcases a with ⟨j, fl, w⟩
+    rw [List.cons_append]
+    change (if (j >>> 9 == band) = true then accumTgtBandArcs band (Tree512.addAt tAcc (j &&& 511) w) (rest ++ l2) else accumTgtBandArcs band tAcc (rest ++ l2)) =
+      accumTgtBandArcs band (if (j >>> 9 == band) = true then accumTgtBandArcs band (Tree512.addAt tAcc (j &&& 511) w) rest else accumTgtBandArcs band tAcc rest) l2
+    split_ifs <;> exact ih _
+
+private theorem accumTgtBandArcs_skip (band : ℕ) (tAcc : Tree512) (arcs : List (ℕ × Bool × ℕ))
+    (hnone : ∀ a ∈ arcs, a.1 / 512 ≠ band) :
+    accumTgtBandArcs band tAcc arcs = tAcc := by
+  induction arcs generalizing tAcc with
+  | nil => rfl
+  | cons a rest ih =>
+    rcases a with ⟨j, fl, w⟩
+    unfold accumTgtBandArcs
+    have hne : j / 512 ≠ band := hnone (j, fl, w) (by simp)
+    have hfalse : (j >>> 9 == band) = false := by
+      rw [beq_eq_false_iff_ne, Nat.shiftRight_eq_div_pow]; norm_num; exact hne
+    rw [hfalse]; exact ih tAcc (fun x hx ↦ hnone x (by simp [hx]))
+
+private theorem accumTgtBandPackedArcs_eq (arcMod band : ℕ) (tAcc : Tree512) (pa : PackedArcs)
+    (hvalid : ∀ p ∈ pa, WordBandValid arcMod p.1 p.2) :
+    accumTgtBandPackedArcs arcMod band (Nat.pow 2 (Nat.add band 4)) tAcc pa =
+      accumTgtBandArcs band tAcc (unpackArcs arcMod pa) := by
+  induction pa generalizing tAcc with
+  | nil => rfl
+  | cons p rest ih =>
+    rcases p with ⟨hdr, word⟩
+    unfold accumTgtBandPackedArcs unpackArcs
+    simp only [List.map_cons, List.flatten_cons]
+    rw [accumTgtBandArcs_append]
+    have hrest : ∀ q ∈ rest, WordBandValid arcMod q.1 q.2 := fun q hq ↦ hvalid q (by simp [hq])
+    by_cases hbit : Nat.beq (Nat.mod (Nat.div hdr (Nat.pow 2 (Nat.add band 4))) 2) 1 = true
+    · rw [ite_eq_left hbit, accumTgtBandWord_eq]
+      exact ih _ hrest
+    · rw [ite_eq_right hbit]
+      have hwb := hvalid (hdr, word) (by simp)
+      have hbit0 : (Nat.div hdr 16) / 2 ^ band % 2 ≠ 1 := by
+        intro h1
+        apply hbit
+        have hpow : Nat.pow 2 (Nat.add band 4) = 16 * 2 ^ band := by
+          change 2 ^ (band + 4) = 16 * 2 ^ band
+          rw [pow_add]; norm_num; ring
+        have hdiv : Nat.div hdr (Nat.pow 2 (Nat.add band 4)) = (Nat.div hdr 16) / 2 ^ band := by
+          rw [hpow]; change hdr / (16 * 2 ^ band) = hdr / 16 / 2 ^ band
+          exact (Nat.div_div_eq_div_mul hdr 16 (2 ^ band)).symm
+        rw [hdiv]
+        exact Nat.beq_eq.mpr h1
+      have hskip := accumTgtBandArcs_skip band tAcc (unpackArcsWord arcMod (Nat.mod hdr 16) word)
+        (fun a ha heq ↦ hbit0 (by rw [← heq]; exact hwb a ha))
+      rw [hskip]
+      exact ih tAcc hrest
+
+private theorem accumTgtBandPackedChunk_eq (arcMod band : ℕ) (tAcc : Tree512)
+    (ch : List PackedArcs) (hvalid : ChunkBandValid arcMod ch) :
+    accumTgtBandPackedChunk arcMod band (Nat.pow 2 (Nat.add band 4)) tAcc ch =
+      accumTgtBandChunk band tAcc (unpackFlowChunk arcMod ch) := by
+  induction ch generalizing tAcc with
+  | nil => rfl
+  | cons pa rest ih =>
+    unfold accumTgtBandPackedChunk unpackFlowChunk accumTgtBandChunk
+    simp only [List.map_cons]
+    rw [accumTgtBandPackedArcs_eq arcMod band tAcc pa (hvalid pa (by simp))]
+    exact ih _ (fun x hx ↦ hvalid x (by simp [hx]))
+
+private theorem accumTgtBandPackedAll_eq (arcMod band : ℕ) (tAcc : Tree512)
+    (all : List (List PackedArcs)) (hvalid : ∀ ch ∈ all, ChunkBandValid arcMod ch) :
+    accumTgtBandPackedAll arcMod band (Nat.pow 2 (Nat.add band 4)) tAcc all =
+      accumTgtBandAll band tAcc (unpackFlowChunks arcMod all) := by
+  induction all generalizing tAcc with
+  | nil => rfl
+  | cons ch rest ih =>
+    unfold accumTgtBandPackedAll unpackFlowChunks accumTgtBandAll
+    simp only [List.map_cons]
+    rw [accumTgtBandPackedChunk_eq arcMod band tAcc ch (hvalid ch (by simp))]
+    exact ih _ (fun x hx ↦ hvalid x (by simp [hx]))
+
+private theorem buildTgtBandExpectedPacked_eq (wT_fast wT_int : ℕ → ℕ)
+    (hwT : ∀ m, wT_fast m = wT_int m) (idx : ℕ) (acc : Tree512) (pfs : List PackedFiber) :
+    buildTgtBandExpectedPacked wT_fast idx acc pfs =
+      buildTgtBandExpected wT_int idx acc (unpackFiberChunk pfs) := by
+  induction pfs generalizing idx acc with
+  | nil => rfl
+  | cons pf rest ih =>
+    unfold buildTgtBandExpectedPacked unpackFiberChunk buildTgtBandExpected
+    simp only [List.map_cons]
+    rw [sumPackedFiber_eq wT_fast wT_int hwT pf, Tree512.addAtFast_eq]
+    exact ih _ _
+
+/-- **Packed-`Nat` Low-RAM Reflection Theorem**: lifts packed-fiber & packed-flow checks
+(with GMP-accelerated weight functions and O(1) target-band word skipping) directly to
+`ValidMaskCoupling kS kT wS wT` via `validMaskCoupling_of_chunked`. -/
+theorem validMaskCoupling_of_packed_chunked
+    {kS kT : TileKind} (hmp : ∀ i : Fin 16, isMultiPort kS i = isMultiPort kT i)
+    {nS nT : ℕ} (hnS : nS ≤ 16384) (hnT : nT ≤ 16384)
+    {orbS orbT : Tree4K} {repS repT : PartTree}
+    (hOrbS : OrbitTableValid kS nS orbS repS)
+    (hOrbT : OrbitTableValid kT nT orbT repT)
+    {fibSChunks fibTChunks : List (List PackedFiber)}
+    (hFibS : OrbitFibersValid nS orbS (unpackFiberChunks fibSChunks).flatten)
+    (hFibT : OrbitFibersValid nT orbT (unpackFiberChunks fibTChunks).flatten)
+    {D : ℕ} (hD : 0 < D)
+    {wS_int wT_int wS_fast wT_fast : ℕ → ℕ}
+    (hwS_fast : ∀ m, wS_fast m = wS_int m)
+    (hwT_fast : ∀ m, wT_fast m = wT_int m)
+    (hS_tau : ∀ m : Fin 65536, wS_int (tauFin m).val = wS_int m.val)
+    (hT_tau : ∀ m : Fin 65536, wT_int (tauFin m).val = wT_int m.val)
+    (hS_tot : (∑ m : Fin 65536, wS_int m.val) = D)
+    (hT_tot : (∑ m : Fin 65536, wT_int m.val) = D)
+    {wS wT : Fin 65536 → ℝ}
+    (hwS : ∀ m : Fin 65536, wS m = (wS_int m.val : ℝ) / (D : ℝ))
+    (hwT : ∀ m : Fin 65536, wT m = (wT_int m.val : ℝ) / (D : ℝ))
+    {arcMod : ℕ}
+    {flowChunks : List (List PackedArcs)}
+    (hSrcLen : flowChunks.length = fibSChunks.length)
+    (hFibSLen : ∀ c (hc : c < fibSChunks.length), (fibSChunks[c]'hc).length ≤ 512)
+    (hFibTLen : ∀ b (hb : b < fibTChunks.length), (fibTChunks[b]'hb).length ≤ 512)
+    (hFibS512 : ∀ c (hc : c + 1 < fibSChunks.length), (fibSChunks[c]'(by omega)).length = 512)
+    (hFibT512 : ∀ b (hb : b + 1 < fibTChunks.length), (fibTChunks[b]'(by omega)).length = 512)
+    (hSrcOk : ∀ c (hc : c < fibSChunks.length),
+      checkSrcChunkPacked arcMod nT repS repT wS_fast (c * 512)
+        (fibSChunks[c]'hc) (flowChunks[c]'(hSrcLen ▸ hc)) = true)
+    (hTgtOk : ∀ b (hb : b < fibTChunks.length),
+      checkTgtBandPacked arcMod b wT_fast (fibTChunks[b]'hb) flowChunks = true) :
+    ValidMaskCoupling kS kT wS wT := by
+  have hAllBand : ∀ ch ∈ flowChunks, ChunkBandValid arcMod ch := by
+    intro ch hch
+    rw [List.mem_iff_getElem] at hch
+    obtain ⟨c, hc, rfl⟩ := hch
+    exact (checkSrcChunkPacked_sound hwS_fast (hSrcOk c (hSrcLen ▸ hc))).1
+  refine validMaskCoupling_of_chunked hmp hnS hnT hOrbS hOrbT hFibS hFibT hD
+    hS_tau hT_tau hS_tot hT_tot hwS hwT
+    (flowChunks := unpackFlowChunks arcMod flowChunks) ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · simpa [unpackFlowChunks, unpackFiberChunks] using hSrcLen
+  · intro c hc
+    have hc' : c < fibSChunks.length := by simpa [unpackFiberChunks] using hc
+    simpa [unpackFiberChunks, unpackFiberChunk] using hFibSLen c hc'
+  · intro b hb
+    have hb' : b < fibTChunks.length := by simpa [unpackFiberChunks] using hb
+    simpa [unpackFiberChunks, unpackFiberChunk] using hFibTLen b hb'
+  · intro c hc
+    have hc' : c + 1 < fibSChunks.length := by simpa [unpackFiberChunks] using hc
+    simpa [unpackFiberChunks, unpackFiberChunk] using hFibS512 c hc'
+  · intro b hb
+    have hb' : b + 1 < fibTChunks.length := by simpa [unpackFiberChunks] using hb
+    simpa [unpackFiberChunks, unpackFiberChunk] using hFibT512 b hb'
+  · intro c hc
+    have hc' : c < fibSChunks.length := by simpa [unpackFiberChunks] using hc
+    have h1 := (checkSrcChunkPacked_sound hwS_fast (hSrcOk c hc')).2
+    simpa [unpackFiberChunks, unpackFlowChunks] using h1
+  · intro b hb
+    have hb' : b < fibTChunks.length := by simpa [unpackFiberChunks] using hb
+    have h1 := hTgtOk b hb'
+    dsimp only [checkTgtBandPacked] at h1
+    rw [accumTgtBandPackedAll_eq arcMod b Tree512.zero flowChunks hAllBand,
+        buildTgtBandExpectedPacked_eq wT_fast wT_int hwT_fast 0 Tree512.zero (fibTChunks[b]'hb')] at h1
+    simpa [unpackFiberChunks, checkTgtBand] using h1
+
 end SquareSite.Upper.ChunkedCert

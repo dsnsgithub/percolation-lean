@@ -650,4 +650,263 @@ theorem bern16Int_tau (num den scale : ℕ) (m : Fin 65536) :
     simp [e, bit16_tauFin, tauIdx_invol]
   rw [hpop]
 
+
+/-! ### Packed-`Nat` O(1) kernel-accelerated field & Bernoulli weights -/
+
+/-- Packed `Field4Int` storing `wA` (512 × 32-bit), `wB` (8 × 32-bit), `wC` (8 × 32-bit)
+as single `Nat` words for GMP-accelerated kernel lookup without `Tree512`/`N8` matching. -/
+structure Field4Packed where
+  wA : ℕ
+  wB : ℕ
+  wC : ℕ
+  wD0 : ℕ
+  wD1 : ℕ
+
+/-- Extract 32-bit entry `i` from a packed `Nat` table using kernel `Nat` primitives. -/
+@[inline] def getPacked32 (w i : ℕ) : ℕ :=
+  Nat.mod (Nat.div w (Nat.pow 2 (Nat.mul 32 i))) 4294967296
+
+/-- Kernel-primitive arithmetic extractors for target (`T_r`) orientation. -/
+@[inline] def extractTgtAFast (m : ℕ) : ℕ :=
+  Nat.add (Nat.mod (Nat.div m 32) 8)
+    (Nat.add (Nat.mul 8 (Nat.mod (Nat.div m 512) 8))
+      (Nat.mul 64 (Nat.mod (Nat.div m 8192) 8)))
+
+@[inline] def extractTgtBFast (m : ℕ) : ℕ :=
+  Nat.mod (Nat.div m 2) 8
+
+@[inline] def extractTgtCFast (m : ℕ) : ℕ :=
+  Nat.add (Nat.mod (Nat.div m 16) 2)
+    (Nat.add (Nat.mul 2 (Nat.mod (Nat.div m 256) 2))
+      (Nat.mul 4 (Nat.mod (Nat.div m 4096) 2)))
+
+@[inline] def extractTgtDFast (m : ℕ) : ℕ :=
+  Nat.mod m 2
+
+/-- Kernel-primitive arithmetic extractors for source (`T_{r+1}`) orientation. -/
+@[inline] def extractSrcAFast (m : ℕ) : ℕ :=
+  Nat.add (Nat.mod m 8)
+    (Nat.add (Nat.mul 8 (Nat.mod (Nat.div m 16) 8))
+      (Nat.mul 64 (Nat.mod (Nat.div m 256) 8)))
+
+@[inline] def extractSrcBFast (m : ℕ) : ℕ :=
+  Nat.mod (Nat.div m 4096) 8
+
+@[inline] def extractSrcCFast (m : ℕ) : ℕ :=
+  Nat.add (Nat.mod (Nat.div m 8) 2)
+    (Nat.add (Nat.mul 2 (Nat.mod (Nat.div m 128) 2))
+      (Nat.mul 4 (Nat.mod (Nat.div m 2048) 2)))
+
+@[inline] def extractSrcDFast (m : ℕ) : ℕ :=
+  Nat.mod (Nat.div m 32768) 2
+
+/-- Fast GMP-accelerated target (`T_r`) integer weight. -/
+def fieldTgtPacked (f : Field4Packed) (scale m : ℕ) : ℕ :=
+  let wa := getPacked32 f.wA (extractTgtAFast m)
+  let wb := getPacked32 f.wB (extractTgtBFast m)
+  let wc := getPacked32 f.wC (extractTgtCFast m)
+  let wd := if Nat.beq (extractTgtDFast m) 0 then f.wD0 else f.wD1
+  Nat.mul scale (Nat.mul (Nat.mul (Nat.mul wa wb) wc) wd)
+
+/-- Fast GMP-accelerated source (`T_{r+1}`) integer weight. -/
+def fieldSrcPacked (f : Field4Packed) (scale m : ℕ) : ℕ :=
+  let wa := getPacked32 f.wA (extractSrcAFast m)
+  let wb := getPacked32 f.wB (extractSrcBFast m)
+  let wc := getPacked32 f.wC (extractSrcCFast m)
+  let wd := if Nat.beq (extractSrcDFast m) 0 then f.wD0 else f.wD1
+  Nat.mul scale (Nat.mul (Nat.mul (Nat.mul wa wb) wc) wd)
+
+/-- Kernel-computable check that `p : Field4Packed` matches `f : Field4Int` entry-for-entry. -/
+def checkPackedEq (f : Field4Int) (p : Field4Packed) : Bool :=
+  (List.range 512).all (fun a ↦ Nat.beq (getPacked32 p.wA a) (f.wA.get a)) &&
+  (List.range 8).all (fun b ↦ Nat.beq (getPacked32 p.wB b) (f.wB.get b)) &&
+  (List.range 8).all (fun c ↦ Nat.beq (getPacked32 p.wC c) (f.wC.get c)) &&
+  Nat.beq p.wD0 f.wD0 && Nat.beq p.wD1 f.wD1
+
+private theorem nat_add_eq (a b : ℕ) : Nat.add a b = a + b := rfl
+private theorem nat_mul_eq (a b : ℕ) : Nat.mul a b = a * b := rfl
+private theorem nat_div_eq (a b : ℕ) : Nat.div a b = a / b := rfl
+private theorem nat_mod_eq (a b : ℕ) : Nat.mod a b = a % b := rfl
+
+private theorem or_disjoint_3bit (x y z : ℕ) (hx : x < 8) (hy : y < 8) (hz : z < 8) :
+    x ||| (y <<< 3) ||| (z <<< 6) = x + 8 * y + 64 * z := by
+  have h : ∀ a < 8, ∀ b < 8, ∀ c < 8, a ||| (b <<< 3) ||| (c <<< 6) = a + 8 * b + 64 * c := by
+    decide
+  exact h x hx y hy z hz
+
+private theorem or_disjoint_1bit (x y z : ℕ) (hx : x < 2) (hy : y < 2) (hz : z < 2) :
+    x ||| (y <<< 1) ||| (z <<< 2) = x + 2 * y + 4 * z := by
+  have h : ∀ a < 2, ∀ b < 2, ∀ c < 2, a ||| (b <<< 1) ||| (c <<< 2) = a + 2 * b + 4 * c := by
+    decide
+  exact h x hx y hy z hz
+
+theorem extractTgtAFast_eq (m : ℕ) : extractTgtAFast m = extractTgtA m := by
+  unfold extractTgtAFast extractTgtA
+  simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq,
+    Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod _ 3]
+  norm_num
+  have h1 := or_disjoint_3bit (m / 32 % 8) (m / 512 % 8) (m / 8192 % 8)
+    (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+  omega
+
+theorem extractTgtBFast_eq (m : ℕ) : extractTgtBFast m = extractTgtB m := by
+  unfold extractTgtBFast extractTgtB
+  simp only [nat_div_eq, nat_mod_eq, Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod _ 3]
+
+theorem extractTgtCFast_eq (m : ℕ) : extractTgtCFast m = extractTgtC m := by
+  unfold extractTgtCFast extractTgtC
+  simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq,
+    Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  norm_num
+  have h1 := or_disjoint_1bit (m / 16 % 2) (m / 256 % 2) (m / 4096 % 2)
+    (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+  omega
+
+theorem extractTgtDFast_eq (m : ℕ) : extractTgtDFast m = extractTgtD m := by
+  unfold extractTgtDFast extractTgtD
+  rw [nat_mod_eq, Nat.and_one_is_mod]
+
+theorem extractSrcAFast_eq (m : ℕ) : extractSrcAFast m = extractSrcA m := by
+  unfold extractSrcAFast extractSrcA
+  simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq,
+    Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod _ 3]
+  norm_num
+  have h1 := or_disjoint_3bit (m % 8) (m / 16 % 8) (m / 256 % 8)
+    (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+  omega
+
+theorem extractSrcBFast_eq (m : ℕ) : extractSrcBFast m = extractSrcB m := by
+  unfold extractSrcBFast extractSrcB
+  simp only [nat_div_eq, nat_mod_eq, Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod _ 3]
+
+theorem extractSrcCFast_eq (m : ℕ) : extractSrcCFast m = extractSrcC m := by
+  unfold extractSrcCFast extractSrcC
+  simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq,
+    Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  norm_num
+  have h1 := or_disjoint_1bit (m / 8 % 2) (m / 128 % 2) (m / 2048 % 2)
+    (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
+  omega
+
+theorem extractSrcDFast_eq (m : ℕ) : extractSrcDFast m = extractSrcD m := by
+  unfold extractSrcDFast extractSrcD
+  simp only [nat_div_eq, nat_mod_eq, Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+
+private theorem checkPackedEq_spec {f : Field4Int} {p : Field4Packed} (h : checkPackedEq f p = true) :
+    (∀ a < 512, getPacked32 p.wA a = f.wA.get a) ∧
+    (∀ b < 8, getPacked32 p.wB b = f.wB.get b) ∧
+    (∀ c < 8, getPacked32 p.wC c = f.wC.get c) ∧
+    p.wD0 = f.wD0 ∧ p.wD1 = f.wD1 := by
+  unfold checkPackedEq at h
+  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, Nat.beq_eq] at h
+  exact ⟨fun a ha ↦ h.1.1.1.1 a ha, fun b hb ↦ h.1.1.1.2 b hb,
+    fun c hc ↦ h.1.1.2 c hc, h.1.2, h.2⟩
+
+theorem fieldTgtPacked_eq {f : Field4Int} {p : Field4Packed} (h : checkPackedEq f p = true)
+    (scale m : ℕ) : fieldTgtPacked p scale m = fieldTgtInt f scale m := by
+  obtain ⟨hA, hB, hC, hD0, hD1⟩ := checkPackedEq_spec h
+  have ha_lt : extractTgtAFast m < 512 := by
+    unfold extractTgtAFast; simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq]
+    have := Nat.mod_lt (m / 32) (by omega : 0 < 8)
+    have := Nat.mod_lt (m / 512) (by omega : 0 < 8)
+    have := Nat.mod_lt (m / 8192) (by omega : 0 < 8)
+    omega
+  have hb_lt : extractTgtBFast m < 8 := by
+    unfold extractTgtBFast; simp only [nat_div_eq, nat_mod_eq]; exact Nat.mod_lt _ (by omega)
+  have hc_lt : extractTgtCFast m < 8 := by
+    unfold extractTgtCFast; simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq]
+    have := Nat.mod_lt (m / 16) (by omega : 0 < 2)
+    have := Nat.mod_lt (m / 256) (by omega : 0 < 2)
+    have := Nat.mod_lt (m / 4096) (by omega : 0 < 2)
+    omega
+  unfold fieldTgtPacked fieldTgtInt
+  rw [hA _ ha_lt, hB _ hb_lt, hC _ hc_lt, hD0, hD1,
+      extractTgtAFast_eq, extractTgtBFast_eq, extractTgtCFast_eq, extractTgtDFast_eq]
+  rfl
+
+theorem fieldSrcPacked_eq {f : Field4Int} {p : Field4Packed} (h : checkPackedEq f p = true)
+    (scale m : ℕ) : fieldSrcPacked p scale m = fieldSrcInt f scale m := by
+  obtain ⟨hA, hB, hC, hD0, hD1⟩ := checkPackedEq_spec h
+  have ha_lt : extractSrcAFast m < 512 := by
+    unfold extractSrcAFast; simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq]
+    have := Nat.mod_lt m (by omega : 0 < 8)
+    have := Nat.mod_lt (m / 16) (by omega : 0 < 8)
+    have := Nat.mod_lt (m / 256) (by omega : 0 < 8)
+    omega
+  have hb_lt : extractSrcBFast m < 8 := by
+    unfold extractSrcBFast; simp only [nat_div_eq, nat_mod_eq]; exact Nat.mod_lt _ (by omega)
+  have hc_lt : extractSrcCFast m < 8 := by
+    unfold extractSrcCFast; simp only [nat_add_eq, nat_mul_eq, nat_div_eq, nat_mod_eq]
+    have := Nat.mod_lt (m / 8) (by omega : 0 < 2)
+    have := Nat.mod_lt (m / 128) (by omega : 0 < 2)
+    have := Nat.mod_lt (m / 2048) (by omega : 0 < 2)
+    omega
+  unfold fieldSrcPacked fieldSrcInt
+  rw [hA _ ha_lt, hB _ hb_lt, hC _ hc_lt, hD0, hD1,
+      extractSrcAFast_eq, extractSrcBFast_eq, extractSrcCFast_eq, extractSrcDFast_eq]
+  rfl
+
+/-- 256-entry 4-bit packed popcount lookup table for bytes `0..255`. -/
+def POP8_PACKED : ℕ :=
+  0x8776766576656554766565546554544376656554655454436554544354434332766565546554544365545443544343326554544354434332544343324332322176656554655454436554544354434332655454435443433254434332433232216554544354434332544343324332322154434332433232214332322132212110
+
+@[inline] def pop8Fast (x : ℕ) : ℕ :=
+  Nat.mod (Nat.div POP8_PACKED (Nat.pow 2 (Nat.mul 4 x))) 16
+
+/-- Fast 16-bit popcount via two 8-bit packed table lookups (pure `Nat` primitives). -/
+@[inline] def pop16FastDiv (m : ℕ) : ℕ :=
+  Nat.add (pop8Fast (Nat.mod m 256)) (pop8Fast (Nat.mod (Nat.div m 256) 256))
+
+private theorem pop8Fast_eq : ∀ x < 256,
+    pop8Fast x = (x &&& 1) + ((x >>> 1) &&& 1) + ((x >>> 2) &&& 1) + ((x >>> 3) &&& 1) +
+      ((x >>> 4) &&& 1) + ((x >>> 5) &&& 1) + ((x >>> 6) &&& 1) + ((x >>> 7) &&& 1) := by
+  decide +kernel
+
+theorem pop16FastDiv_eq_pop16Fast (m : ℕ) : pop16FastDiv m = pop16Fast m := by
+  unfold pop16FastDiv pop16Fast
+  simp only [nat_add_eq, nat_div_eq, nat_mod_eq]
+  rw [pop8Fast_eq (m % 256) (Nat.mod_lt _ (by omega)),
+      pop8Fast_eq ((m / 256) % 256) (Nat.mod_lt _ (by omega))]
+  simp only [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  norm_num
+  have hlo : ∀ k < 8, (m % 256) / 2 ^ k % 2 = m / 2 ^ k % 2 := by
+    intro k hk; interval_cases k <;> omega
+  have hhi : ∀ k < 8, ((m / 256) % 256) / 2 ^ k % 2 = m / (256 * 2 ^ k) % 2 := by
+    intro k hk; interval_cases k <;> omega
+  have h0 := hlo 0 (by omega); have h1 := hlo 1 (by omega); have h2 := hlo 2 (by omega); have h3 := hlo 3 (by omega)
+  have h4 := hlo 4 (by omega); have h5 := hlo 5 (by omega); have h6 := hlo 6 (by omega); have h7 := hlo 7 (by omega)
+  have g0 := hhi 0 (by omega); have g1 := hhi 1 (by omega); have g2 := hhi 2 (by omega); have g3 := hhi 3 (by omega)
+  have g4 := hhi 4 (by omega); have g5 := hhi 5 (by omega); have g6 := hhi 6 (by omega); have g7 := hhi 7 (by omega)
+  norm_num at h0 h1 h2 h3 h4 h5 h6 h7 g0 g1 g2 g3 g4 g5 g6 g7
+  omega
+
+/-- Precomputed 17-entry packed-`Nat` lookup table for `bern16Int num den scale`. -/
+def bern16Packed (tbl entryBits entryMod : ℕ) (m : ℕ) : ℕ :=
+  let k := pop16FastDiv m
+  Nat.mod (Nat.div tbl (Nat.pow 2 (Nat.mul entryBits k))) entryMod
+
+/-- Kernel-computable check that `tbl` stores `scale * num^k * (den - num)^(16 - k)` for `k = 0..16`. -/
+def checkBern16Packed (num den scale tbl entryBits entryMod : ℕ) : Bool :=
+  (List.range 17).all fun k ↦
+    Nat.beq (Nat.mod (Nat.div tbl (Nat.pow 2 (Nat.mul entryBits k))) entryMod)
+      (scale * (num ^ k * (den - num) ^ (16 - k)))
+
+theorem bern16Packed_eq_bern16Int {num den scale tbl entryBits entryMod : ℕ}
+    (h : checkBern16Packed num den scale tbl entryBits entryMod = true) (m : ℕ) :
+    bern16Packed tbl entryBits entryMod m = bern16Int num den scale m := by
+  unfold checkBern16Packed at h
+  simp only [List.all_eq_true, List.mem_range, Nat.beq_eq] at h
+  unfold bern16Packed bern16Int
+  rw [pop16FastDiv_eq_pop16Fast m]
+  have hk : pop16Fast m < 17 := by
+    unfold pop16Fast
+    simp only [Nat.and_one_is_mod]
+    have hlt : ∀ x, x % 2 ≤ 1 := fun x ↦ by omega
+    have := hlt m; have := hlt (m >>> 1); have := hlt (m >>> 2); have := hlt (m >>> 3)
+    have := hlt (m >>> 4); have := hlt (m >>> 5); have := hlt (m >>> 6); have := hlt (m >>> 7)
+    have := hlt (m >>> 8); have := hlt (m >>> 9); have := hlt (m >>> 10); have := hlt (m >>> 11)
+    have := hlt (m >>> 12); have := hlt (m >>> 13); have := hlt (m >>> 14); have := hlt (m >>> 15)
+    omega
+  exact h (pop16Fast m) hk
+
 end SquareSite.Upper.FieldWeights

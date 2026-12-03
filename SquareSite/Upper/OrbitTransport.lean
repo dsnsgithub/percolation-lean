@@ -1452,9 +1452,458 @@ private theorem checkFlowChunks_spec {nS nT : ℕ} (hnS : nS ≤ 16384) (hnT : n
       · intro j hj
         rw [hcs_t j hj, hc_t j hj, List.flatten_cons, List.filter_append, hfold_app]; omega
 
-/-- **Reflection Theorem**: if `checkStepCert` returns `true` for a step with valid orbit tables
-and `τ`-invariant integer weights `wS_int`, `wT_int` summing to `D > 0`, then there exists a
-valid mask-level coupling `ValidMaskCoupling kS kT wS wT`. -/
+
+private noncomputable def otMass (orb : Tree4K) (w : Fin 65536 → ℝ) (i : ℕ) : ℝ :=
+  ∑ m : Fin 65536, if orbLookup orb m.val = i then w m else 0
+
+private def otIsPos (k : TileKind) (orb : Tree4K) (rep : PartTree) (i : ℕ) (m : Fin 65536) : Prop :=
+  orbLookup orb m.val = i ∧ partEq (partTile k m.val) (rep.get i) = true
+
+private def otIsNeg (k : TileKind) (orb : Tree4K) (rep : PartTree) (i : ℕ) (m : Fin 65536) : Prop :=
+  orbLookup orb m.val = i ∧ partEq (partTile k m.val) (tauPart (rep.get i)) = true
+
+private noncomputable def otPosMass (k : TileKind) (orb : Tree4K) (rep : PartTree) (w : Fin 65536 → ℝ) (i : ℕ) : ℝ :=
+  ∑ m : Fin 65536, if otIsPos k orb rep i m then w m else 0
+
+private noncomputable def otNegMass (k : TileKind) (orb : Tree4K) (rep : PartTree) (w : Fin 65536 → ℝ) (i : ℕ) : ℝ :=
+  ∑ m : Fin 65536, if otIsNeg k orb rep i m then w m else 0
+
+private noncomputable def otArcPi (kS kT : TileKind) (orbS orbT : Tree4K) (repS repT : PartTree)
+    (D : ℕ) (wS wT : Fin 65536 → ℝ) (a : ℕ × ℕ × Bool × ℕ) (m₁ m₂ : Fin 65536) : ℝ :=
+  let i := a.1; let j := a.2.1; let flip := a.2.2.1; let w := (a.2.2.2 : ℝ) / (D : ℝ)
+  let p1 := if otIsPos kS orbS repS i m₁ then wS m₁ / otPosMass kS orbS repS wS i else 0
+  let n1 := if otIsNeg kS orbS repS i m₁ then wS m₁ / otNegMass kS orbS repS wS i else 0
+  let p2 := if flip then (if otIsNeg kT orbT repT j m₂ then wT m₂ / otNegMass kT orbT repT wT j else 0)
+            else (if otIsPos kT orbT repT j m₂ then wT m₂ / otPosMass kT orbT repT wT j else 0)
+  let n2 := if flip then (if otIsPos kT orbT repT j m₂ then wT m₂ / otPosMass kT orbT repT wT j else 0)
+            else (if otIsNeg kT orbT repT j m₂ then wT m₂ / otNegMass kT orbT repT wT j else 0)
+  (w / 2) * (p1 * p2 + n1 * n2)
+
+private theorem ot_partEq_symm {p q : List ℕ} (h : partEq p q = true) : partEq q p = true := by
+  simp only [partEq, Bool.and_eq_true] at h ⊢; exact ⟨h.2, h.1⟩
+
+private theorem ot_partEq_trans {p q r : List ℕ} (h1 : partEq p q = true) (h2 : partEq q r = true) :
+    partEq p r = true := by
+  simp only [partEq, Bool.and_eq_true] at h1 h2 ⊢
+  exact ⟨partLe_trans h1.1 h2.1, partLe_trans h2.2 h1.2⟩
+
+private theorem ot_partEq_tau {p q : List ℕ} (hp : ∀ b ∈ p, b < 65536) (hq : ∀ b ∈ q, b < 65536)
+    (h : partEq p q = true) : partEq (tauPart p) (tauPart q) = true := by
+  simp only [partEq, Bool.and_eq_true] at h ⊢
+  exact ⟨partLe_tauPart hp hq h.1, partLe_tauPart hq hp h.2⟩
+
+private theorem ot_tau_iff {k : TileKind} {n : ℕ} {orb : Tree4K} {rep : PartTree}
+    (hOrb : OrbitTableValid k n orb rep) (i : ℕ) (hi : i < n) (m : Fin 65536) :
+    (otIsPos k orb rep i (tauFin m) ↔ otIsNeg k orb rep i m) ∧
+    (otIsNeg k orb rep i (tauFin m) ↔ otIsPos k orb rep i m) := by
+  have hlt_r : ∀ b ∈ rep.get i, b < 65536 := hOrb.1 i hi
+  have hlt_tr : ∀ b ∈ tauPart (rep.get i), b < 65536 := by
+    intro b hb; simp only [tauPart, List.mem_map] at hb
+    obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_r b0 hb0)
+  have hlt_pm := partTile_lt k m
+  have hlt_tpm : ∀ b ∈ tauPart (partTile k m.val), b < 65536 := by
+    intro b hb; simp only [tauPart, List.mem_map] at hb
+    obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_pm b0 hb0)
+  have hpe := partEq_partTile_tauFin k m
+  constructor
+  · simp only [otIsPos, otIsNeg, hOrb.2.1 m]
+    refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · have h1 := ot_partEq_trans (ot_partEq_symm hpe) h
+      have h2 := ot_partEq_tau hlt_tpm hlt_r h1
+      rwa [tauPart_invol hlt_pm] at h2
+    · have h1 := ot_partEq_tau hlt_pm hlt_tr h
+      rw [tauPart_invol hlt_r] at h1
+      exact ot_partEq_trans hpe h1
+  · simp only [otIsPos, otIsNeg, hOrb.2.1 m]
+    refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · have h1 := ot_partEq_trans (ot_partEq_symm hpe) h
+      have h2 := ot_partEq_tau hlt_tpm hlt_tr h1
+      rwa [tauPart_invol hlt_pm, tauPart_invol hlt_r] at h2
+    · simpa [Nat.shiftLeft_eq] using ot_partEq_trans hpe (ot_partEq_tau hlt_pm hlt_r h)
+
+private theorem ot_posMass_eq_negMass {k : TileKind} {n : ℕ} {orb : Tree4K} {rep : PartTree}
+    (hOrb : OrbitTableValid k n orb rep) {w : Fin 65536 → ℝ}
+    (htau : ∀ m : Fin 65536, w (tauFin m) = w m) (i : ℕ) (hi : i < n) :
+    otPosMass k orb rep w i = otNegMass k orb rep w i := by
+  let eTau : Fin 65536 ≃ Fin 65536 := ⟨tauFin, tauFin, tauFin_invol, tauFin_invol⟩
+  unfold otPosMass otNegMass
+  rw [← Equiv.sum_comp eTau]
+  apply Finset.sum_congr rfl
+  intro m _
+  simp only [eTau, Equiv.coe_fn_mk, (ot_tau_iff hOrb i hi m).1, htau m]
+
+private theorem ot_half_sum {k : TileKind} {n : ℕ} {orb : Tree4K} {rep : PartTree}
+    (hOrb : OrbitTableValid k n orb rep) {w : Fin 65536 → ℝ}
+    (htau : ∀ m : Fin 65536, w (tauFin m) = w m) (i : ℕ) (hi : i < n) (m : Fin 65536) :
+    ((if otIsPos k orb rep i m then w m / (2 * otPosMass k orb rep w i) else 0) +
+     (if otIsNeg k orb rep i m then w m / (2 * otNegMass k orb rep w i) else 0)) =
+    if orbLookup orb m.val = i then w m / otMass orb w i else 0 := by
+  by_cases horb : orbLookup orb m.val = i
+  · simp only [horb, ↓reduceIte]
+    by_cases hsym : partEq (rep.get i) (tauPart (rep.get i)) = true
+    · have hpos_iff : ∀ x : Fin 65536, otIsPos k orb rep i x ↔ orbLookup orb x.val = i := fun x ↦ by
+        refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
+        rcases (hOrb.2.2 x).2 with h1 | h2
+        · rwa [hx] at h1
+        · rw [hx] at h2; exact ot_partEq_trans h2 (ot_partEq_symm hsym)
+      have hneg_iff : ∀ x : Fin 65536, otIsNeg k orb rep i x ↔ orbLookup orb x.val = i := fun x ↦ by
+        refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
+        exact ot_partEq_trans ((hpos_iff x).mpr hx).2 hsym
+      have hP : otPosMass k orb rep w i = otMass orb w i :=
+        Finset.sum_congr rfl fun x _ ↦ by simp [hpos_iff x]
+      have hN : otNegMass k orb rep w i = otMass orb w i :=
+        Finset.sum_congr rfl fun x _ ↦ by simp [hneg_iff x]
+      simp only [(hpos_iff m).mpr horb, (hneg_iff m).mpr horb, ↓reduceIte, hP, hN]
+      ring
+    · have hdisj : ∀ x : Fin 65536, ¬(otIsPos k orb rep i x ∧ otIsNeg k orb rep i x) := fun x ⟨h1, h2⟩ ↦
+        hsym (ot_partEq_trans (ot_partEq_symm h1.2) h2.2)
+      have hcov : ∀ x : Fin 65536, orbLookup orb x.val = i → otIsPos k orb rep i x ∨ otIsNeg k orb rep i x := fun x hx ↦ by
+        rcases (hOrb.2.2 x).2 with h1 | h2
+        · exact Or.inl ⟨hx, hx ▸ h1⟩
+        · exact Or.inr ⟨hx, hx ▸ h2⟩
+      have hsum_eq : otPosMass k orb rep w i + otNegMass k orb rep w i = otMass orb w i := by
+        unfold otPosMass otNegMass otMass
+        rw [← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl; intro x _
+        by_cases hx : orbLookup orb x.val = i
+        · rcases hcov x hx with hp | hn
+          · have hnn : ¬ otIsNeg k orb rep i x := fun h ↦ hdisj x ⟨hp, h⟩
+            simp [hx, hp, hnn]
+          · have hnp : ¬ otIsPos k orb rep i x := fun h ↦ hdisj x ⟨h, hn⟩
+            simp [hx, hn, hnp]
+        · simp [otIsPos, otIsNeg, hx]
+      have hEq := ot_posMass_eq_negMass hOrb htau i hi
+      have h2P : 2 * otPosMass k orb rep w i = otMass orb w i := by linarith
+      have h2N : 2 * otNegMass k orb rep w i = otMass orb w i := by linarith
+      rcases hcov m horb with hp | hn
+      · have hnn : ¬ otIsNeg k orb rep i m := fun h ↦ hdisj m ⟨hp, h⟩
+        simp [hp, hnn, h2P]
+      · have hnp : ¬ otIsPos k orb rep i m := fun h ↦ hdisj m ⟨h, hn⟩
+        simp [hn, hnp, h2N]
+  · simp [otIsPos, otIsNeg, horb]
+
+private theorem ot_posMass_zero_imp {k : TileKind} {orb : Tree4K} {rep : PartTree}
+    {w : Fin 65536 → ℝ} (hnn : ∀ x, 0 ≤ w x) (i : ℕ) (m : Fin 65536)
+    (h0 : otPosMass k orb rep w i = 0) (hm : otIsPos k orb rep i m) : w m = 0 := by
+  have hle : (if otIsPos k orb rep i m then w m else 0) ≤ otPosMass k orb rep w i :=
+    Finset.single_le_sum (f := fun x ↦ if otIsPos k orb rep i x then w x else 0)
+      (fun x _ ↦ by split_ifs; exact hnn x; exact le_rfl) (Finset.mem_univ m)
+  simp only [hm, ↓reduceIte, h0] at hle
+  exact le_antisymm hle (hnn m)
+
+private theorem ot_negMass_zero_imp {k : TileKind} {orb : Tree4K} {rep : PartTree}
+    {w : Fin 65536 → ℝ} (hnn : ∀ x, 0 ≤ w x) (i : ℕ) (m : Fin 65536)
+    (h0 : otNegMass k orb rep w i = 0) (hm : otIsNeg k orb rep i m) : w m = 0 := by
+  have hle : (if otIsNeg k orb rep i m then w m else 0) ≤ otNegMass k orb rep w i :=
+    Finset.single_le_sum (f := fun x ↦ if otIsNeg k orb rep i x then w x else 0)
+      (fun x _ ↦ by split_ifs; exact hnn x; exact le_rfl) (Finset.mem_univ m)
+  simp only [hm, ↓reduceIte, h0] at hle
+  exact le_antisymm hle (hnn m)
+
+private theorem ot_fold_eq_sum (l : List (ℕ × ℕ × Bool × ℕ)) :
+    ((l.foldl (fun acc x ↦ acc + x.2.2.2) 0 : ℕ) : ℝ) = (l.map (fun x ↦ (x.2.2.2 : ℝ))).sum := by
+  have haux : ∀ (l : List (ℕ × ℕ × Bool × ℕ)) (init : ℕ),
+      ((l.foldl (fun acc x ↦ acc + x.2.2.2) init : ℕ) : ℝ) =
+        (init : ℝ) + (l.map (fun x ↦ (x.2.2.2 : ℝ))).sum := by
+    intro l; induction l with
+    | nil => intro init; simp
+    | cons x xs ih =>
+      intro init; simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih, Nat.cast_add]; ring
+  simpa using haux l 0
+
+private theorem ot_filter_map_div (arcs : List (ℕ × ℕ × Bool × ℕ)) (proj : ℕ × ℕ × Bool × ℕ → ℕ)
+    (idx D : ℕ) :
+    (arcs.map (fun a ↦ if proj a = idx then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum =
+      ((arcs.filter (fun a ↦ proj a == idx)).map (fun a ↦ (a.2.2.2 : ℝ))).sum / (D : ℝ) := by
+  induction arcs with
+  | nil => simp
+  | cons a rest ih =>
+    simp only [List.map_cons, List.sum_cons, List.filter_cons, ih]
+    by_cases h : proj a = idx
+    · simp [h, add_div]
+    · simp [h, beq_eq_false_iff_ne.mpr h]
+
+private theorem ot_arcPi_nonneg {kS kT : TileKind} {orbS orbT : Tree4K} {repS repT : PartTree}
+    {D : ℕ} {wS wT : Fin 65536 → ℝ} (hSnn : ∀ m, 0 ≤ wS m) (hTnn : ∀ m, 0 ≤ wT m)
+    (a : ℕ × ℕ × Bool × ℕ) (m₁ m₂ : Fin 65536) :
+    0 ≤ otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂ := by
+  unfold otArcPi
+  have haP : 0 ≤ otPosMass kS orbS repS wS a.1 :=
+    Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl
+  have haN : 0 ≤ otNegMass kS orbS repS wS a.1 :=
+    Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl
+  have hbP : 0 ≤ otPosMass kT orbT repT wT a.2.1 :=
+    Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl
+  have hbN : 0 ≤ otNegMass kT orbT repT wT a.2.1 :=
+    Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl
+  have hp1 : 0 ≤ (if otIsPos kS orbS repS a.1 m₁ then wS m₁ / otPosMass kS orbS repS wS a.1 else 0) := by
+    split_ifs; exact div_nonneg (hSnn m₁) haP; exact le_rfl
+  have hn1 : 0 ≤ (if otIsNeg kS orbS repS a.1 m₁ then wS m₁ / otNegMass kS orbS repS wS a.1 else 0) := by
+    split_ifs; exact div_nonneg (hSnn m₁) haN; exact le_rfl
+  have hp2 : 0 ≤ (if a.2.2.1 then if otIsNeg kT orbT repT a.2.1 m₂ then wT m₂ / otNegMass kT orbT repT wT a.2.1 else 0
+                  else if otIsPos kT orbT repT a.2.1 m₂ then wT m₂ / otPosMass kT orbT repT wT a.2.1 else 0) := by
+    split_ifs; exact div_nonneg (hTnn m₂) hbN; exact le_rfl; exact div_nonneg (hTnn m₂) hbP; exact le_rfl
+  have hn2 : 0 ≤ (if a.2.2.1 then if otIsPos kT orbT repT a.2.1 m₂ then wT m₂ / otPosMass kT orbT repT wT a.2.1 else 0
+                  else if otIsNeg kT orbT repT a.2.1 m₂ then wT m₂ / otNegMass kT orbT repT wT a.2.1 else 0) := by
+    split_ifs; exact div_nonneg (hTnn m₂) hbP; exact le_rfl; exact div_nonneg (hTnn m₂) hbN; exact le_rfl
+  exact mul_nonneg (by positivity) (add_nonneg (mul_nonneg hp1 hp2) (mul_nonneg hn1 hn2))
+
+private theorem ot_arcPi_dom {kS kT : TileKind}
+    (hmp : ∀ i : Fin 16, isMultiPort kS i = isMultiPort kT i)
+    {nS nT : ℕ} {orbS orbT : Tree4K} {repS repT : PartTree}
+    (hOrbS : OrbitTableValid kS nS orbS repS) (hOrbT : OrbitTableValid kT nT orbT repT)
+    {D : ℕ} {wS wT : Fin 65536 → ℝ} {a : ℕ × ℕ × Bool × ℕ}
+    (hai : a.1 < nS) (haj : a.2.1 < nT)
+    (hple : partLe (repS.get a.1) (if a.2.2.1 then tauPart (repT.get a.2.1) else repT.get a.2.1) = true)
+    {m₁ m₂ : Fin 65536} (hanz : otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂ ≠ 0) :
+    dom4 kS kT m₁ m₂ := by
+  apply dom4_of_partLe hmp
+  unfold otArcPi at hanz
+  have hlt_rS : ∀ b ∈ repS.get a.1, b < 65536 := hOrbS.1 a.1 hai
+  have hlt_rT : ∀ b ∈ repT.get a.2.1, b < 65536 := hOrbT.1 a.2.1 haj
+  have hlt_trT : ∀ b ∈ tauPart (repT.get a.2.1), b < 65536 := by
+    intro b hb; simp only [tauPart, List.mem_map] at hb
+    obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_rT b0 hb0)
+  cases hfl : a.2.2.1
+  · simp only [hfl, Bool.false_eq_true, ↓reduceIte] at hple hanz
+    by_cases hp : otIsPos kS orbS repS a.1 m₁ ∧ otIsPos kT orbT repT a.2.1 m₂
+    · exact partLe_trans (partLe_trans (Bool.and_eq_true_iff.mp hp.1.2).1 hple) (Bool.and_eq_true_iff.mp hp.2.2).2
+    · by_cases hn : otIsNeg kS orbS repS a.1 m₁ ∧ otIsNeg kT orbT repT a.2.1 m₂
+      · exact partLe_trans (partLe_trans (Bool.and_eq_true_iff.mp hn.1.2).1 (partLe_tauPart hlt_rS hlt_rT hple)) (Bool.and_eq_true_iff.mp hn.2.2).2
+      · exfalso; apply hanz
+        have h1 : (if otIsPos kS orbS repS a.1 m₁ then wS m₁ / otPosMass kS orbS repS wS a.1 else 0) *
+            (if otIsPos kT orbT repT a.2.1 m₂ then wT m₂ / otPosMass kT orbT repT wT a.2.1 else 0) = 0 := by
+          by_cases h : otIsPos kS orbS repS a.1 m₁
+          · have h' : ¬ otIsPos kT orbT repT a.2.1 m₂ := fun h2 ↦ hp ⟨h, h2⟩
+            simp [h, h']
+          · simp [h]
+        have h2 : (if otIsNeg kS orbS repS a.1 m₁ then wS m₁ / otNegMass kS orbS repS wS a.1 else 0) *
+            (if otIsNeg kT orbT repT a.2.1 m₂ then wT m₂ / otNegMass kT orbT repT wT a.2.1 else 0) = 0 := by
+          by_cases h : otIsNeg kS orbS repS a.1 m₁
+          · have h' : ¬ otIsNeg kT orbT repT a.2.1 m₂ := fun h2 ↦ hn ⟨h, h2⟩
+            simp [h, h']
+          · simp [h]
+        rw [h1, h2, add_zero, mul_zero]
+  · simp only [hfl, ↓reduceIte] at hple hanz
+    by_cases hp : otIsPos kS orbS repS a.1 m₁ ∧ otIsNeg kT orbT repT a.2.1 m₂
+    · exact partLe_trans (partLe_trans (Bool.and_eq_true_iff.mp hp.1.2).1 hple) (Bool.and_eq_true_iff.mp hp.2.2).2
+    · by_cases hn : otIsNeg kS orbS repS a.1 m₁ ∧ otIsPos kT orbT repT a.2.1 m₂
+      · have hple' := partLe_tauPart hlt_rS hlt_trT hple
+        rw [tauPart_invol hlt_rT] at hple'
+        exact partLe_trans (partLe_trans (Bool.and_eq_true_iff.mp hn.1.2).1 hple') (Bool.and_eq_true_iff.mp hn.2.2).2
+      · exfalso; apply hanz
+        have h1 : (if otIsPos kS orbS repS a.1 m₁ then wS m₁ / otPosMass kS orbS repS wS a.1 else 0) *
+            (if otIsNeg kT orbT repT a.2.1 m₂ then wT m₂ / otNegMass kT orbT repT wT a.2.1 else 0) = 0 := by
+          by_cases h : otIsPos kS orbS repS a.1 m₁
+          · have h' : ¬ otIsNeg kT orbT repT a.2.1 m₂ := fun h2 ↦ hp ⟨h, h2⟩
+            simp [h, h']
+          · simp [h]
+        have h2 : (if otIsNeg kS orbS repS a.1 m₁ then wS m₁ / otNegMass kS orbS repS wS a.1 else 0) *
+            (if otIsPos kT orbT repT a.2.1 m₂ then wT m₂ / otPosMass kT orbT repT wT a.2.1 else 0) = 0 := by
+          by_cases h : otIsNeg kS orbS repS a.1 m₁
+          · have h' : ¬ otIsPos kT orbT repT a.2.1 m₂ := fun h2 ↦ hn ⟨h, h2⟩
+            simp [h, h']
+          · simp [h]
+        rw [h1, h2, add_zero, mul_zero]
+
+private theorem ot_generic_marginal {α : Type} [Fintype α]
+    (nS nT D : ℕ) (wS wT : α → ℝ) (orbS orbT : α → ℕ)
+    (isPosS isNegS isPosT isNegT : ℕ → α → Prop)
+    (hSnn : ∀ m, 0 ≤ wS m) (hTnn : ∀ m, 0 ≤ wT m)
+    (hOrbS_lt : ∀ m, orbS m < nS)
+    (hPosEqNegT : ∀ j < nT, (∑ m : α, if isPosT j m then wT m else 0) = (∑ m : α, if isNegT j m then wT m else 0))
+    (hCovT : ∀ j < nT, ∀ m : α, orbT m = j → isPosT j m ∨ isNegT j m)
+    (hHalfS : ∀ i < nS, ∀ m : α,
+      ((if isPosS i m then wS m / (2 * ∑ x : α, if isPosS i x then wS x else 0) else 0) +
+       (if isNegS i m then wS m / (2 * ∑ x : α, if isNegS i x then wS x else 0) else 0)) =
+      if orbS m = i then wS m / (∑ x : α, if orbS x = i then wS x else 0) else 0)
+    (arcs : List (ℕ × ℕ × Bool × ℕ))
+    (harcs : ∀ a ∈ arcs, a.1 < nS ∧ a.2.1 < nT)
+    (hsrc_bal : ∀ i < nS, (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum =
+      ∑ x : α, if orbS x = i then wS x else 0)
+    (htgt_bal : ∀ j < nT, (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum =
+      ∑ x : α, if orbT x = j then wT x else 0)
+    (m₁ : α) :
+    ∑ m₂ : α, (arcs.map (fun a ↦
+      let i := a.1; let j := a.2.1; let flip := a.2.2.1; let w := (a.2.2.2 : ℝ) / (D : ℝ)
+      let aP := ∑ x : α, if isPosS i x then wS x else 0
+      let aN := ∑ x : α, if isNegS i x then wS x else 0
+      let bP := ∑ x : α, if isPosT j x then wT x else 0
+      let bN := ∑ x : α, if isNegT j x then wT x else 0
+      let p1 := if isPosS i m₁ then wS m₁ / aP else 0
+      let n1 := if isNegS i m₁ then wS m₁ / aN else 0
+      let p2 := if flip then (if isNegT j m₂ then wT m₂ / bN else 0) else (if isPosT j m₂ then wT m₂ / bP else 0)
+      let n2 := if flip then (if isPosT j m₂ then wT m₂ / bP else 0) else (if isNegT j m₂ then wT m₂ / bN else 0)
+      (w / 2) * (p1 * p2 + n1 * n2))).sum = wS m₁ := by
+  let aPos (i : ℕ) : ℝ := ∑ x : α, if isPosS i x then wS x else 0
+  let aNeg (i : ℕ) : ℝ := ∑ x : α, if isNegS i x then wS x else 0
+  let bPos (j : ℕ) : ℝ := ∑ x : α, if isPosT j x then wT x else 0
+  let bNeg (j : ℕ) : ℝ := ∑ x : α, if isNegT j x then wT x else 0
+  let aMass (i : ℕ) : ℝ := ∑ x : α, if orbS x = i then wS x else 0
+  let bMass (j : ℕ) : ℝ := ∑ x : α, if orbT x = j then wT x else 0
+  let arcF (a : ℕ × ℕ × Bool × ℕ) (m₂ : α) : ℝ :=
+    ((a.2.2.2 : ℝ) / (D : ℝ) / 2) *
+      ((if isPosS a.1 m₁ then wS m₁ / aPos a.1 else 0) *
+        (if a.2.2.1 then (if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0)
+         else (if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0)) +
+       (if isNegS a.1 m₁ then wS m₁ / aNeg a.1 else 0) *
+        (if a.2.2.1 then (if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0)
+         else (if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0)))
+  change ∑ m₂ : α, (arcs.map (fun a ↦ arcF a m₂)).sum = wS m₁
+  have hswap : ∑ m₂ : α, (arcs.map (fun a ↦ arcF a m₂)).sum =
+      (arcs.map (fun a ↦ ∑ m₂ : α, arcF a m₂)).sum := by
+    clear harcs hsrc_bal htgt_bal
+    induction arcs with
+    | nil => simp
+    | cons a rest ih => simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, ih]
+  rw [hswap]
+  have harc_sum : ∀ a ∈ arcs, ∑ m₂ : α, arcF a m₂ =
+      if a.1 = orbS m₁ then ((a.2.2.2 : ℝ) / (D : ℝ)) * (wS m₁ / aMass a.1) else 0 := by
+    intro a ha
+    obtain ⟨hai, haj⟩ := harcs a ha
+    by_cases hbm : bMass a.2.1 = 0
+    · have h0 : (a.2.2.2 : ℝ) / (D : ℝ) = 0 := by
+        have hle : (a.2.2.2 : ℝ) / (D : ℝ) ≤
+            (arcs.map (fun x ↦ if x.2.1 = a.2.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0)).sum := by
+          have hmem : (a.2.2.2 : ℝ) / (D : ℝ) ∈ arcs.map (fun x ↦ if x.2.1 = a.2.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0) :=
+            List.mem_map.mpr ⟨a, ha, by simp⟩
+          exact List.single_le_sum (fun y hy ↦ by
+            simp only [List.mem_map] at hy; obtain ⟨x, _, rfl⟩ := hy; split_ifs <;> positivity) _ hmem
+        rw [htgt_bal a.2.1 haj] at hle
+        exact le_antisymm (hbm ▸ hle) (by positivity)
+      simp [arcF, h0]
+    · have hbP_ne : bPos a.2.1 ≠ 0 := by
+        intro h0
+        have hbN0 : bNeg a.2.1 = 0 := (hPosEqNegT a.2.1 haj).symm.trans h0
+        apply hbm; dsimp only [bMass]
+        apply Finset.sum_eq_zero; intro x _
+        split_ifs with hx
+        · rcases hCovT a.2.1 haj x hx with h1 | h2
+          · have hle : (if isPosT a.2.1 x then wT x else 0) ≤ bPos a.2.1 :=
+              Finset.single_le_sum (f := fun y ↦ if isPosT a.2.1 y then wT y else 0)
+                (fun y _ ↦ by split_ifs; exact hTnn y; exact le_rfl) (Finset.mem_univ x)
+            simp only [h1, ↓reduceIte, h0] at hle; exact le_antisymm hle (hTnn x)
+          · have hle : (if isNegT a.2.1 x then wT x else 0) ≤ bNeg a.2.1 :=
+              Finset.single_le_sum (f := fun y ↦ if isNegT a.2.1 y then wT y else 0)
+                (fun y _ ↦ by split_ifs; exact hTnn y; exact le_rfl) (Finset.mem_univ x)
+            simp only [h2, ↓reduceIte, hbN0] at hle; exact le_antisymm hle (hTnn x)
+        · rfl
+      have hbN_ne : bNeg a.2.1 ≠ 0 := by dsimp only [bNeg]; rwa [← hPosEqNegT a.2.1 haj]
+      have hsumP : (∑ m₂ : α, if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 1 := by
+        have : (∑ m₂ : α, if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = bPos a.2.1 / bPos a.2.1 := by
+          dsimp only [bPos]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
+        rw [this, div_self hbP_ne]
+      have hsumN : (∑ m₂ : α, if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 1 := by
+        have : (∑ m₂ : α, if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = bNeg a.2.1 / bNeg a.2.1 := by
+          dsimp only [bNeg]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
+        rw [this, div_self hbN_ne]
+      dsimp only [arcF]
+      rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+      have h1 : (∑ m₂ : α, if a.2.2.1 = true then if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0
+          else if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 1 := by
+        cases a.2.2.1 <;> simp [hsumP, hsumN]
+      have h2 : (∑ m₂ : α, if a.2.2.1 = true then if isPosT a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0
+          else if isNegT a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 1 := by
+        cases a.2.2.1 <;> simp [hsumP, hsumN]
+      rw [h1, h2, mul_one, mul_one]
+      have hcomb := hHalfS a.1 hai m₁
+      have hcalc : ((a.2.2.2 : ℝ) / (D : ℝ) / 2) *
+          ((if isPosS a.1 m₁ then wS m₁ / aPos a.1 else 0) +
+           (if isNegS a.1 m₁ then wS m₁ / aNeg a.1 else 0)) =
+          ((a.2.2.2 : ℝ) / (D : ℝ)) *
+          ((if isPosS a.1 m₁ then wS m₁ / (2 * aPos a.1) else 0) +
+           (if isNegS a.1 m₁ then wS m₁ / (2 * aNeg a.1) else 0)) := by
+        split_ifs <;> ring
+      rw [hcalc, hcomb]
+      by_cases hEq : a.1 = orbS m₁
+      · simp only [hEq, ↓reduceIte]; rfl
+      · simp only [hEq, ↓reduceIte, Ne.symm hEq, mul_zero]
+  have hmap_eq : arcs.map (fun a ↦ ∑ m₂ : α, arcF a m₂) =
+      arcs.map (fun a ↦ (if a.1 = orbS m₁ then (a.2.2.2 : ℝ) / (D : ℝ) else 0) * (wS m₁ / aMass (orbS m₁))) := by
+    apply List.map_congr_left; intro a ha; rw [harc_sum a ha]
+    by_cases hEq : a.1 = orbS m₁ <;> simp [hEq]
+  rw [hmap_eq]
+  have hmul_sum : ∀ (l : List (ℕ × ℕ × Bool × ℕ)) (c : ℝ),
+      (l.map (fun a ↦ (if a.1 = orbS m₁ then (a.2.2.2 : ℝ) / (D : ℝ) else 0) * c)).sum =
+        (l.map (fun a ↦ if a.1 = orbS m₁ then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum * c := by
+    intro l c; induction l with
+    | nil => simp
+    | cons x xs ih => simp only [List.map_cons, List.sum_cons, ih]; ring
+  rw [hmul_sum, hsrc_bal _ (hOrbS_lt m₁)]
+  by_cases ha0 : aMass (orbS m₁) = 0
+  · have hw0 : wS m₁ = 0 := by
+      have hle : wS m₁ ≤ aMass (orbS m₁) := by
+        have := Finset.single_le_sum (f := fun x ↦ if orbS x = orbS m₁ then wS x else 0)
+          (fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl) (Finset.mem_univ m₁)
+        simpa [aMass] using this
+      linarith [hSnn m₁]
+    simp [ha0, hw0]
+  · exact mul_div_cancel₀ _ ha0
+
+private theorem ot_src_marginal {kS kT : TileKind} {nS nT : ℕ}
+    {orbS orbT : Tree4K} {repS repT : PartTree}
+    (hOrbS : OrbitTableValid kS nS orbS repS) (hOrbT : OrbitTableValid kT nT orbT repT)
+    {D : ℕ} {wS wT : Fin 65536 → ℝ}
+    (hSnn : ∀ m, 0 ≤ wS m) (hTnn : ∀ m, 0 ≤ wT m)
+    (hStau : ∀ m, wS (tauFin m) = wS m) (hTtau : ∀ m, wT (tauFin m) = wT m)
+    {arcs : List (ℕ × ℕ × Bool × ℕ)}
+    (harcs : ∀ a ∈ arcs, a.1 < nS ∧ a.2.1 < nT)
+    (hsrc_bal : ∀ i < nS, (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbS wS i)
+    (htgt_bal : ∀ j < nT, (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbT wT j)
+    (m₁ : Fin 65536) :
+    ∑ m₂ : Fin 65536, (arcs.map (fun a ↦ otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂)).sum = wS m₁ :=
+  ot_generic_marginal nS nT D wS wT (fun m ↦ orbLookup orbS m.val) (fun m ↦ orbLookup orbT m.val)
+    (otIsPos kS orbS repS) (otIsNeg kS orbS repS) (otIsPos kT orbT repT) (otIsNeg kT orbT repT)
+    hSnn hTnn (fun m ↦ (hOrbS.2.2 m).1)
+    (fun j hj ↦ ot_posMass_eq_negMass hOrbT hTtau j hj)
+    (fun j _ x hx ↦ by rcases (hOrbT.2.2 x).2 with h1 | h2; exact Or.inl ⟨hx, hx ▸ h1⟩; exact Or.inr ⟨hx, hx ▸ h2⟩)
+    (fun i hi m ↦ ot_half_sum hOrbS hStau i hi m)
+    arcs harcs hsrc_bal htgt_bal m₁
+
+private theorem ot_tgt_marginal {kS kT : TileKind} {nS nT : ℕ}
+    {orbS orbT : Tree4K} {repS repT : PartTree}
+    (hOrbS : OrbitTableValid kS nS orbS repS) (hOrbT : OrbitTableValid kT nT orbT repT)
+    {D : ℕ} {wS wT : Fin 65536 → ℝ}
+    (hSnn : ∀ m, 0 ≤ wS m) (hTnn : ∀ m, 0 ≤ wT m)
+    (hStau : ∀ m, wS (tauFin m) = wS m) (hTtau : ∀ m, wT (tauFin m) = wT m)
+    {arcs : List (ℕ × ℕ × Bool × ℕ)}
+    (harcs : ∀ a ∈ arcs, a.1 < nS ∧ a.2.1 < nT)
+    (hsrc_bal : ∀ i < nS, (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbS wS i)
+    (htgt_bal : ∀ j < nT, (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbT wT j)
+    (m₂ : Fin 65536) :
+    ∑ m₁ : Fin 65536, (arcs.map (fun a ↦ otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂)).sum = wT m₂ := by
+  let revArcs := arcs.map (fun a ↦ (a.2.1, a.1, a.2.2.1, a.2.2.2))
+  have hrev_eq : ∀ m₁ : Fin 65536,
+      (arcs.map (fun a ↦ otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂)).sum =
+      (revArcs.map (fun a ↦
+        let i := a.1; let j := a.2.1; let flip := a.2.2.1; let w := (a.2.2.2 : ℝ) / (D : ℝ)
+        let aP := ∑ x : Fin 65536, if otIsPos kT orbT repT i x then wT x else 0
+        let aN := ∑ x : Fin 65536, if otIsNeg kT orbT repT i x then wT x else 0
+        let bP := ∑ x : Fin 65536, if otIsPos kS orbS repS j x then wS x else 0
+        let bN := ∑ x : Fin 65536, if otIsNeg kS orbS repS j x then wS x else 0
+        let p1 := if otIsPos kT orbT repT i m₂ then wT m₂ / aP else 0
+        let n1 := if otIsNeg kT orbT repT i m₂ then wT m₂ / aN else 0
+        let p2 := if flip then (if otIsNeg kS orbS repS j m₁ then wS m₁ / bN else 0) else (if otIsPos kS orbS repS j m₁ then wS m₁ / bP else 0)
+        let n2 := if flip then (if otIsPos kS orbS repS j m₁ then wS m₁ / bP else 0) else (if otIsNeg kS orbS repS j m₁ then wS m₁ / bN else 0)
+        (w / 2) * (p1 * p2 + n1 * n2))).sum := by
+    intro m₁
+    dsimp only [revArcs]; rw [List.map_map]
+    congr 1; apply List.map_congr_left; intro a _
+    dsimp only [Function.comp_def, otArcPi, otPosMass, otNegMass]
+    cases a.2.2.1 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> ring
+  simp_rw [hrev_eq]
+  exact ot_generic_marginal nT nS D wT wS (fun m ↦ orbLookup orbT m.val) (fun m ↦ orbLookup orbS m.val)
+    (otIsPos kT orbT repT) (otIsNeg kT orbT repT) (otIsPos kS orbS repS) (otIsNeg kS orbS repS)
+    hTnn hSnn (fun m ↦ (hOrbT.2.2 m).1)
+    (fun i hi ↦ ot_posMass_eq_negMass hOrbS hStau i hi)
+    (fun i _ x hx ↦ by rcases (hOrbS.2.2 x).2 with h1 | h2; exact Or.inl ⟨hx, hx ▸ h1⟩; exact Or.inr ⟨hx, hx ▸ h2⟩)
+    (fun j hj m ↦ ot_half_sum hOrbT hTtau j hj m)
+    revArcs
+    (fun a ha ↦ by simp only [revArcs, List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha; exact ⟨(harcs b hb).2, (harcs b hb).1⟩)
+    (fun j hj ↦ by dsimp only [revArcs]; rw [List.map_map]; exact htgt_bal j hj)
+    (fun i hi ↦ by dsimp only [revArcs]; rw [List.map_map]; exact hsrc_bal i hi)
+    m₂
+
 theorem validMaskCoupling_of_cert
     {kS kT : TileKind} (hmp : ∀ i : Fin 16, isMultiPort kS i = isMultiPort kT i)
     {nS nT : ℕ} (hnS : nS ≤ 16384) (hnT : nT ≤ 16384)
@@ -1476,13 +1925,14 @@ theorem validMaskCoupling_of_cert
   have hDpos : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
   have hSnn : ∀ m, 0 ≤ wS m := fun m ↦ by rw [hwS]; positivity
   have hTnn : ∀ m, 0 ≤ wT m := fun m ↦ by rw [hwT]; positivity
+  have hStau : ∀ m, wS (tauFin m) = wS m := fun m ↦ by rw [hwS, hwS, hS_tau]
+  have hTtau : ∀ m, wT (tauFin m) = wT m := fun m ↦ by rw [hwT, hwT, hT_tau]
   have hSs : ∑ m, wS m = 1 := by
     simp_rw [hwS, ← Finset.sum_div]
     rw [show (∑ m : Fin 65536, (wS_int m.val : ℝ)) = (D : ℝ) by exact_mod_cast hS_tot, div_self hDpos.ne']
   have hTs : ∑ m, wT m = 1 := by
     simp_rw [hwT, ← Finset.sum_div]
     rw [show (∑ m : Fin 65536, (wT_int m.val : ℝ)) = (D : ℝ) by exact_mod_cast hT_tot, div_self hDpos.ne']
-  -- Unpack `checkStepCert`
   unfold checkStepCert at hcert
   cases hfc : checkFlowChunks nS nT repS repT Tree16K.zero Tree16K.zero flowChunks with
   | none => simp [hfc] at hcert
@@ -1496,548 +1946,38 @@ theorem validMaskCoupling_of_cert
       lt_of_lt_of_le (hOrbS.2.2 ⟨m, hm⟩).1 hnS
     have hboundT : ∀ m < 65536, orbLookup orbT m < 16384 := fun m hm ↦
       lt_of_lt_of_le (hOrbT.2.2 ⟨m, hm⟩).1 hnT
-    -- Orbit mass sums (in ℝ, scaled by 1/D)
-    let aMass (i : ℕ) : ℝ := ∑ m : Fin 65536, if orbLookup orbS m.val = i then wS m else 0
-    let bMass (j : ℕ) : ℝ := ∑ m : Fin 65536, if orbLookup orbT m.val = j then wT m else 0
-    -- Plus / minus orientation indicator sets within each orbit
-    let isSrcPos (i : ℕ) (m : Fin 65536) : Prop :=
-      orbLookup orbS m.val = i ∧ partEq (partTile kS m.val) (repS.get i) = true
-    let isSrcNeg (i : ℕ) (m : Fin 65536) : Prop :=
-      orbLookup orbS m.val = i ∧ partEq (partTile kS m.val) (tauPart (repS.get i)) = true
-    let isTgtPos (j : ℕ) (m : Fin 65536) : Prop :=
-      orbLookup orbT m.val = j ∧ partEq (partTile kT m.val) (repT.get j) = true
-    let isTgtNeg (j : ℕ) (m : Fin 65536) : Prop :=
-      orbLookup orbT m.val = j ∧ partEq (partTile kT m.val) (tauPart (repT.get j)) = true
-    let aPos (i : ℕ) : ℝ := ∑ m : Fin 65536, if isSrcPos i m then wS m else 0
-    let aNeg (i : ℕ) : ℝ := ∑ m : Fin 65536, if isSrcNeg i m then wS m else 0
-    let bPos (j : ℕ) : ℝ := ∑ m : Fin 65536, if isTgtPos j m then wT m else 0
-    let bNeg (j : ℕ) : ℝ := ∑ m : Fin 65536, if isTgtNeg j m then wT m else 0
-    -- Helper: `partEq` is symmetric and transitive
-    have hpartEq_symm : ∀ p q, partEq p q = true → partEq q p = true := fun p q h ↦ by
-      simp only [partEq, Bool.and_eq_true] at h ⊢; exact ⟨h.2, h.1⟩
-    have hpartEq_trans : ∀ p q r, partEq p q = true → partEq q r = true → partEq p r = true := fun p q r h1 h2 ↦ by
-      simp only [partEq, Bool.and_eq_true] at h1 h2 ⊢
-      exact ⟨partLe_trans h1.1 h2.1, partLe_trans h2.2 h1.2⟩
-    have hpartEq_tau : ∀ p q, (∀ b ∈ p, b < 65536) → (∀ b ∈ q, b < 65536) →
-        partEq p q = true → partEq (tauPart p) (tauPart q) = true := fun p q hp hq h ↦ by
-      simp only [partEq, Bool.and_eq_true] at h ⊢
-      exact ⟨partLe_tauPart hp hq h.1, partLe_tauPart hq hp h.2⟩
-    have htau_src_iff : ∀ i < nS, ∀ m : Fin 65536,
-        (isSrcPos i (tauFin m) ↔ isSrcNeg i m) ∧ (isSrcNeg i (tauFin m) ↔ isSrcPos i m) := by
-      intro i hi m
-      have hlt_r : ∀ b ∈ repS.get i, b < 65536 := hOrbS.1 i hi
-      have hlt_tr : ∀ b ∈ tauPart (repS.get i), b < 65536 := by
-        intro b hb; simp only [tauPart, List.mem_map] at hb
-        obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_r b0 hb0)
-      have hlt_pm := partTile_lt kS m
-      have hlt_tpm : ∀ b ∈ tauPart (partTile kS m.val), b < 65536 := by
-        intro b hb; simp only [tauPart, List.mem_map] at hb
-        obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_pm b0 hb0)
-      have hpe := partEq_partTile_tauFin kS m
-      constructor
-      · simp only [isSrcPos, isSrcNeg, hOrbS.2.1 m]
-        refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-        · have h1 := hpartEq_trans _ _ _ (hpartEq_symm _ _ hpe) h
-          have h2 := hpartEq_tau _ _ hlt_tpm hlt_r h1
-          rwa [tauPart_invol hlt_pm] at h2
-        · have h1 := hpartEq_tau _ _ hlt_pm hlt_tr h
-          rw [tauPart_invol hlt_r] at h1
-          exact hpartEq_trans _ _ _ hpe h1
-      · simp only [isSrcPos, isSrcNeg, hOrbS.2.1 m]
-        refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-        · have h1 := hpartEq_trans _ _ _ (hpartEq_symm _ _ hpe) h
-          have h2 := hpartEq_tau _ _ hlt_tpm hlt_tr h1
-          rwa [tauPart_invol hlt_pm, tauPart_invol hlt_r] at h2
-        · simpa [Nat.shiftLeft_eq] using hpartEq_trans _ _ _ hpe (hpartEq_tau _ _ hlt_pm hlt_r h)
-    have htau_tgt_iff : ∀ j < nT, ∀ m : Fin 65536,
-        (isTgtPos j (tauFin m) ↔ isTgtNeg j m) ∧ (isTgtNeg j (tauFin m) ↔ isTgtPos j m) := by
-      intro j hj m
-      have hlt_r : ∀ b ∈ repT.get j, b < 65536 := hOrbT.1 j hj
-      have hlt_tr : ∀ b ∈ tauPart (repT.get j), b < 65536 := by
-        intro b hb; simp only [tauPart, List.mem_map] at hb
-        obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_r b0 hb0)
-      have hlt_pm := partTile_lt kT m
-      have hlt_tpm : ∀ b ∈ tauPart (partTile kT m.val), b < 65536 := by
-        intro b hb; simp only [tauPart, List.mem_map] at hb
-        obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_pm b0 hb0)
-      have hpe := partEq_partTile_tauFin kT m
-      constructor
-      · simp only [isTgtPos, isTgtNeg, hOrbT.2.1 m]
-        refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-        · have h1 := hpartEq_trans _ _ _ (hpartEq_symm _ _ hpe) h
-          have h2 := hpartEq_tau _ _ hlt_tpm hlt_r h1
-          rwa [tauPart_invol hlt_pm] at h2
-        · have h1 := hpartEq_tau _ _ hlt_pm hlt_tr h
-          rw [tauPart_invol hlt_r] at h1
-          exact hpartEq_trans _ _ _ hpe h1
-      · simp only [isTgtPos, isTgtNeg, hOrbT.2.1 m]
-        refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-        · have h1 := hpartEq_trans _ _ _ (hpartEq_symm _ _ hpe) h
-          have h2 := hpartEq_tau _ _ hlt_tpm hlt_tr h1
-          rwa [tauPart_invol hlt_pm, tauPart_invol hlt_r] at h2
-        · simpa [Nat.shiftLeft_eq] using hpartEq_trans _ _ _ hpe (hpartEq_tau _ _ hlt_pm hlt_r h)
-    let eTau : Fin 65536 ≃ Fin 65536 := ⟨tauFin, tauFin, tauFin_invol, tauFin_invol⟩
-    have haPos_eq_Neg : ∀ i < nS, aPos i = aNeg i := by
-      intro i hi
-      dsimp only [aPos, aNeg]
-      rw [← Equiv.sum_comp eTau]
-      apply Finset.sum_congr rfl
-      intro m _
-      simp only [eTau, Equiv.coe_fn_mk, (htau_src_iff i hi m).1, hwS, hS_tau m]
-    have hbPos_eq_Neg : ∀ j < nT, bPos j = bNeg j := by
-      intro j hj
-      dsimp only [bPos, bNeg]
-      rw [← Equiv.sum_comp eTau]
-      apply Finset.sum_congr rfl
-      intro m _
-      simp only [eTau, Equiv.coe_fn_mk, (htau_tgt_iff j hj m).1, hwT, hT_tau m]
-    -- Mass identity: for every `m` with `orbLookup orbS m = i`, the two half-weights sum to `wS m / aMass i`!
-    have hsrc_half_sum : ∀ i < nS, ∀ m : Fin 65536,
-        ((if isSrcPos i m then wS m / (2 * aPos i) else 0) +
-         (if isSrcNeg i m then wS m / (2 * aNeg i) else 0)) =
-        if orbLookup orbS m.val = i then wS m / aMass i else 0 := by
-      intro i hi m
-      by_cases horb : orbLookup orbS m.val = i
-      · simp only [horb, ↓reduceIte]
-        by_cases hsym : partEq (repS.get i) (tauPart (repS.get i)) = true
-        · have hpos_iff : ∀ x : Fin 65536, isSrcPos i x ↔ orbLookup orbS x.val = i := fun x ↦ by
-            refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
-            rcases (hOrbS.2.2 x).2 with h1 | h2
-            · rwa [hx] at h1
-            · rw [hx] at h2; exact hpartEq_trans _ _ _ h2 (hpartEq_symm _ _ hsym)
-          have hneg_iff : ∀ x : Fin 65536, isSrcNeg i x ↔ orbLookup orbS x.val = i := fun x ↦ by
-            refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
-            exact hpartEq_trans _ _ _ ((hpos_iff x).mpr hx).2 hsym
-          have haP : aPos i = aMass i := Finset.sum_congr rfl fun x _ ↦ by simp [hpos_iff x]
-          have haN : aNeg i = aMass i := Finset.sum_congr rfl fun x _ ↦ by simp [hneg_iff x]
-          simp only [(hpos_iff m).mpr horb, (hneg_iff m).mpr horb, ↓reduceIte, haP, haN]
-          ring
-        · have hdisj : ∀ x : Fin 65536, ¬(isSrcPos i x ∧ isSrcNeg i x) := fun x ⟨h1, h2⟩ ↦
-            hsym (hpartEq_trans _ _ _ (hpartEq_symm _ _ h1.2) h2.2)
-          have hcov : ∀ x : Fin 65536, orbLookup orbS x.val = i → isSrcPos i x ∨ isSrcNeg i x := fun x hx ↦ by
-            rcases (hOrbS.2.2 x).2 with h1 | h2
-            · exact Or.inl ⟨hx, hx ▸ h1⟩
-            · exact Or.inr ⟨hx, hx ▸ h2⟩
-          have hsum_eq : aPos i + aNeg i = aMass i := by
-            dsimp only [aPos, aNeg, aMass]
-            rw [← Finset.sum_add_distrib]
-            apply Finset.sum_congr rfl; intro x _
-            by_cases hx : orbLookup orbS x.val = i
-            · rcases hcov x hx with hp | hn
-              · have hnn : ¬ isSrcNeg i x := fun h ↦ hdisj x ⟨hp, h⟩
-                simp [hx, hp, hnn]
-              · have hnp : ¬ isSrcPos i x := fun h ↦ hdisj x ⟨h, hn⟩
-                simp [hx, hn, hnp]
-            · simp [isSrcPos, isSrcNeg, hx]
-          have h2P : 2 * aPos i = aMass i := by linarith [haPos_eq_Neg i hi]
-          have h2N : 2 * aNeg i = aMass i := by linarith [haPos_eq_Neg i hi]
-          rcases hcov m horb with hp | hn
-          · have hnn : ¬ isSrcNeg i m := fun h ↦ hdisj m ⟨hp, h⟩
-            simp [hp, hnn, h2P]
-          · have hnp : ¬ isSrcPos i m := fun h ↦ hdisj m ⟨h, hn⟩
-            simp [hn, hnp, h2N]
-      · simp [isSrcPos, isSrcNeg, horb]
-    have htgt_half_sum : ∀ j < nT, ∀ m : Fin 65536,
-        ((if isTgtPos j m then wT m / (2 * bPos j) else 0) +
-         (if isTgtNeg j m then wT m / (2 * bNeg j) else 0)) =
-        if orbLookup orbT m.val = j then wT m / bMass j else 0 := by
-      intro j hj m
-      by_cases horb : orbLookup orbT m.val = j
-      · simp only [horb, ↓reduceIte]
-        by_cases hsym : partEq (repT.get j) (tauPart (repT.get j)) = true
-        · have hpos_iff : ∀ x : Fin 65536, isTgtPos j x ↔ orbLookup orbT x.val = j := fun x ↦ by
-            refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
-            rcases (hOrbT.2.2 x).2 with h1 | h2
-            · rwa [hx] at h1
-            · rw [hx] at h2; exact hpartEq_trans _ _ _ h2 (hpartEq_symm _ _ hsym)
-          have hneg_iff : ∀ x : Fin 65536, isTgtNeg j x ↔ orbLookup orbT x.val = j := fun x ↦ by
-            refine ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, ?_⟩⟩
-            exact hpartEq_trans _ _ _ ((hpos_iff x).mpr hx).2 hsym
-          have hbP : bPos j = bMass j := Finset.sum_congr rfl fun x _ ↦ by simp [hpos_iff x]
-          have hbN : bNeg j = bMass j := Finset.sum_congr rfl fun x _ ↦ by simp [hneg_iff x]
-          simp only [(hpos_iff m).mpr horb, (hneg_iff m).mpr horb, ↓reduceIte, hbP, hbN]
-          ring
-        · have hdisj : ∀ x : Fin 65536, ¬(isTgtPos j x ∧ isTgtNeg j x) := fun x ⟨h1, h2⟩ ↦
-            hsym (hpartEq_trans _ _ _ (hpartEq_symm _ _ h1.2) h2.2)
-          have hcov : ∀ x : Fin 65536, orbLookup orbT x.val = j → isTgtPos j x ∨ isTgtNeg j x := fun x hx ↦ by
-            rcases (hOrbT.2.2 x).2 with h1 | h2
-            · exact Or.inl ⟨hx, hx ▸ h1⟩
-            · exact Or.inr ⟨hx, hx ▸ h2⟩
-          have hsum_eq : bPos j + bNeg j = bMass j := by
-            dsimp only [bPos, bNeg, bMass]
-            rw [← Finset.sum_add_distrib]
-            apply Finset.sum_congr rfl; intro x _
-            by_cases hx : orbLookup orbT x.val = j
-            · rcases hcov x hx with hp | hn
-              · have hnn : ¬ isTgtNeg j x := fun h ↦ hdisj x ⟨hp, h⟩
-                simp [hx, hp, hnn]
-              · have hnp : ¬ isTgtPos j x := fun h ↦ hdisj x ⟨h, hn⟩
-                simp [hx, hn, hnp]
-            · simp [isTgtPos, isTgtNeg, hx]
-          have h2P : 2 * bPos j = bMass j := by linarith [hbPos_eq_Neg j hj]
-          have h2N : 2 * bNeg j = bMass j := by linarith [hbPos_eq_Neg j hj]
-          rcases hcov m horb with hp | hn
-          · have hnn : ¬ isTgtNeg j m := fun h ↦ hdisj m ⟨hp, h⟩
-            simp [hp, hnn, h2P]
-          · have hnp : ¬ isTgtPos j m := fun h ↦ hdisj m ⟨h, hn⟩
-            simp [hn, hnp, h2N]
-      · simp [isTgtPos, isTgtNeg, horb]
-    -- Helper: sum of `f` over a list via `foldl`
-    let arcPi (a : ℕ × ℕ × Bool × ℕ) (m₁ m₂ : Fin 65536) : ℝ :=
-      let i := a.1; let j := a.2.1; let flip := a.2.2.1; let w := (a.2.2.2 : ℝ) / (D : ℝ)
-      let p1 := if isSrcPos i m₁ then wS m₁ / aPos i else 0
-      let n1 := if isSrcNeg i m₁ then wS m₁ / aNeg i else 0
-      let p2 := if flip then (if isTgtNeg j m₂ then wT m₂ / bNeg j else 0)
-                else (if isTgtPos j m₂ then wT m₂ / bPos j else 0)
-      let n2 := if flip then (if isTgtPos j m₂ then wT m₂ / bPos j else 0)
-                else (if isTgtNeg j m₂ then wT m₂ / bNeg j else 0)
-      (w / 2) * (p1 * p2 + n1 * n2)
-    let π (m₁ m₂ : Fin 65536) : ℝ := (arcs.map (fun a ↦ arcPi a m₁ m₂)).sum
-    -- Helper: `aPos i = 0 → ∀ m, isSrcPos i m → wS m = 0`
-    have haPos_zero : ∀ i m, aPos i = 0 → isSrcPos i m → wS m = 0 := fun i m h0 hm ↦ by
-      have hle : (if isSrcPos i m then wS m else 0) ≤ aPos i :=
-        Finset.single_le_sum (f := fun x ↦ if isSrcPos i x then wS x else 0)
-          (fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl) (Finset.mem_univ m)
-      simp only [hm, ↓reduceIte, h0] at hle
-      exact le_antisymm hle (hSnn m)
-    have haNeg_zero : ∀ i m, aNeg i = 0 → isSrcNeg i m → wS m = 0 := fun i m h0 hm ↦ by
-      have hle : (if isSrcNeg i m then wS m else 0) ≤ aNeg i :=
-        Finset.single_le_sum (f := fun x ↦ if isSrcNeg i x then wS x else 0)
-          (fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl) (Finset.mem_univ m)
-      simp only [hm, ↓reduceIte, h0] at hle
-      exact le_antisymm hle (hSnn m)
-    have hbPos_zero : ∀ j m, bPos j = 0 → isTgtPos j m → wT m = 0 := fun j m h0 hm ↦ by
-      have hle : (if isTgtPos j m then wT m else 0) ≤ bPos j :=
-        Finset.single_le_sum (f := fun x ↦ if isTgtPos j x then wT x else 0)
-          (fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl) (Finset.mem_univ m)
-      simp only [hm, ↓reduceIte, h0] at hle
-      exact le_antisymm hle (hTnn m)
-    have hbNeg_zero : ∀ j m, bNeg j = 0 → isTgtNeg j m → wT m = 0 := fun j m h0 hm ↦ by
-      have hle : (if isTgtNeg j m then wT m else 0) ≤ bNeg j :=
-        Finset.single_le_sum (f := fun x ↦ if isTgtNeg j x then wT x else 0)
-          (fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl) (Finset.mem_univ m)
-      simp only [hm, ↓reduceIte, h0] at hle
-      exact le_antisymm hle (hTnn m)
-    -- Flow conservation in ℝ
-    have hfold_eq_sum : ∀ (l : List (ℕ × ℕ × Bool × ℕ)),
-        ((l.foldl (fun acc x ↦ acc + x.2.2.2) 0 : ℕ) : ℝ) = (l.map (fun x ↦ (x.2.2.2 : ℝ))).sum := by
-      intro l
-      have haux : ∀ (l : List (ℕ × ℕ × Bool × ℕ)) (init : ℕ),
-          ((l.foldl (fun acc x ↦ acc + x.2.2.2) init : ℕ) : ℝ) =
-            (init : ℝ) + (l.map (fun x ↦ (x.2.2.2 : ℝ))).sum := by
-        intro l; induction l with
-        | nil => intro init; simp
-        | cons x xs ih =>
-          intro init; simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih, Nat.cast_add]; ring
-      simpa using haux l 0
-    have hsrc_bal : ∀ i < nS, (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = aMass i := by
+    have hsrc_bal : ∀ i < nS, (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbS wS i := by
       intro i hi
       have hnat : (arcs.filter (fun a ↦ a.1 == i)).foldl (fun acc a ↦ acc + a.2.2.2) 0 =
           ∑ m : Fin 65536, if orbLookup orbS m.val = i then wS_int m.val else 0 := by
         have h1 := Tree16K.eq_of_beq hbeqS i (by omega)
-        rw [hsOut i (by omega), Tree16K.get_zero, zero_add,
-            accumOrbits_get orbS wS_int hboundS i (by omega)] at h1
-        exact h1
-      have hfilt_map : (arcs.map (fun a ↦ if a.1 = i then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum =
-          ((arcs.filter (fun a ↦ a.1 == i)).map (fun a ↦ (a.2.2.2 : ℝ))).sum / (D : ℝ) := by
-        clear hnat
-        induction arcs with
-        | nil => simp
-        | cons a rest ih =>
-          simp only [List.map_cons, List.sum_cons, List.filter_cons, ih]
-          by_cases h : a.1 = i
-          · simp [h, add_div]
-          · simp [h, beq_eq_false_iff_ne.mpr h]
-      rw [hfilt_map, ← hfold_eq_sum, hnat]
-      dsimp only [aMass]
-      push_cast
-      rw [Finset.sum_div]
+        rwa [hsOut i (by omega), Tree16K.get_zero, zero_add, accumOrbits_get orbS wS_int hboundS i (by omega)] at h1
+      rw [ot_filter_map_div arcs Prod.fst i D, ← ot_fold_eq_sum, hnat]
+      unfold otMass; push_cast; rw [Finset.sum_div]
       apply Finset.sum_congr rfl; intro m _; split_ifs <;> simp [hwS]
-    have htgt_bal : ∀ j < nT, (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = bMass j := by
+    have htgt_bal : ∀ j < nT, (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum = otMass orbT wT j := by
       intro j hj
       have hnat : (arcs.filter (fun a ↦ a.2.1 == j)).foldl (fun acc a ↦ acc + a.2.2.2) 0 =
           ∑ m : Fin 65536, if orbLookup orbT m.val = j then wT_int m.val else 0 := by
         have h1 := Tree16K.eq_of_beq hbeqT j (by omega)
-        rw [htOut j (by omega), Tree16K.get_zero, zero_add,
-            accumOrbits_get orbT wT_int hboundT j (by omega)] at h1
-        exact h1
-      have hfilt_map : (arcs.map (fun a ↦ if a.2.1 = j then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum =
-          ((arcs.filter (fun a ↦ a.2.1 == j)).map (fun a ↦ (a.2.2.2 : ℝ))).sum / (D : ℝ) := by
-        clear hnat
-        induction arcs with
-        | nil => simp
-        | cons a rest ih =>
-          simp only [List.map_cons, List.sum_cons, List.filter_cons, ih]
-          by_cases h : a.2.1 = j
-          · simp [h, add_div]
-          · simp [h, beq_eq_false_iff_ne.mpr h]
-      rw [hfilt_map, ← hfold_eq_sum, hnat]
-      dsimp only [bMass]
-      push_cast
-      rw [Finset.sum_div]
+        rwa [htOut j (by omega), Tree16K.get_zero, zero_add, accumOrbits_get orbT wT_int hboundT j (by omega)] at h1
+      rw [ot_filter_map_div arcs (fun a ↦ a.2.1) j D, ← ot_fold_eq_sum, hnat]
+      unfold otMass; push_cast; rw [Finset.sum_div]
       apply Finset.sum_congr rfl; intro m _; split_ifs <;> simp [hwT]
-    refine ⟨hSnn, hSs, hTnn, hTs, π, ?_, ?_, ?_, ?_⟩
-    · -- 1. `0 ≤ π m₁ m₂`
-      intro m₁ m₂
-      apply List.sum_nonneg
-      intro x hx
-      simp only [List.mem_map] at hx
-      obtain ⟨a, _, rfl⟩ := hx
-      dsimp only [arcPi]
-      have haP : 0 ≤ aPos a.1 := Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl
-      have haN : 0 ≤ aNeg a.1 := Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl
-      have hbP : 0 ≤ bPos a.2.1 := Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl
-      have hbN : 0 ≤ bNeg a.2.1 := Finset.sum_nonneg fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl
-      have hp1 : 0 ≤ (if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) := by
-        split_ifs; exact div_nonneg (hSnn m₁) haP; exact le_rfl
-      have hn1 : 0 ≤ (if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0) := by
-        split_ifs; exact div_nonneg (hSnn m₁) haN; exact le_rfl
-      have hp2 : 0 ≤ (if a.2.2.1 then if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0
-                      else if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) := by
-        split_ifs; exact div_nonneg (hTnn m₂) hbN; exact le_rfl; exact div_nonneg (hTnn m₂) hbP; exact le_rfl
-      have hn2 : 0 ≤ (if a.2.2.1 then if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0
-                      else if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) := by
-        split_ifs; exact div_nonneg (hTnn m₂) hbP; exact le_rfl; exact div_nonneg (hTnn m₂) hbN; exact le_rfl
-      exact mul_nonneg (by positivity) (add_nonneg (mul_nonneg hp1 hp2) (mul_nonneg hn1 hn2))
-    · -- 2. `π m₁ m₂ ≠ 0 → dom4 kS kT m₁ m₂`
-      intro m₁ m₂ hne
-      have hex : ∃ a ∈ arcs, arcPi a m₁ m₂ ≠ 0 := by
+    refine ⟨hSnn, hSs, hTnn, hTs, fun m₁ m₂ ↦ (arcs.map (fun a ↦ otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂)).sum, ?_, ?_, ?_, ?_⟩
+    · intro m₁ m₂
+      apply List.sum_nonneg; intro x hx
+      simp only [List.mem_map] at hx; obtain ⟨a, _, rfl⟩ := hx
+      exact ot_arcPi_nonneg hSnn hTnn a m₁ m₂
+    · intro m₁ m₂ hne
+      have hex : ∃ a ∈ arcs, otArcPi kS kT orbS orbT repS repT D wS wT a m₁ m₂ ≠ 0 := by
         by_contra hall; push Not at hall
-        apply hne; dsimp only [π]
-        exact List.sum_eq_zero fun x hx ↦ by
-          simp only [List.mem_map] at hx; obtain ⟨a, ha, rfl⟩ := hx; exact hall a ha
+        exact hne (List.sum_eq_zero fun x hx ↦ by
+          simp only [List.mem_map] at hx; obtain ⟨a, ha, rfl⟩ := hx; exact hall a ha)
       obtain ⟨a, ha, hanz⟩ := hex
       obtain ⟨hai, haj, hple⟩ := harcs a ha
-      apply dom4_of_partLe hmp
-      dsimp only [arcPi] at hanz
-      have hlt_rS : ∀ b ∈ repS.get a.1, b < 65536 := hOrbS.1 a.1 hai
-      have hlt_rT : ∀ b ∈ repT.get a.2.1, b < 65536 := hOrbT.1 a.2.1 haj
-      have hlt_trT : ∀ b ∈ tauPart (repT.get a.2.1), b < 65536 := by
-        intro b hb; simp only [tauPart, List.mem_map] at hb
-        obtain ⟨b0, hb0, rfl⟩ := hb; exact tauMask_lt b0 (hlt_rT b0 hb0)
-      cases hfl : a.2.2.1
-      · simp only [hfl, Bool.false_eq_true, ↓reduceIte] at hple hanz
-        by_cases hp : isSrcPos a.1 m₁ ∧ isTgtPos a.2.1 m₂
-        · have h1 := (Bool.and_eq_true_iff.mp hp.1.2).1
-          have h2 := (Bool.and_eq_true_iff.mp hp.2.2).2
-          exact partLe_trans (partLe_trans h1 hple) h2
-        · by_cases hn : isSrcNeg a.1 m₁ ∧ isTgtNeg a.2.1 m₂
-          · have h1 := (Bool.and_eq_true_iff.mp hn.1.2).1
-            have h2 := (Bool.and_eq_true_iff.mp hn.2.2).2
-            exact partLe_trans (partLe_trans h1 (partLe_tauPart hlt_rS hlt_rT hple)) h2
-          · exfalso; apply hanz
-            have h1 : (if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) *
-                (if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 0 := by
-              by_cases h : isSrcPos a.1 m₁
-              · have h' : ¬ isTgtPos a.2.1 m₂ := fun h2 ↦ hp ⟨h, h2⟩
-                simp [h, h']
-              · simp [h]
-            have h2 : (if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0) *
-                (if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 0 := by
-              by_cases h : isSrcNeg a.1 m₁
-              · have h' : ¬ isTgtNeg a.2.1 m₂ := fun h2 ↦ hn ⟨h, h2⟩
-                simp [h, h']
-              · simp [h]
-            rw [h1, h2, add_zero, mul_zero]
-      · simp only [hfl, ↓reduceIte] at hple hanz
-        by_cases hp : isSrcPos a.1 m₁ ∧ isTgtNeg a.2.1 m₂
-        · have h1 := (Bool.and_eq_true_iff.mp hp.1.2).1
-          have h2 := (Bool.and_eq_true_iff.mp hp.2.2).2
-          exact partLe_trans (partLe_trans h1 hple) h2
-        · by_cases hn : isSrcNeg a.1 m₁ ∧ isTgtPos a.2.1 m₂
-          · have h1 := (Bool.and_eq_true_iff.mp hn.1.2).1
-            have h2 := (Bool.and_eq_true_iff.mp hn.2.2).2
-            have hple' := partLe_tauPart hlt_rS hlt_trT hple
-            rw [tauPart_invol hlt_rT] at hple'
-            exact partLe_trans (partLe_trans h1 hple') h2
-          · exfalso; apply hanz
-            have h1 : (if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) *
-                (if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 0 := by
-              by_cases h : isSrcPos a.1 m₁
-              · have h' : ¬ isTgtNeg a.2.1 m₂ := fun h2 ↦ hp ⟨h, h2⟩
-                simp [h, h']
-              · simp [h]
-            have h2 : (if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0) *
-                (if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 0 := by
-              by_cases h : isSrcNeg a.1 m₁
-              · have h' : ¬ isTgtPos a.2.1 m₂ := fun h2 ↦ hn ⟨h, h2⟩
-                simp [h, h']
-              · simp [h]
-            rw [h1, h2, add_zero, mul_zero]
-    · -- 3. Source marginal `∑ m₂, π m₁ m₂ = wS m₁`
-      intro m₁
-      have hswap : ∑ m₂ : Fin 65536, π m₁ m₂ = (arcs.map (fun a ↦ ∑ m₂ : Fin 65536, arcPi a m₁ m₂)).sum := by
-        dsimp only [π]
-        induction arcs with
-        | nil => simp
-        | cons a rest ih => simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, ih]
-      rw [hswap]
-      have harc_sum : ∀ a ∈ arcs, ∑ m₂ : Fin 65536, arcPi a m₁ m₂ =
-          if a.1 = orbLookup orbS m₁.val then ((a.2.2.2 : ℝ) / (D : ℝ)) * (wS m₁ / aMass a.1) else 0 := by
-        intro a ha
-        obtain ⟨hai, haj, _⟩ := harcs a ha
-        by_cases hbm : bMass a.2.1 = 0
-        · -- If `bMass a.2.1 = 0`, then `a.2.2.2 = 0` because all arc weights are ≥ 0 and sum to `bMass a.2.1 = 0`!
-          have h0 : (a.2.2.2 : ℝ) / (D : ℝ) = 0 := by
-            have hle : (a.2.2.2 : ℝ) / (D : ℝ) ≤
-                (arcs.map (fun x ↦ if x.2.1 = a.2.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0)).sum := by
-              have hmem : (a.2.2.2 : ℝ) / (D : ℝ) ∈ arcs.map (fun x ↦ if x.2.1 = a.2.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0) :=
-                List.mem_map.mpr ⟨a, ha, by simp⟩
-              exact List.single_le_sum (fun y hy ↦ by
-                simp only [List.mem_map] at hy; obtain ⟨x, _, rfl⟩ := hy; split_ifs <;> positivity) _ hmem
-            rw [htgt_bal a.2.1 haj, hbm] at hle
-            exact le_antisymm hle (by positivity)
-          simp [arcPi, h0]
-        · have hbP_ne : bPos a.2.1 ≠ 0 := by
-            intro h0
-            have hbN0 : bNeg a.2.1 = 0 := (hbPos_eq_Neg a.2.1 haj).symm.trans h0
-            apply hbm; dsimp only [bMass]
-            apply Finset.sum_eq_zero; intro x _
-            split_ifs with hx
-            · rcases (hOrbT.2.2 x).2 with h1 | h2
-              · exact hbPos_zero a.2.1 x h0 ⟨hx, hx ▸ h1⟩
-              · exact hbNeg_zero a.2.1 x hbN0 ⟨hx, hx ▸ h2⟩
-            · rfl
-          have hbN_ne : bNeg a.2.1 ≠ 0 := by rwa [← hbPos_eq_Neg a.2.1 haj]
-          have hsumP : (∑ m₂ : Fin 65536, if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 1 := by
-            have : (∑ m₂ : Fin 65536, if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = bPos a.2.1 / bPos a.2.1 := by
-              dsimp only [bPos]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
-            rw [this, div_self hbP_ne]
-          have hsumN : (∑ m₂ : Fin 65536, if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 1 := by
-            have : (∑ m₂ : Fin 65536, if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = bNeg a.2.1 / bNeg a.2.1 := by
-              dsimp only [bNeg]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
-            rw [this, div_self hbN_ne]
-          dsimp only [arcPi]
-          rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-          have h1 : (∑ m₂ : Fin 65536, if a.2.2.1 = true then if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0
-              else if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) = 1 := by
-            cases a.2.2.1 <;> simp [hsumP, hsumN]
-          have h2 : (∑ m₂ : Fin 65536, if a.2.2.1 = true then if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0
-              else if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0) = 1 := by
-            cases a.2.2.1 <;> simp [hsumP, hsumN]
-          rw [h1, h2, mul_one, mul_one]
-          have hcomb := hsrc_half_sum a.1 hai m₁
-          have hcalc : ((a.2.2.2 : ℝ) / (D : ℝ) / 2) *
-              ((if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) +
-               (if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0)) =
-              ((a.2.2.2 : ℝ) / (D : ℝ)) *
-              ((if isSrcPos a.1 m₁ then wS m₁ / (2 * aPos a.1) else 0) +
-               (if isSrcNeg a.1 m₁ then wS m₁ / (2 * aNeg a.1) else 0)) := by
-            split_ifs <;> ring
-          rw [hcalc, hcomb]
-          by_cases hEq : a.1 = orbLookup orbS m₁.val
-          · simp only [hEq, ↓reduceIte]
-          · simp only [hEq, ↓reduceIte, Ne.symm hEq, mul_zero]
-      have hmap_eq : arcs.map (fun a ↦ ∑ m₂ : Fin 65536, arcPi a m₁ m₂) =
-          arcs.map (fun a ↦ (if a.1 = orbLookup orbS m₁.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0) *
-            (wS m₁ / aMass (orbLookup orbS m₁.val))) := by
-        apply List.map_congr_left
-        intro a ha
-        rw [harc_sum a ha]
-        by_cases hEq : a.1 = orbLookup orbS m₁.val
-        · simp [hEq]
-        · simp [hEq]
-      rw [hmap_eq]
-      have hmul_sum : ∀ (l : List (ℕ × ℕ × Bool × ℕ)) (c : ℝ),
-          (l.map (fun a ↦ (if a.1 = orbLookup orbS m₁.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0) * c)).sum =
-            (l.map (fun a ↦ if a.1 = orbLookup orbS m₁.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum * c := by
-        intro l c; induction l with
-        | nil => simp
-        | cons x xs ih => simp only [List.map_cons, List.sum_cons, ih]; ring
-      rw [hmul_sum, hsrc_bal _ (hOrbS.2.2 m₁).1]
-      by_cases ha0 : aMass (orbLookup orbS m₁.val) = 0
-      · have hw0 : wS m₁ = 0 := by
-          have hle : wS m₁ ≤ aMass (orbLookup orbS m₁.val) := by
-            have := Finset.single_le_sum (f := fun x ↦ if orbLookup orbS x.val = orbLookup orbS m₁.val then wS x else 0)
-              (fun x _ ↦ by split_ifs; exact hSnn x; exact le_rfl) (Finset.mem_univ m₁)
-            simpa using this
-          linarith [hSnn m₁]
-        simp [ha0, hw0]
-      · exact mul_div_cancel₀ _ ha0
-    · -- 4. Target marginal `∑ m₁, π m₁ m₂ = wT m₂`
-      intro m₂
-      have hswap : ∑ m₁ : Fin 65536, π m₁ m₂ = (arcs.map (fun a ↦ ∑ m₁ : Fin 65536, arcPi a m₁ m₂)).sum := by
-        dsimp only [π]
-        induction arcs with
-        | nil => simp
-        | cons a rest ih => simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, ih]
-      rw [hswap]
-      have harc_sum : ∀ a ∈ arcs, ∑ m₁ : Fin 65536, arcPi a m₁ m₂ =
-          if a.2.1 = orbLookup orbT m₂.val then ((a.2.2.2 : ℝ) / (D : ℝ)) * (wT m₂ / bMass a.2.1) else 0 := by
-        intro a ha
-        obtain ⟨hai, haj, _⟩ := harcs a ha
-        by_cases ham : aMass a.1 = 0
-        · have h0 : (a.2.2.2 : ℝ) / (D : ℝ) = 0 := by
-            have hle : (a.2.2.2 : ℝ) / (D : ℝ) ≤
-                (arcs.map (fun x ↦ if x.1 = a.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0)).sum := by
-              have hmem : (a.2.2.2 : ℝ) / (D : ℝ) ∈ arcs.map (fun x ↦ if x.1 = a.1 then (x.2.2.2 : ℝ) / (D : ℝ) else 0) :=
-                List.mem_map.mpr ⟨a, ha, by simp⟩
-              exact List.single_le_sum (fun y hy ↦ by
-                simp only [List.mem_map] at hy; obtain ⟨x, _, rfl⟩ := hy; split_ifs <;> positivity) _ hmem
-            rw [hsrc_bal a.1 hai, ham] at hle
-            exact le_antisymm hle (by positivity)
-          simp [arcPi, h0]
-        · have haP_ne : aPos a.1 ≠ 0 := by
-            intro h0
-            have haN0 : aNeg a.1 = 0 := (haPos_eq_Neg a.1 hai).symm.trans h0
-            apply ham; dsimp only [aMass]
-            apply Finset.sum_eq_zero; intro x _
-            split_ifs with hx
-            · rcases (hOrbS.2.2 x).2 with h1 | h2
-              · exact haPos_zero a.1 x h0 ⟨hx, hx ▸ h1⟩
-              · exact haNeg_zero a.1 x haN0 ⟨hx, hx ▸ h2⟩
-            · rfl
-          have haN_ne : aNeg a.1 ≠ 0 := by rwa [← haPos_eq_Neg a.1 hai]
-          have hsumP : (∑ m₁ : Fin 65536, if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) = 1 := by
-            have : (∑ m₁ : Fin 65536, if isSrcPos a.1 m₁ then wS m₁ / aPos a.1 else 0) = aPos a.1 / aPos a.1 := by
-              dsimp only [aPos]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
-            rw [this, div_self haP_ne]
-          have hsumN : (∑ m₁ : Fin 65536, if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0) = 1 := by
-            have : (∑ m₁ : Fin 65536, if isSrcNeg a.1 m₁ then wS m₁ / aNeg a.1 else 0) = aNeg a.1 / aNeg a.1 := by
-              dsimp only [aNeg]; rw [Finset.sum_div]; apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
-            rw [this, div_self haN_ne]
-          dsimp only [arcPi]
-          rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul,
-              hsumP, hsumN, one_mul, one_mul]
-          have hcomb := htgt_half_sum a.2.1 haj m₂
-          have hcalc : ((a.2.2.2 : ℝ) / (D : ℝ) / 2) *
-              ((if a.2.2.1 = true then if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0
-                else if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0) +
-               (if a.2.2.1 = true then if isTgtPos a.2.1 m₂ then wT m₂ / bPos a.2.1 else 0
-                else if isTgtNeg a.2.1 m₂ then wT m₂ / bNeg a.2.1 else 0)) =
-              ((a.2.2.2 : ℝ) / (D : ℝ)) *
-              ((if isTgtPos a.2.1 m₂ then wT m₂ / (2 * bPos a.2.1) else 0) +
-               (if isTgtNeg a.2.1 m₂ then wT m₂ / (2 * bNeg a.2.1) else 0)) := by
-            cases a.2.2.1 <;> split_ifs <;> ring
-          rw [hcalc, hcomb]
-          by_cases hEq : a.2.1 = orbLookup orbT m₂.val
-          · simp only [hEq, ↓reduceIte]
-          · simp only [hEq, ↓reduceIte, Ne.symm hEq, mul_zero]
-      have hmap_eq : arcs.map (fun a ↦ ∑ m₁ : Fin 65536, arcPi a m₁ m₂) =
-          arcs.map (fun a ↦ (if a.2.1 = orbLookup orbT m₂.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0) *
-            (wT m₂ / bMass (orbLookup orbT m₂.val))) := by
-        apply List.map_congr_left
-        intro a ha
-        rw [harc_sum a ha]
-        by_cases hEq : a.2.1 = orbLookup orbT m₂.val
-        · simp [hEq]
-        · simp [hEq]
-      rw [hmap_eq]
-      have hmul_sum : ∀ (l : List (ℕ × ℕ × Bool × ℕ)) (c : ℝ),
-          (l.map (fun a ↦ (if a.2.1 = orbLookup orbT m₂.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0) * c)).sum =
-            (l.map (fun a ↦ if a.2.1 = orbLookup orbT m₂.val then (a.2.2.2 : ℝ) / (D : ℝ) else 0)).sum * c := by
-        intro l c; induction l with
-        | nil => simp
-        | cons x xs ih => simp only [List.map_cons, List.sum_cons, ih]; ring
-      rw [hmul_sum, htgt_bal _ (hOrbT.2.2 m₂).1]
-      by_cases hb0 : bMass (orbLookup orbT m₂.val) = 0
-      · have hw0 : wT m₂ = 0 := by
-          have hle : wT m₂ ≤ bMass (orbLookup orbT m₂.val) := by
-            have := Finset.single_le_sum (f := fun x ↦ if orbLookup orbT x.val = orbLookup orbT m₂.val then wT x else 0)
-              (fun x _ ↦ by split_ifs; exact hTnn x; exact le_rfl) (Finset.mem_univ m₂)
-            simpa using this
-          linarith [hTnn m₂]
-        simp [hb0, hw0]
-      · exact mul_div_cancel₀ _ hb0
+      exact ot_arcPi_dom hmp hOrbS hOrbT hai haj hple hanz
+    · exact ot_src_marginal hOrbS hOrbT hSnn hTnn hStau hTtau (fun a ha ↦ ⟨(harcs a ha).1, (harcs a ha).2.1⟩) hsrc_bal htgt_bal
+    · exact ot_tgt_marginal hOrbS hOrbT hSnn hTnn hStau hTtau (fun a ha ↦ ⟨(harcs a ha).1, (harcs a ha).2.1⟩) hsrc_bal htgt_bal
 
 end SquareSite.Upper.OrbitTransport
