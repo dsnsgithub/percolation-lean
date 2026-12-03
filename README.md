@@ -11,14 +11,15 @@ These results are formally proven in Lean.
 The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which aren't formalized, are [0.55855, 0.63345].
 
 ## Auditing the Proof
-[Challenge.lean](Challenge.lean) defines the proved bounds for p_c, only importing `Statements.lean`. 
+[Challenge.lean](Challenge.lean) defines the proved bounds for $p_c$, only importing `Statements.lean`. 
 
-[Statements.lean](Statements.lean) defines the square lattice and p_c using only Mathlib. 
+[Statements.lean](Statements.lean) defines the square lattice and $p_c$ using only Mathlib. 
 
 [Solution.lean](Solution.lean) imports them and supplies the proofs.
 
 Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Quot.sound` and `Classical.choice`. 
-This guarantees that so long as Challenge.lean and Statements.lean are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
+
+This guarantees that so long as [Challenge.lean](Challenge.lean)/[Statements.lean](Statements.lean) are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
 
 ```
 lake exe cache get
