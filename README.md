@@ -19,7 +19,6 @@ Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Q
 
 This guarantees that so long as [Challenge.lean](Challenge.lean)/[Statements.lean](Statements.lean) are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
 
-Run this on a machine with at least 16GB of memory.
 ```
 lake exe cache get
 lake env lake comparator
