@@ -6,13 +6,14 @@ import SquareSite.Duality.Zhang
 import SquareSite.Lower.QueueCoupling
 import SquareSite.Lower.LayerCylinders
 
-/-! ### Algebraic lower bound `0.56267205 ≤ p_c`
+/-! ### Algebraic lower bound `0.5626720542016875 ≤ p_c`
 
 Packages the finite-volume BFS/queue two-layer coupling (`TwoType.jointWeight`,
 `TwoType.sum_layer_jointWeight`, `TwoType.sum_comp_jointWeight`, and
 `TwoType.jointWeight_certificate`) into a `FiniteConditionedCouplings` witness at
-`q₀ = 56267205 / 100000000`, and applies `Comparison.lower_of_finite_conditioned` together
-with Zhang's duality inequality. -/
+`q₀ = 5626720542016875 / 10000000000000000`, the 16-decimal truncation of the exact
+two-type ceiling `q* ≈ 0.5626720542016875`, and applies
+`Comparison.lower_of_finite_conditioned` together with Zhang's duality inequality. -/
 
 open MeasureTheory Set
 open scoped BigOperators ENNReal unitInterval
@@ -449,9 +450,9 @@ private theorem coupledMeasure_ae_cluster (n : ℕ) :
     exact jointWeight_certificate n hcw (occupiedAt q₀I x.1) hpocc
       (fun v ↦ x.2 v ≤ p₀I) hploc hclust
 
-/-- Formally verified lower bound `0.56267205 ≤ p_c`. -/
+/-- Formally verified lower bound `0.5626720542016875 ≤ p_c`. -/
 public theorem algebraic_lower_bound :
-    (56267205 / 100000000 : ℝ) ≤ (criticalProbability : ℝ) := by
+    (5626720542016875 / 10000000000000000 : ℝ) ≤ (criticalProbability : ℝ) := by
   have hfc : FiniteConditionedCouplings q₀I p₀I := fun n ↦
     ⟨coupledMeasure n, coupledMeasure_fst n, coupledMeasure_snd n, coupledMeasure_ae_cluster n⟩
   have hle : (q₀I : ℝ) ≤ (criticalProbability : ℝ) :=

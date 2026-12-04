@@ -9,7 +9,7 @@ public section
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (56267205/100000000 : ℝ) ≤ (criticalProbability : ℝ) :=
+    (5626720542016875/10000000000000000 : ℝ) ≤ (criticalProbability : ℝ) :=
   Comparison.TwoType.algebraic_lower_bound
 
 theorem critical_upper_bound :

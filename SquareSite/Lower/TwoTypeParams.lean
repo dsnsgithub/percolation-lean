@@ -6,12 +6,14 @@ public import Mathlib.Data.Rat.Cast.Lemmas
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
-/-! ### Exact rational parameters and coupling kernels for the `0.56267205` lower bound
+/-! ### Exact rational parameters and coupling kernels for the `0.5626720542016875` lower bound
 
 Implements the two-type `(F, L)` retained-mark laws and explicit monotone coupling kernels
-from Sections 1–4 of `checkerboard_and_layer_coupling.pdf` at `q₀ = 56267205 / 100000000`.
-All nonnegativity, normalization, monotonicity, and marginal identities are verified in exact
-rational arithmetic via `decide +kernel`. -/
+from Sections 1–4 of `checkerboard_and_layer_coupling.pdf` at
+`q₀ = 5626720542016875 / 10000000000000000`, the 16-decimal truncation of the exact ceiling
+`q* ≈ 0.5626720542016875` of the two-type scheme. All nonnegativity, normalization,
+monotonicity, and marginal identities are verified in exact rational arithmetic via
+`decide +kernel`. -/
 
 @[expose] public section
 
@@ -19,19 +21,20 @@ open scoped BigOperators
 
 namespace SquareSite.Comparison.TwoType
 
-/-- Certified rational lower bound `q₀ = 0.56267205`. -/
-def q₀Rat : ℚ := 56267205 / 100000000
+/-- Certified rational lower bound `q₀ = 0.5626720542016875`, the 16-decimal truncation of
+the exact two-type ceiling `q* ≈ 0.5626720542016875`. -/
+def q₀Rat : ℚ := 5626720542016875 / 10000000000000000
 
-/-- Dual two-layer density `p₀ = 1 - q₀ = 0.43732795`. -/
+/-- Dual two-layer density `p₀ = 1 - q₀ = 0.4373279457983125`. -/
 def p₀Rat : ℚ := 1 - q₀Rat
 
 /-- Type `F` (two majority slots allowed) weights `(w, s, c)`. -/
-def wRat : ℚ := 42068051 / 100000000
+def wRat : ℚ := 420680485761232593 / 1000000000000000000
 def sRat : ℚ := 13 / 50
 def cRat : ℚ := 1 - wRat - sRat
 
 /-- Type `L` (at most one majority slot allowed) weights `(v, t, d)`. -/
-def vRat : ℚ := 45255440 / 100000000
+def vRat : ℚ := 452554325591036997 / 1000000000000000000
 def tRat : ℚ := 6 / 25
 def dRat : ℚ := 1 - vRat - tRat
 
