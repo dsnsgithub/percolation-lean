@@ -1,0 +1,802 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\W}{\mathsf{W}}
+\newcommand{\Ss}{\mathsf{S}}
+\newcommand{\Cc}{\mathsf{C}}
+\newcommand{\Ftype}{\mathsf{F}}
+\newcommand{\Ltype}{\mathsf{L}}
+\newcommand{\Ptype}{\mathsf{P}}
+\newcommand{\maj}{\operatorname{maj}}
+\newcommand{\minn}{\operatorname{min}}
+\newcommand{\rev}{\operatorname{rev}}
+\newcommand{\pop}{\operatorname{pop}}
+\newcommand{\avail}{\operatorname{avail}}
+\newcommand{\cat}{\operatorname{cat}}
+\newcommand{\typ}{\operatorname{typ}}
+
+\title{\bfseries Formally verified bounds $0.56275 \le p_c \le 0.6232267$\\
+for site percolation on the square lattice}
+\author{Dominic Seung}
+\date{December 4, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+For independent nearest-neighbor site percolation on the infinite square lattice $S = (\Z^2, E_4)$, we prove from first principles that the critical probability $p_c(S)$ satisfies
+\[
+  \frac{2251}{4000} = 0.56275 \;\le\; p_c(S) \;\le\; 0.6232267 = \frac{6232267}{10000000},
+\]
+narrowing the certified interval width to $0.0604767$. The paper is entirely self-contained: no external theorems or literature citations are invoked, and every proof stands independently without requiring any computer proof assistant. All foundational ingredients---planar rectangle crossing duality, positive correlation of increasing events, the shift-ergodic zero--one law, uniqueness of the infinite open cluster, the matching-lattice duality inequality $p_c(S) + p_c(S^*) \ge 1$, and sharpness of the phase transition yielding finite subcritical susceptibility---are proved in full.
+
+For the lower bound $p_c(S) \ge 0.56275$, we couple percolation on $S$ to a two-layer spanning subgraph $L$ of the matching lattice $S^*$ via a three-type $(\Ftype, \Ltype, \Ptype)$ retained-mark breadth-first queue exploration that tracks correlated sibling pairs and exploits shared-parent reachability and slot reductions through seventeen explicit exact rational monotone Markov kernels. For the upper bound $p_c(S) \le 0.6232267$, we embed $S^*$ onto the even sublattice $B \subset \Z^2$ via the checkerboard-matching isomorphism $\psi(i,j)=(i-j,i+j)$ and prove a Fresh-$A$-Site Exploration Lemma whose local domination step on $\{0,1\}^5$ is certified by an explicit closed-form $19$-edge mirror-symmetric Hasse-diagram polynomial flow. Every algebraic identity and rational inequality in both halves can be independently reproduced directly from the explicit formulas and tables printed herein. In addition, both bounds and all foundational lemmas have been formally verified end-to-end in Lean~4 against Mathlib using only standard axioms (\url{https://github.com/dsnsgithub/percolation-lean}).
+\end{abstract}
+
+\section{Main theorem and architecture of the proof}
+
+Let $S = (\Z^2, E_4)$ denote the infinite square lattice, with vertex set $\Z^2$ and nearest-neighbor adjacency $x \sim y$ whenever $\|x - y\|_1 = |x_1 - y_1| + |x_2 - y_2| = 1$. Let $S^* = (\Z^2, E_8)$ denote the matching lattice obtained by adjoining both diagonals of every unit square, so $x \sim_* y$ whenever $x \neq y$ and $\|x - y\|_\infty = \max(|x_1 - y_1|, |x_2 - y_2|) = 1$.
+
+Endow the configuration space $\Omega = [0,1]^{\Z^2}$ with the product Lebesgue measure $\PP = \bigotimes_{z \in \Z^2} \mathrm{Unif}[0,1]$. For a density parameter $p \in [0,1]$ and $\omega \in \Omega$, call a site $z \in \Z^2$ \emph{open at level $p$} if $\omega(z) \le p$, and \emph{closed} otherwise. Write $x \xleftrightarrow{S} y$ (respectively $x \xleftrightarrow{S^*} y$) if there is a finite path of open sites from $x$ to $y$ in $S$ (respectively $S^*$), and let $C_0 = \{z \in \Z^2 : 0 \xleftrightarrow{S} z\}$ be the open cluster of the origin $0 = (0,0)$ in $S$. Define the percolation probabilities
+\[
+  \theta_S(p) = \PP\big(|C_0| = \infty \text{ at level } p\big),
+  \qquad
+  \theta_{S^*}(p) = \PP\big(|C_0^*| = \infty \text{ at level } p\big),
+\]
+and the critical probabilities
+\[
+  p_c(S) = \inf\{p \in [0,1] : \theta_S(p) > 0\},
+  \qquad
+  p_c(S^*) = \inf\{p \in [0,1] : \theta_{S^*}(p) > 0\}.
+\]
+Since $\theta_S(1) = \theta_{S^*}(1) = 1$, both infima are taken over nonempty subsets of $[0,1]$, and by monotone coupling through the shared uniform marks $\omega$, both $\theta_S$ and $\theta_{S^*}$ are nondecreasing in $p$.
+
+\begin{theorem}[Main theorem]\label{thm:main}
+For independent nearest-neighbor site percolation on the infinite square lattice $S = (\Z^2, E_4)$,
+\begin{equation}\label{eq:main}
+  \frac{2251}{4000} = 0.56275 \;\le\; p_c(S) \;\le\; 0.6232267 = \frac{6232267}{10000000}.
+\end{equation}
+\end{theorem}
+
+Throughout this paper, every terminating decimal used as a certificate parameter or bound endpoint represents an exact rational number. The proof of Theorem~\ref{thm:main} is organized into four self-contained parts:
+
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Foundations (Section~\ref{sec:foundations}).} We establish from scratch: (a) planar rectangle crossing duality $\mathrm{cross}_n(p) + \mathrm{starCross}_n(1-p) = 1$; (b) positive correlation of increasing events, the shift-ergodic zero--one law, uniqueness of the infinite open cluster, and matching-lattice duality $p_c(S) + p_c(S^*) \ge 1$; and (c) sharpness of the phase transition via the wired-boundary differential inequality, yielding $\EE_p[|C_0|] < \infty$ and $n\,\PP_p(|C_0| \ge n) \to 0$ for every $p < p_c(S)$.
+  \item \textbf{Lower bound $p_c(S) \ge 0.56275$ (Section~\ref{sec:lower}).} We embed a two-layer graph $L$ into $S^*$ and run a three-type $(\Ftype, \Ltype, \Ptype)$ FIFO queue exploration with retained layer marks. All seventeen required monotone couplings (ten single-site, one Stage~1 diagonal thinning, and six symmetric pair kernels built by a single $21$-move greedy schedule) are explicitly given and verified in exact rational arithmetic at $q_0 = 2251/4000$.
+  \item \textbf{Upper bound $p_c(S) \le 0.6232267$ (Section~\ref{sec:upper}).} We map $S^*$ onto the even sublattice $B \subset \Z^2$ via $\psi(i,j)=(i-j,i+j)$ and prove a finite-set exploration induction bounding $S^*$-reachability at density $1-u_0$ by $S$-reachability at density $u_0$. Each local step on at most five $B$-sites is certified by an explicit closed-form $19$-edge mirror-symmetric Hasse-diagram polynomial flow on $\{0,1\}^5$ that satisfies exact symbolic flow conservation for all $u \in \R$ and is strictly positive at $u_0 = 6232267/10000000$. Combining this domination with planar rectangle crossing duality and subcritical scaled-tail decay yields $p_c(S) \le u_0$.
+  \item \textbf{Exact reproducibility protocol (Section~\ref{sec:repro}).} We summarize the finite exact-arithmetic verification checklist enabling any reader to reproduce both halves from the printed formulas alone.
+\end{enumerate}
+
+%======================================================================
+\section{Self-contained percolation foundations}\label{sec:foundations}
+%======================================================================
+
+For a finite set of sites $D \subset \Z^2$, a density $p \in [0,1]$, and a real-valued function $f : 2^D \to \R$, write the finite Bernoulli expectation (or mask mean) as
+\[
+  \calM_D(p; f) := \sum_{A \subseteq D} p^{|A|}(1-p)^{|D \setminus A|} f(A).
+\]
+Notice that $\calM_D(p; f) = \EE_p[f(\{z \in D : z \text{ is open}\})]$, is a polynomial in $p$, splits over disjoint unions $D = D_1 \sqcup D_2$ as $\calM_{D_1 \sqcup D_2}(p; f) = \calM_{D_1}(p; A_1 \mapsto \calM_{D_2}(p; A_2 \mapsto f(A_1 \cup A_2)))$, and is nondecreasing in $p$ whenever $f$ is nondecreasing with respect to subset inclusion.
+
+\subsection{Planar rectangle crossing duality}
+
+For integers $m, n \ge 0$, let $R_{m,n} = \{0,\dots,m\} \times \{0,\dots,n\} \subset \Z^2$. Given a coloring $\sigma : R_{m,n} \to \{0,1\}$ (where $1$ means open and $0$ means closed):
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item an \emph{open LR-crossing} is an $S$-path $z_0, z_1, \dots, z_k$ in $R_{m,n}$ of open sites with $z_0 \in \{0\}\times\{0,\dots,n\}$ and $z_k \in \{m\}\times\{0,\dots,n\}$;
+  \item a \emph{closed $*$-BT-crossing} is an $S^*$-path $w_0, w_1, \dots, w_\ell$ in $R_{m,n}$ of closed sites with $w_0 \in \{0,\dots,m\}\times\{0\}$ and $w_\ell \in \{0,\dots,m\}\times\{n\}$.
+\end{itemize}
+
+\begin{proposition}[Planar rectangle crossing dichotomy]\label{prop:rect-duality}
+For every $m, n \ge 0$ and every coloring $\sigma : R_{m,n} \to \{0,1\}$, exactly one of the following holds: $R_{m,n}$ admits an open LR-crossing, or $R_{m,n}$ admits a closed $*$-BT-crossing. Consequently, for every $n \ge 0$ and $p \in [0,1]$, letting $\mathrm{cross}_n(p)$ be the probability of an open LR-crossing of $R_{n,n}$ at density $p$ and $\mathrm{starCross}_n(1-p)$ be the probability of a closed $*$-BT-crossing of $R_{n,n}$ at density $p$ (equivalently, an open $*$-BT-crossing at density $1-p$),
+\begin{equation}\label{eq:rect-duality}
+  \mathrm{cross}_n(p) + \mathrm{starCross}_n(1-p) = 1.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+\emph{Existence (boundary-walk parity).} Extend $\sigma$ to the framed board $\widetilde{R} = \{-1,\dots,m+1\} \times \{-1,\dots,n+1\}$ by setting $\sigma(x,y) = 1$ on the left and right borders $x \in \{-1, m+1\}$ ($0 \le y \le n$) and $\sigma(x,y) = 0$ on the bottom and top borders $y \in \{-1, n+1\}$ ($0 \le x \le m$); omit the four outer corner sites $(-1,-1), (m+1,-1), (-1,n+1), (m+1,n+1)$. Consider the dual grid of half-integer vertices $V^* = \{-1/2, 1/2, \dots, m+1/2\} \times \{-1/2, 1/2, \dots, n+1/2\}$. Define an undirected graph $G_\sigma$ on $V^*$ by placing an edge between two adjacent dual vertices $u, v \in V^*$ whenever the two sites of $\widetilde{R}$ separated by the dual segment $uv$ have opposite colors ($1$ and $0$).
+
+Check the degree of every $v \in V^*$ in $G_\sigma$:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item At the four outer corners of $V^*$, namely $(-1/2,-1/2)$, $(m+1/2,-1/2)$, $(-1/2,n+1/2)$, and $(m+1/2,n+1/2)$, the two adjacent border sites have opposite colors ($1$ on the vertical border, $0$ on the horizontal border). Inside the corner square, the single interior corner site of $R_{m,n}$ shares a color with one border and differs from the other, so every outer corner vertex of $V^*$ has degree $1$ in $G_\sigma$.
+  \item At every non-corner vertex $v \in V^*$, the four surrounding sites of $\widetilde{R}$ form a cyclic sequence of four bits in $\{0,1\}$, which has $0$, $2$, or $4$ color transitions. If there are $4$ transitions (a checkerboard $2\times 2$ square with alternating $1,0,1,0$), resolve $v$ by splitting it into two degree-$2$ vertices connecting the pairs of incident transitions that keep the two diagonal $0$-sites on the same side and separate the two diagonal $1$-sites. Thus every non-corner vertex of $G_\sigma$ has degree $0$ or $2$.
+\end{itemize}
+Therefore, the connected component of the bottom-left corner $(-1/2,-1/2)$ in $G_\sigma$ is a simple path terminating at one of the other three corners of $V^*$. Because each step keeps $1$-sites strictly on one side and $0$-sites strictly on the other (with diagonal steps permitted only between $0$-sites across checkerboard resolutions):
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item if the path ends at $(m+1/2,-1/2)$, the $1$-sites immediately adjacent to the $1$-side of the path form an open nearest-neighbor LR-crossing of $R_{m,n}$;
+  \item if the path ends at $(-1/2,n+1/2)$ or $(m+1/2,n+1/2)$, the $0$-sites immediately adjacent to the $0$-side of the path form a closed $*$-BT-crossing of $R_{m,n}$.
+\end{itemize}
+Hence at least one of the two crossings exists.
+
+\emph{Mutual exclusion.} Suppose toward a contradiction that $R_{m,n}$ admits both a simple open LR-crossing $\gamma = (z_0,\dots,z_k)$ and a simple closed $*$-BT-crossing $\delta = (w_0,\dots,w_\ell)$. Interpolate $\gamma$ and $\delta$ as piecewise-linear curves $\widehat{\gamma}, \widehat{\delta} \subset [0,m]\times[0,n]$. Since $\gamma$ uses only axis-aligned unit segments and $\delta$ uses horizontal, vertical, and diagonal unit segments, $\widehat{\gamma}$ and $\widehat{\delta}$ cannot share a vertex (their colors differ) and cannot cross in the interior of a segment (every diagonal of a unit square lies strictly inside the open unit square and never meets the open interior of its four boundary edges).
+
+Triangulate $[0,m]\times[0,n]$ by inserting into each unit square any diagonal used by $\delta$ (at most one diagonal per unit square, since $\delta$ is a simple path; if $\delta$ uses both diagonals of a square, shortcutting around the shared corner produces a shorter simple closed $*$-BT-crossing using at most one diagonal per square) and an arbitrary diagonal in remaining squares. On this planar triangulation, every vertex of $\gamma$ is open and every vertex of $\delta$ is closed, so $\widehat{\gamma}$ is a simple polygonal arc in the $1$-skeleton joining $\{0\}\times[0,n]$ to $\{m\}\times[0,n]$ that is disjoint from $\widehat{\delta}$. Computing the $\Z/2\Z$ intersection number of any path from $[0,m]\times\{0\}$ to $[0,m]\times\{n\}$ with the relative $1$-cycle $\widehat{\gamma}$ (by summing oriented crossings over the triangles of the triangulation, where every interior triangle contributes $0 \pmod 2$ and the two endpoints of $\widehat{\gamma}$ lie on opposite vertical sides) shows that $\widehat{\gamma}$ separates $[0,m]\times\{0\}$ from $[0,m]\times\{n\}$ in $[0,m]\times[0,n]$, contradicting the connectedness of $\widehat{\delta} \subset [0,m]\times[0,n] \setminus \widehat{\gamma}$.
+
+Taking probabilities over $\{0,1\}^{R_{n,n}}$ yields \eqref{eq:rect-duality}.
+\end{proof}
+
+\subsection{Positive correlation, cluster uniqueness, and \texorpdfstring{$p_c(S) + p_c(S^*) \ge 1$}{pc(S) + pc(S*) >= 1}}
+
+An event $E \subseteq \Omega$ is \emph{increasing} (at level $p$) if whenever $\omega \in E$ and $\omega'(z) \le \omega(z)$ for all $z \in \Z^2$ (so every open site of $\omega$ remains open in $\omega'$), we have $\omega' \in E$; it is \emph{decreasing} if its complement is increasing.
+
+\begin{lemma}[Positive correlation of increasing events]\label{lem:harris}
+For any finite set $D \subset \Z^2$, any $p \in [0,1]$, and any two increasing functions $f, g : 2^D \to [0,\infty)$,
+\[
+  \calM_D(p; fg) \;\ge\; \calM_D(p; f)\,\calM_D(p; g).
+\]
+Consequently, $\PP(A \cap B) \ge \PP(A)\PP(B)$ for any two increasing measurable events $A, B$, and likewise for any two decreasing measurable events.
+\end{lemma}
+
+\begin{proof}
+We induct on $|D|$. For $|D| = 0$, both sides equal $f(\emptyset)g(\emptyset)$. For $|D| \ge 1$, pick $z \in D$ and write $D' = D \setminus \{z\}$. For $A' \subseteq D'$, define $f_1(A') = f(A' \cup \{z\})$, $f_0(A') = f(A')$, and similarly $g_1, g_0$. By the induction hypothesis on $D'$, $\calM_{D'}(p; f_i g_i) \ge \calM_{D'}(p; f_i)\,\calM_{D'}(p; g_i)$ for $i \in \{0,1\}$. Letting $\bar f_i = \calM_{D'}(p; f_i)$ and $\bar g_i = \calM_{D'}(p; g_i)$, monotonicity gives $\bar f_1 \ge \bar f_0$ and $\bar g_1 \ge \bar g_0$, whence
+\begin{align*}
+  \calM_D(p; fg) - \calM_D(p; f)\calM_D(p; g)
+  &\ge \big(p \bar f_1 \bar g_1 + (1-p)\bar f_0 \bar g_0\big) - \big(p\bar f_1 + (1-p)\bar f_0\big)\big(p\bar g_1 + (1-p)\bar g_0\big) \\
+  &= p(1-p)(\bar f_1 - \bar f_0)(\bar g_1 - \bar g_0) \;\ge\; 0.
+\end{align*}
+For general increasing measurable events $A, B$, the conditional expectations $\EE[\1_A \mid \calF_{B_N}]$ and $\EE[\1_B \mid \calF_{B_N}]$ on finite boxes $B_N = [-N,N]^2$ are increasing functions of the finitely many sites in $B_N$, so the finite inequality yields $\EE[\EE[\1_A \mid \calF_{B_N}]\EE[\1_B \mid \calF_{B_N}]] \ge \PP(A)\PP(B)$, and martingale convergence as $N \to \infty$ gives $\PP(A \cap B) \ge \PP(A)\PP(B)$.
+\end{proof}
+
+\begin{lemma}[Shift-ergodic zero--one law]\label{lem:zero-one}
+Let $T_e : \Omega \to \Omega$ be the shift $(T_e \omega)(z) = \omega(z + e_1)$. If $E \subseteq \Omega$ is measurable and satisfies $T_e^{-1}(E) = E$, then $\PP(E) \in \{0,1\}$.
+\end{lemma}
+
+\begin{proof}
+For any $\varepsilon > 0$, choose a finite-cylinder event $C$ depending on a finite set $D \subset \Z^2$ such that $\PP(E \triangle C) < \varepsilon$. Choose $k \in \N$ large enough that $D$ and $D + k e_1$ are disjoint, so $C$ and $T_e^{-k}(C)$ are independent and $\PP(C \cap T_e^{-k}(C)) = \PP(C)^2$. Because $T_e$ preserves $\PP$ and $T_e^{-k}(E) = E$,
+\[
+  |\PP(E) - \PP(C)^2| = |\PP(E \cap T_e^{-k}(E)) - \PP(C \cap T_e^{-k}(C))| \le \PP(E \triangle C) + \PP(T_e^{-k}(E) \triangle T_e^{-k}(C)) < 2\varepsilon.
+\]
+Letting $\varepsilon \to 0$ gives $\PP(E) = \PP(E)^2$, hence $\PP(E) \in \{0,1\}$.
+\end{proof}
+
+\begin{lemma}[Uniqueness of the infinite open cluster]\label{lem:uniqueness}
+For every $p \in (0,1)$, the number $N_\infty$ of infinite open clusters of $S$ at level $p$ is almost surely at most $1$.
+\end{lemma}
+
+\begin{proof}
+Because $\{N_\infty = k\}$ is shift-invariant, Lemma~\ref{lem:zero-one} implies $N_\infty = k$ almost surely for a constant $k \in \{0, 1, 2, \dots, \infty\}$. If $2 \le k < \infty$, choose $L \in \N$ large enough that with positive probability the box $B_L = [-L,L]^2$ intersects at least two distinct infinite open clusters. Forcing every site in $B_L$ open is independent of the configuration outside $B_L$, has probability $p^{|B_L|} > 0$, and merges those clusters into one, giving $\PP(N_\infty \le k - 1) > 0$, a contradiction.
+
+Thus assume $k = \infty$. Choose $L \in \N$ large enough that with positive probability at least three distinct infinite open clusters intersect the exterior boundary $\partial B_L$ of $B_L = [-L,L]^2$. Call a box $B_L(z) = z + B_L$ a \emph{cut-hub} if all sites in $B_L(z)$ are open and removing $B_L(z)$ splits its infinite open cluster into at least three distinct infinite connected components. Conditioning on at least three infinite open clusters touching $\partial B_L$ and opening all sites of $B_L$ shows $\alpha := \PP(B_L(0) \text{ is a cut-hub}) > 0$.
+
+For any integer $M > 2L$, let $S_M = \{z \in (2L+1)\Z^2 : B_L(z) \subset B_M\}$; the translates $B_L(z)$ for $z \in S_M$ are pairwise disjoint inside $B_M$, and $|S_M| = \lfloor \frac{2M+1}{2L+1} \rfloor^2$. By translation invariance, the expected number of cut-hubs in $S_M$ equals $\alpha |S_M|$. On the other hand, we establish the deterministic graph-theoretic inequality: in any finite graph $G$ with boundary $W \subset V(G)$, if $H$ is a family of pairwise disjoint connected subgraphs such that removing any $h \in H$ disconnects its component in $G$ into at least three components each meeting $W$, then $|H| + 2 \le |W|$ (for $|H| \ge 1$). We induct on $|H|$: for $|H| = 1$, removing the single $h \in H$ yields at least three components meeting $W$, so $|W| \ge 3 = |H| + 2$. For $|H| \ge 2$, choose $h \in H$ and let $C_1, \dots, C_r$ ($r \ge 3$) be the components of $G \setminus h$ meeting $W$. Any $h' \in H \setminus \{h\}$ lies in some $C_i$, and contracting $h$ together with all other $C_j$ ($j \neq i$) into a single auxiliary boundary vertex $v_h$ preserves the cut-hub property of $H \cap C_i$ inside $C_i \cup \{v_h\}$ with boundary $(W \cap C_i) \cup \{v_h\}$. By the induction hypothesis, $|H \cap C_i| + 2 \le |W \cap C_i| + 1$ whenever $H \cap C_i \neq \emptyset$, while $|W \cap C_i| \ge 1$ whenever $H \cap C_i = \emptyset$. Summing over $i=1,\dots,r$ gives
+\[
+  |H| = 1 + \sum_{i=1}^r |H \cap C_i| \le 1 + \sum_{i=1}^r (|W \cap C_i| - 1) = |W| + 1 - r \le |W| - 2.
+\]
+Applying this inequality to the open subgraph in $B_M$ with boundary $W = \partial B_M$ shows that the number of cut-hubs in $S_M$ is deterministically at most $|\partial B_M| = 8M$. Taking expectations yields $\alpha \lfloor \frac{2M+1}{2L+1}\rfloor^2 \le 8M$ for every $M > 2L$, which fails for large $M$ since $\alpha > 0$. Hence $N_\infty \le 1$ almost surely.
+\end{proof}
+
+\begin{proposition}[Matching-lattice duality inequality]\label{prop:duality-sum}
+For independent site percolation on $S$ and $S^*$,
+\begin{equation}\label{eq:duality-sum}
+  p_c(S) + p_c(S^*) \;\ge\; 1.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Suppose toward a contradiction that $p_c(S) + p_c(S^*) < 1$. Choose $p \in (0,1)$ with $p_c(S) < p$ and $p_c(S^*) < 1 - p$, so both $\theta_S(p) > 0$ and $\theta_{S^*}(1-p) > 0$. By Lemma~\ref{lem:zero-one}, at level $p$ there is almost surely an infinite open $S$-cluster and almost surely an infinite closed $S^*$-cluster.
+
+For $N \ge 1$, let $B_N = [-N,N]^2$, and let $E_N^{\text{top}}, E_N^{\text{bot}}, E_N^{\text{left}}, E_N^{\text{right}}$ denote the events that the corresponding side of $\partial B_N$ is connected to $\infty$ by an open $S$-path in $\Z^2 \setminus (-N,N)^2$; let $F_N^{\text{top}}, F_N^{\text{bot}}, F_N^{\text{left}}, F_N^{\text{right}}$ denote the corresponding events for closed $S^*$-paths in $\Z^2 \setminus (-N,N)^2$. Because the increasing union over $N \ge 1$ of the events $\{B_N \text{ meets an infinite open } S\text{-cluster}\}$ has probability $1$, and the four sides have equal probability by $90^\circ$-rotational symmetry, Lemma~\ref{lem:harris} applied to the decreasing complements gives
+\[
+  \PP\big((E_N^{\text{top}})^c\big)^4 \le \PP\big(\text{no side of } \partial B_N \text{ has an open } S\text{-arm to } \infty\big) \xrightarrow[N\to\infty]{} 0.
+\]
+Hence $\PP(E_N^{\text{left}}) = \PP(E_N^{\text{right}}) \to 1$, and symmetrically $\PP(F_N^{\text{top}}) = \PP(F_N^{\text{bot}}) \to 1$. Choose $N$ large enough that $\PP(E_{N+1}^{\text{left}}), \PP(E_{N+1}^{\text{right}}), \PP(F_{N+1}^{\text{top}}), \PP(F_{N+1}^{\text{bot}}) > 7/8$. Then
+\[
+  G_{N+1} := E_{N+1}^{\text{left}} \cap E_{N+1}^{\text{right}} \cap F_{N+1}^{\text{top}} \cap F_{N+1}^{\text{bot}}
+\]
+satisfies $\PP(G_{N+1}) > 1 - 4(1/8) = 1/2 > 0$ and depends only on sites outside $B_N$. Forcing all sites of $B_N$ closed is independent of $G_{N+1}$ and has probability $(1-p)^{|B_N|} > 0$. On the positive-probability event $G_{N+1} \cap \{\text{all sites of } B_N \text{ closed}\}$, the top and bottom closed $S^*$-arms join through $B_N$ to form a doubly infinite closed $S^*$-barrier separating the plane into left and right regions. By planar exclusion (Proposition~\ref{prop:rect-duality} on arbitrarily large boxes containing $B_N$), no open $S$-path can cross this closed $S^*$-barrier, so the left and right open $S$-arms belong to two distinct infinite open $S$-clusters, contradicting Lemma~\ref{lem:uniqueness}.
+\end{proof}
+
+\subsection{Sharpness of the phase transition and subcritical scaled tail}
+
+For any finite set $D \subset \Z^2$ containing the origin $0$, define:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item the \emph{interior open cluster} $C_D(\omega) = \{z \in D : 0 \xleftrightarrow{S\text{ in }D} z\}$;
+  \item the \emph{exit boundary} $\Delta_D(\omega) = \{x \in \Z^2 \setminus D : \exists\, y \in C_D(\omega),\, x \sim y\}$;
+  \item the \emph{expected exit cost} $\varphi_p(D) := p\,\EE_p[|\Delta_D|] = \sum_{x \in \partial_{\mathrm{ext}} D} p\,\PP_p\big(0 \xleftrightarrow{S\text{ in }D} N(x) \cap D\big)$, where $\partial_{\mathrm{ext}} D = \{x \notin D : \exists\, y \in D,\, x \sim y\}$;
+  \item the \emph{wired-boundary escape probability} $\theta_D(p) := \PP_p\big(\Delta_D \neq \emptyset\big)$.
+\end{itemize}
+Clearly $\varphi_p(D)$ is nondecreasing in $p$.
+
+\begin{lemma}[Wired-boundary differential inequality]\label{lem:diff-ineq}
+Let $D \subset \Z^2$ be finite with $0 \in D$, and let $p \in (0,1)$. If $\varphi_p(S) \ge 1$ for every finite $S \subseteq D$ containing $0$, then
+\begin{equation}\label{eq:diff-ineq}
+  (1 - p)\,\frac{d}{dp}\theta_D(p) \;\ge\; 1 - \theta_D(p).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $\theta_D(p) = \calM_D(p; \1_{\{\Delta_D \neq \emptyset\}})$ is a polynomial in $p$, differentiating term-by-term yields
+\[
+  \frac{d}{dp}\theta_D(p) = \sum_{z \in D} \PP_p\big(z \text{ is pivotal for } \{\Delta_D \neq \emptyset\}\big),
+\]
+where $z \in D$ is \emph{pivotal} for an increasing event $E$ if adding $z$ to the open set puts the configuration in $E$ while removing $z$ puts it in $E^c$. Because pivotality of $z$ is independent of $\omega(z)$, we have $\PP_p(z \text{ pivotal}, z \text{ closed}) = (1-p)\,\PP_p(z \text{ pivotal})$, so
+\[
+  (1-p)\,\frac{d}{dp}\theta_D(p) = \EE_p\big[\,\big|\{z \in D : z \text{ is closed and pivotal for } \Delta_D \neq \emptyset\}\big|\,\big].
+\]
+Now expose sites of $D$ inward from $\Z^2 \setminus D$: let $R \subseteq D$ be the set of all sites in $D$ connected to $\Z^2 \setminus D$ by a path of open sites in $D$ (meaning the path starts at a site in $D$ adjacent to $\Z^2 \setminus D$), and let $\partial_{\mathrm{int}} R = \{z \in D \setminus R : N(z) \cap R \neq \emptyset \text{ or } N(z) \not\subseteq D\}$ be the closed boundary separating $R$ from the remaining unrevealed set $S := D \setminus (R \cup \partial_{\mathrm{int}} R)$. Conditioning on the exact realization of $R$ determines precisely that every site in $R$ is open and every site in $\partial_{\mathrm{int}} R$ is closed, while leaving the states of all sites in $S$ completely unrevealed and i.i.d.\ $\mathrm{Bernoulli}(p)$.
+
+Moreover, the event $\{\Delta_D = \emptyset\}$ is identical to $\{0 \notin R\}$ (if $0 \in R$, then $0$ is open and connected inside $D$ to $\Z^2 \setminus D$, so $\Delta_D \neq \emptyset$; conversely, if $\Delta_D \neq \emptyset$, then $0$ belongs to $R$). Conditional on any realization of $R$ with $0 \notin R$:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item if $0 \in \partial_{\mathrm{int}} R$, then $0$ is closed and adjacent either to $R$ or directly to $\Z^2 \setminus D$, so opening $0$ forces $\Delta_D \neq \emptyset$; hence $0$ is itself a closed pivotal site, giving at least $1$ closed pivotal site deterministically;
+  \item if $0 \in S$, then every site $x \in \Delta_S$ (adjacent to the interior open cluster $C_S$ of $0$ inside $S$ and outside $S$) must belong to $\partial_{\mathrm{int}} R$ (by definition of $S$, no site of $S$ is adjacent to $R$ or to $\Z^2 \setminus D$). Thus every $x \in \Delta_S$ is closed, adjacent to $C_S$, and adjacent to $R \cup (\Z^2 \setminus D)$, which makes $x$ closed and pivotal for $\{\Delta_D \neq \emptyset\}$. Taking the conditional expectation over the unrevealed i.i.d.\ $\mathrm{Bernoulli}(p)$ sites in $S$ gives an expected number of closed pivotal sites at least $\EE_p[|\Delta_S|] \ge p\,\EE_p[|\Delta_S|] = \varphi_p(S) \ge 1$.
+\end{itemize}
+Averaging over all realizations of $R$ with $0 \notin R$ (total probability $\PP_p(\Delta_D = \emptyset) = 1 - \theta_D(p)$) establishes \eqref{eq:diff-ineq}.
+\end{proof}
+
+\begin{proposition}[Sharpness and subcritical scaled tail]\label{prop:sharpness}
+For every $p \in [0,1]$:
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item If $p < p_c(S)$, there exists a finite set $D \subset \Z^2$ with $0 \in D$ such that $\varphi_p(D) < 1$.
+  \item If a finite set $D \ni 0$ satisfies $\varphi_p(D) < 1$, then
+  \[
+    \sum_{z \in \Z^2} \PP_p(0 \xleftrightarrow{S} z) \;\le\; \frac{|D|}{1 - \varphi_p(D)} \;<\; \infty,
+  \]
+  and consequently $\lim_{n \to \infty} n\,\PP_p(|C_0| \ge n) = 0$ and $\lim_{n \to \infty} \mathrm{cross}_n(p) = 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Suppose toward a contradiction that $p < p_c(S)$ and $\varphi_p(S) \ge 1$ for every finite $S \ni 0$. Pick any $t \in (p, p_c(S))$. By monotonicity of $\varphi_\cdot(S)$, we have $\varphi_s(S) \ge 1$ for all $s \in [p, t]$ and all finite $S \ni 0$. For any finite $D \ni 0$, Lemma~\ref{lem:diff-ineq} gives
+\[
+  \frac{d}{ds}\left(\frac{1 - \theta_D(s)}{1 - s}\right) = \frac{1 - \theta_D(s) - (1-s)\theta_D'(s)}{(1-s)^2} \;\le\; 0 \qquad \forall\, s \in [p, t].
+\]
+Hence $\frac{1 - \theta_D(t)}{1 - t} \le \frac{1 - \theta_D(p)}{1 - p} \le \frac{1}{1-p}$, which rearranges to $\theta_D(t) \ge \frac{t - p}{1 - p}$. Taking $D = \{z \in \Z^2 : \|z\|_1 \le n\}$ and letting $n \to \infty$ gives $\theta_S(t) = \lim_{n\to\infty} \theta_D(t) \ge \frac{t-p}{1-p} > 0$, contradicting $t < p_c(S)$.
+
+(2) Suppose $D \ni 0$ is finite with $\varphi_p(D) < 1$. For any site $z \in \Z^2 \setminus D$, if $0 \xleftrightarrow{S} z$, then the open path from $0$ to $z$ must exit $D$ at some first site $x \in \Delta_D$; this site $x$ is open and connected to $z$ by an open path avoiding $C_D \cup (\partial_{\mathrm{ext}} C_D \cap D)$. Conditioning on the realization $K = C_D$ (which reveals only $K$ and $\partial_{\mathrm{ext}} K \cap D$ and is independent of all sites outside $K \cup (\partial_{\mathrm{ext}} K \cap D)$, including $x$ and all of $\Z^2 \setminus D$), every $x \in \Delta_D$ is open with probability $p$ and reaches $z$ outside the revealed region with probability at most $\PP_p(x \xleftrightarrow{S} z) = \PP_p(0 \xleftrightarrow{S} z - x)$. Summing over $x \in \Delta_D$ and averaging over $K$ yields, for every $z \notin D$,
+\[
+  \PP_p(0 \xleftrightarrow{S} z) \;\le\; \sum_{x \in \partial_{\mathrm{ext}} D} p\,\PP_p(x \in \Delta_D)\,\PP_p(0 \xleftrightarrow{S} z - x).
+\]
+For any finite $F \subset \Z^2$, let $M_F = \sup_{w \in \Z^2} \sum_{z \in F} \PP_p(0 \xleftrightarrow{S} z - w)$. Summing over $z \in F \setminus D$ and bounding $\PP_p(0 \xleftrightarrow{S} z) \le 1$ on $F \cap D$ gives
+\[
+  \sum_{z \in F} \PP_p(0 \xleftrightarrow{S} z) \;\le\; |D| + \sum_{x \in \partial_{\mathrm{ext}} D} p\,\PP_p(x \in \Delta_D) \sum_{z \in F} \PP_p(0 \xleftrightarrow{S} z - x) \;\le\; |D| + \varphi_p(D)\,M_F.
+\]
+The same bound applies to every translate $F - w$, so taking the supremum over $w \in \Z^2$ yields $M_F \le |D| + \varphi_p(D) M_F$, hence $M_F \le |D|/(1 - \varphi_p(D))$. Taking the supremum over finite $F \subset \Z^2$ gives
+\[
+  \sum_{n=0}^{\infty} \PP_p(|C_0| > n) = \EE_p[|C_0|] = \sum_{z \in \Z^2} \PP_p(0 \xleftrightarrow{S} z) \;\le\; \frac{|D|}{1 - \varphi_p(D)} < \infty.
+\]
+Because $a_n := \PP_p(|C_0| > n)$ is nonincreasing and summable, $\frac{n}{2} a_n \le \sum_{k = \lfloor n/2 \rfloor}^{n} a_k \to 0$ as $n \to \infty$, so $n\,\PP_p(|C_0| > n) \to 0$ and $n\,\PP_p(|C_0| \ge n) \to 0$. Finally, any open LR-crossing of $R_{n,n}$ starts at one of the $n+1$ sites $(0,y)$ ($0 \le y \le n$) and visits at least one site in every column $0,1,\dots,n$, so its open cluster has size at least $n+1$. By translation invariance and the union bound,
+\[
+  \mathrm{cross}_n(p) \;\le\; (n+1)\,\PP_p(|C_0| \ge n+1) \;\xrightarrow[n\to\infty]{}\; 0. \qedhere
+\]
+\end{proof}
+
+%======================================================================
+\section{Lower bound: \texorpdfstring{$p_c(S) \ge 0.56275$}{pc(S) >= 0.56275}}\label{sec:lower}
+%======================================================================
+
+\subsection{Two-layer spanning subgraph of \texorpdfstring{$S^*$}{S*} and retained marks}
+
+Fix $q \in (0,1)$ and set $p = 1 - q$. Construct a two-layer graph $L$ on vertex set $\Z^2 \times \{0,1\}$: above each column $z \in \Z^2$ sit a lower site $(z,0)$ and an upper site $(z,1)$, each independently open with probability $p$. Join the two sites within every column, join nearest neighbors within each layer ($(z,j) \sim (z \pm e_i, j)$ for $i \in \{1,2\}$, $j \in \{0,1\}$), and join each upper site $(z,1)$ to the lower sites $(z + e_1, 0)$ and $(z + e_2, 0)$, where $e_1 = (1,0)$ and $e_2 = (0,1)$.
+
+The map $\varphi : \Z^2 \times \{0,1\} \to \Z^2$ defined by
+\[
+  \varphi(x, y, j) = (x - y,\, x + y + j)
+\]
+is a bijection (the parity of the difference of the two image coordinates recovers $j \in \{0,1\}$, after which $x$ and $y$ are uniquely determined) and embeds $L$ as a spanning subgraph of $S^*$: same-layer edges map to diagonals of $S^*$, within-column edges map to vertical edges, and upper-to-lower intercolumn edges map to horizontal edges. Consequently, $\theta_{S^*}(p) \ge \theta_L(p)$.
+
+A directed step along $+e_1$ or $+e_2$ has \emph{positive} orientation ($+$), and a step along $-e_1$ or $-e_2$ has \emph{negative} orientation ($-$). Relative to a positive incoming step into a column, write $\W = \{0\}$ (lower only), $\Ss = \{1\}$ (upper only), and $\Cc = \{0,1\}$ (both layers); interchange lower and upper for a negative incoming step. Let $0 = \emptyset$ denote the empty mark, and order the four-element poset $\calM_0 = \{0, \W, \Ss, \Cc\}$ by subset inclusion ($0 < \W, \Ss < \Cc$). A \emph{retained mark} at a reached column is a nonempty element of $\calM = \{\W, \Ss, \Cc\}$ contained in the set of layers of that column actually connected by open paths in $L$ to the root column at $(0,0)$.
+
+At a nonroot column reached along an incoming step of orientation $\mathrm{dir} \in \{+,-\}$, call an outgoing step \emph{majority} if its orientation agrees with $\mathrm{dir}$ and \emph{minority} if its orientation is opposite. Write $\maj_1(x, +) = x+e_1$, $\maj_2(x, +) = x+e_2$, $\minn_1(x, +) = x-e_1$, $\minn_2(x, +) = x-e_2$ (and negate the steps for $\mathrm{dir} = -$). When a fresh child column is exposed from a parent carrying retained mark $m \in \{\W, \Ss, \Cc\}$, the child's newly reachable mark (expressed in the child's own incoming orientation) has one of two distributions on $(0, \W, \Ss, \Cc)$:
+\begin{equation}\label{eq:mu-pm}
+  \mu_+ = (q^2,\, pq,\, pq,\, p^2),
+  \qquad
+  \mu_- = (q,\, pq,\, 0,\, p^2).
+\end{equation}
+Specifically, along a majority edge, parent marks $\Ss$ and $\Cc$ are \emph{favorable} (inducing $\mu_+$) and $\W$ is \emph{unfavorable} (inducing $\mu_-$); along a minority edge, $\W$ and $\Cc$ are favorable (inducing $\mu_+$) and $\Ss$ is unfavorable (inducing $\mu_-$). Indeed, an unfavorable parent can enter a fresh child column only through the child's weak layer $\W$ (open with probability $p$); if both layers of the child are open (probability $p^2$), the within-column edge connects them and yields $\Cc$. Conditional on the parent mark, distinct fresh child columns have independent reachable marks.
+
+\textbf{Shared-parent reachability.} Suppose two sibling columns $s_1 = \maj_1(x,\mathrm{dir})$ and $s_2 = \maj_2(x,\mathrm{dir})$ of the same parent $x$ carry retained marks $m_1, m_2 \in \calM$. Their common majority neighbor $u = \maj_2(s_1,\mathrm{dir}) = \maj_1(s_2,\mathrm{dir})$ has the same incoming orientation $\mathrm{dir}$ from both $s_1$ and $s_2$. Therefore, if \emph{either} $m_1 \in \{\Ss,\Cc\}$ or $m_2 \in \{\Ss,\Cc\}$, then $u$ is favorably reachable and achieves reachable mark law $\mu_+$; only when $(m_1,m_2) = (\W,\W)$ is $u$ unfavorably reachable with law $\mu_-$.
+
+\subsection{Three-type \texorpdfstring{$(\Ftype, \Ltype, \Ptype)$}{(F, L, P)} FIFO queue exploration}
+
+Condition the root column at $(0,0)$ to have both layers open (probability $p^2 > 0$), and record $(0,0)$ as a success. Explore $\Z^2$ via a FIFO queue whose entries are either:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item a single column $(x,\mathrm{dir},J)$ of slot type $J \in \{\Ftype,\Ltype\}$, or
+  \item a correlated sibling pair $\mathrm{Pair}(s_1,s_2,\mathrm{dir})$ of type $\Ptype$, where $s_1 = \maj_1(x,\mathrm{dir})$ and $s_2 = \maj_2(x,\mathrm{dir})$ are the two majority children of an already-expanded parent $x$.
+\end{itemize}
+When an entry is popped from the head of the queue, all still-unassigned nearest neighbors of its site(s) in $S$ are assigned, a public success bit in $\{0,1\}$ is recorded for each newly assigned site, and the newly created successful queue entries are appended to the tail of the queue. For a sibling pair $\mathrm{Pair}(s_1,s_2,\mathrm{dir})$, the parent $x$ is already assigned as $\minn_1(s_1,\mathrm{dir}) = \minn_2(s_2,\mathrm{dir})$, so its unassigned neighbors form a subset of at most five sites:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item one \emph{shared majority child} $u = \maj_2(s_1,\mathrm{dir}) = \maj_1(s_2,\mathrm{dir})$ ($x + e_1 + e_2$ for $\mathrm{dir}=+$),
+  \item two \emph{outer majority children} $v_1 = \maj_1(s_1,\mathrm{dir})$ ($x+2e_1$) and $v_2 = \maj_2(s_2,\mathrm{dir})$ ($x+2e_2$), and
+  \item two \emph{minority children} $w_1 = \minn_2(s_1,\mathrm{dir})$ ($x+e_1-e_2$) and $w_2 = \minn_1(s_2,\mathrm{dir})$ ($x-e_1+e_2$).
+\end{itemize}
+
+\begin{lemma}[Geometric slot bounds]\label{lem:slot-bounds}
+In the three-type FIFO queue exploration:
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Every unassigned minority child of a nonroot column (whether of a single item or $w_1,w_2$ of a pair) already has a majority neighbor in the assigned set, and therefore has at most one available majority slot when expanded.
+  \item For a sibling pair $\mathrm{Pair}(s_1,s_2,\mathrm{dir})$, if $u$ is unassigned, succeeds, and is enqueued ahead of $v_1, v_2$, then both $v_1$ and $v_2$ have at most one available majority slot when later expanded.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By reflection take $\mathrm{dir} = +$. For (1), if a nonroot column $y$ was reached from $x = y - e_i$ ($i \in \{1,2\}$) and its unassigned minority child is $w = y - e_j$ ($j \neq i$), then $w$ has incoming orientation $-$, and its majority neighbor $w - e_i = x - e_j$ is a neighbor of $x$, which was expanded before $y$ (or before the pair containing $y$), so $x - e_j$ is already assigned. For (2), writing $s_1 = x+e_1$ and $s_2 = x+e_2$ gives $u = x+e_1+e_2$, $v_1 = x+2e_1$, $v_2 = x+2e_2$; then $\maj_2(v_1,+) = u+e_1 \in N(u)$ and $\maj_1(v_2,+) = u+e_2 \in N(u)$. Since $u$ is expanded strictly before $v_1$ and $v_2$ in the FIFO queue, both $u+e_1$ and $u+e_2$ are assigned before $v_1$ or $v_2$ reaches the head of the queue.
+\end{proof}
+
+Let $\Ftype = (w, s, c)$ and $\Ltype = (v, t, d)$ be probability vectors on $(\W, \Ss, \Cc)$, and let $\Ptype$ be a symmetric probability distribution on $\calM^2 = \{\W,\Ss,\Cc\}^2$. For $J \in \{\Ftype,\Ltype\}$, define the single-site target law on $\calM_0 = (0,\W,\Ss,\Cc)$ by
+\[
+  \nu_J = (p,\, q J_\W,\, q J_\Ss,\, q J_\Cc).
+\]
+At each expansion, the target public bits on the newly assigned batch are i.i.d.\ $\mathrm{Bernoulli}(q)$. Conditional on those bits, the target queue entries and retained marks are:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Root $(0,0)$:} every successful child is enqueued as type $\Ftype$ with independent mark law $\Ftype$.
+  \item \emph{Single nonroot item $(x,\mathrm{dir},J)$ ($J \in \{\Ftype,\Ltype\}$):} a sole successful majority child is enqueued as type $\Ftype$ (law $\Ftype$); if $J = \Ftype$ has two available majority slots and both succeed, they are enqueued together as $\mathrm{Pair}(y_1,y_2,\mathrm{dir})$ with joint mark law $\Ptype$; any successful minority child is enqueued as type $\Ltype$ (law $\Ltype$), independent of the majority children.
+  \item \emph{Sibling pair $\mathrm{Pair}(s_1,s_2,\mathrm{dir})$:} if $u$ is unassigned and succeeds, enqueue $u$ as type $\Ftype$ ahead of any successful outer majority children among $\{v_1,v_2\}$, and assign every successful outer majority child type $\Ltype$ with independent marks from $\Ltype$; if $u$ fails or was already assigned, assign every successful outer majority child type $\Ftype$ with independent marks from $\Ftype$; assign every successful unassigned minority child among $\{w_1,w_2\}$ type $\Ltype$ with independent marks from $\Ltype$, independent of $(u,v_1,v_2)$.
+\end{itemize}
+
+\begin{lemma}[Three-type coupling lemma]\label{lem:three-type}
+Suppose that: (i) $\mu_+$ admits an explicit inclusion-monotone coupling to $\nu_\Ftype$; (ii) for every allowed batch shape of a single item of type $J \in \{\Ftype,\Ltype\}$, the reachable-mark vector averaged over a parent mark drawn from $J$ admits an inclusion-monotone coupling to the target batch law above; and (iii) for every subset of unassigned sites among $\{u,v_1,v_2,w_1,w_2\}$ of a paired item, the reachable-mark vector averaged over a parent pair drawn from $\Ptype$ admits an inclusion-monotone coupling to the target pair-batch law above. Then $p_c(S) \ge q$.
+\end{lemma}
+
+\begin{proof}
+By induction on the number of expansion steps, we maintain that conditional on all previously recorded public bits, the retained marks of all queued entries are mutually independent with their assigned laws ($\Ftype$, $\Ltype$, or $\Ptype$), every retained mark is contained in the column's actual open layers connected in $L$ to the root column, and every queued $\Ltype$-item either already has an assigned majority neighbor or has an earlier queued item whose neighborhood contains one of its majority neighbors. Lemma~\ref{lem:slot-bounds} ensures that each popped entry has an allowed batch shape and that newly enqueued $\Ltype$-items preserve the slot invariant. Applying the assumed inclusion-monotone coupling kernel produces output marks coordinatewise at most the physically reachable marks (hence connected in $L$ to the root) whose joint law equals the target batch law, preserving conditional independence when the public bits are revealed.
+
+Extending the public bits independently by $\mathrm{Bernoulli}(q)$ to all sites never reached by the exploration yields an i.i.d.\ $\mathrm{Bernoulli}(q)$ field on $\Z^2$ (with the origin forced open) coupled to $L$ (with the root column forced open) such that every site in the comparison cluster of $0$ is connected in $L$ to the root column. Unconditioning on the root column costs a factor $p^2 > 0$, giving $\theta_{S^*}(p) \ge \theta_L(p) \ge p^2 \theta_S(q)$. If $q > p_c(S)$, then $\theta_S(q) > 0$, so $\theta_{S^*}(1-q) > 0$ and thus $p_c(S^*) \le 1 - q < 1 - p_c(S)$, contradicting Proposition~\ref{prop:duality-sum}. Therefore $p_c(S) \ge q$.
+\end{proof}
+
+\subsection{Explicit rational parameters and seventeen monotone kernels at \texorpdfstring{$q_0 = 0.56275$}{q0 = 0.56275}}
+
+Fix $q_0 = 2251/4000 = 0.56275$ and $p_0 = 1 - q_0 = 1749/4000 = 0.43725$. Specify $(\Ftype, \Ltype, \Ptype)$ using the shared conditional $\Cc$-fraction given $\overline{\W} := \{\Ss, \Cc\}$,
+\begin{equation}\label{eq:lower-params}
+  z_P = \frac{53}{100}, \quad
+  w = \frac{420046}{1000000}, \quad
+  v = \frac{45}{100}, \quad
+  a = \frac{192}{1000}, \quad
+  b = \frac{22}{100}, \quad
+  c_P = 1 - a - 2b = \frac{368}{1000}.
+\end{equation}
+Define $\Ftype = (w, s, c)$ and $\Ltype = (v, t, d)$ by $c = (1-w)z_P$, $s = (1-w)(1-z_P)$, $d = (1-v)z_P$, $t = (1-v)(1-z_P)$, so $\Ftype = (0.420046, 0.27257838, 0.30737562)$ and $\Ltype = (0.45, 0.2585, 0.2915)$. Define the symmetric pair law $\Ptype$ on $\calM^2$ by assigning probabilities $(a, 2b, c_P) = (0.192, 0.440, 0.368)$ to the three weak-mark categories $\W\W$, $\W\overline{\W} = (\{\W\}\times\overline{\W}) \cup (\overline{\W}\times\{\W\})$, and $\overline{\W}\overline{\W} = \overline{\W}\times\overline{\W}$, and conditional on each coordinate lying in $\overline{\W}$, setting it independently to $\Cc$ with probability $z_P$ and to $\Ss$ with probability $1 - z_P$:
+\begin{align*}
+  \Ptype(\W,\W) &= a, & \Ptype(\W,\Ss) = \Ptype(\Ss,\W) &= b(1-z_P), & \Ptype(\W,\Cc) = \Ptype(\Cc,\W) &= b z_P, \\
+  \Ptype(\Ss,\Ss) &= c_P(1-z_P)^2, & \Ptype(\Ss,\Cc) = \Ptype(\Cc,\Ss) &= c_P z_P(1-z_P), & \Ptype(\Cc,\Cc) &= c_P z_P^2.
+\end{align*}
+
+\textbf{Exact minority separation.} Conditioning a single parent of type $J \in \{\Ftype,\Ltype\}$ on $\1\{m = \W\}$, the minority edge sees $\mu_1 = \mu_+$ if $m = \W$ and $\mu_{z_P} := (1-z_P)\mu_- + z_P\mu_+$ if $m \in \overline{\W}$ (because $J_\Cc / (1 - J_\W) = z_P$). Likewise, conditioning a pair $(m_1,m_2) \sim \Ptype$ on $(\1\{m_1=\W\}, \1\{m_2=\W\})$, the two coordinates are conditionally independent and each non-$\W$ coordinate equals $\Cc$ with probability $z_P$. Thus every minority child sees $\mu_1$ or $\mu_{z_P}$ independently of all other children. Explicit monotone couplings $\mu_1 \succeq \nu_\Ltype$ and $\mu_{z_P} \succeq \nu_\Ltype$ therefore decouple all minority children completely from the majority stage.
+
+\textbf{Explicit single-site monotone transport.} For $z \in [0,1]$ and $J \in \{\Ftype,\Ltype\}$, write $\mu_z = (1-z)\mu_- + z\mu_+$. Consider the four inequalities
+\begin{equation}\label{eq:single-ineq}
+  p_0^2 \ge q_0 J_\Cc, \qquad
+  p_0 \ge q_0(1 - J_\Ss), \qquad
+  p_0^2 + z p_0 q_0 \ge q_0(1 - J_\W), \qquad
+  p_0 + z p_0 q_0 \ge q_0.
+\end{equation}
+Whenever \eqref{eq:single-ineq} holds, we construct an explicit inclusion-monotone joint transport $\Pi$ from $\mu_z$ to $\nu_J$ on $\calM_0 \times \calM_0$ directly:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Set $\Pi(\Cc,\Cc) = \nu_J(\Cc) = q_0 J_\Cc \le p_0^2 = \mu_z(\Cc)$, leaving surplus $\delta_\Cc := \mu_z(\Cc) - \nu_J(\Cc) \ge 0$.
+  \item Set $\Pi(\W,\W) = \min(\mu_z(\W), \nu_J(\W))$ and $\Pi(\Ss,\Ss) = \min(\mu_z(\Ss), \nu_J(\Ss))$, leaving deficits $d_\W := (\nu_J(\W) - \mu_z(\W))_+$ and $d_\Ss := (\nu_J(\Ss) - \mu_z(\Ss))_+$.
+  \item Set $\Pi(\Cc,\W) = d_\W$ and $\Pi(\Cc,\Ss) = d_\Ss$. Checking all four sign cases of $(d_\W, d_\Ss)$ reduces $\delta_\Cc \ge d_\W + d_\Ss$ precisely to the four inequalities in \eqref{eq:single-ineq} (since $\mu_z(\W) = p_0 q_0$, $\mu_z(\Ss) = z p_0 q_0$, $\mu_z(\Cc) = p_0^2$).
+  \item Send all remaining source mass on $0, \W, \Ss, \Cc$ downward to $0$: $\Pi(r,0) = \mu_z(r) - \sum_{t \in \calM} \Pi(r,t) \ge 0$.
+\end{itemize}
+Every support pair $(r,t)$ satisfies $t \le r$ in $\calM_0$, all entries are nonnegative, and the marginals match $\mu_z$ and $\nu_J$ identically.
+
+\textbf{Two-stage majority coupling for a sibling pair.} Let $\cat(m_1,m_2) \in \{\W\W, \W\overline{\W}, \overline{\W}\overline{\W}\}$ have prior weights $(a, 2b, c_P)$, and define the symmetric pair input law
+\[
+  M_{a',b',c'} := a'\,\mu_-^{\otimes 2} + b'\,(\mu_- \otimes \mu_+ + \mu_+ \otimes \mu_-) + c'\,\mu_+^{\otimes 2}.
+\]
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Case 1 ($u$ already assigned):} couple the unassigned subset of $\{v_1,v_2\}$ from $M_{a,b,c_P}$ (or its marginal $\mu_{1-a-b}$) to independent draws from $\nu_\Ftype$.
+  \item \emph{Case 2 ($u$ unassigned):} in \emph{Stage~1}, define the monotone kernel $K^{(1)}(\cat; r \to \mathrm{out})$ to act as the identity on $\W\W$ and $\W\overline{\W}$, and on $\overline{\W}\overline{\W}$ to perform diagonal thinning to $0$ with keep probabilities $\kappa_0 = 1$ and
+  \[
+    \kappa_r = \frac{\nu_\Ftype(r) - a\mu_-(r) - 2b\mu_+(r)}{c_P \mu_+(r)} \qquad (r \in \{\W,\Ss,\Cc\}).
+  \]
+  At \eqref{eq:lower-params}, all three keep probabilities lie strictly in $(0,1)$:
+  \[
+    \kappa_\W = \frac{142}{159} \approx 0.893082, \qquad
+    \kappa_\Ss = \frac{1336473}{2681800} \approx 0.498349, \qquad
+    \kappa_\Cc = \frac{65591309}{88499400} \approx 0.741150.
+  \]
+  By construction, the marginal law of $\mathrm{out}_u$ is identically $\nu_\Ftype$. In \emph{Stage~2}, conditional on $\mathrm{out}_u = \mathrm{out} \in \calM_0$, Bayes' rule gives exact posterior category weights
+  \begin{equation}\label{eq:posterior}
+    a_{\mathrm{out}} = \frac{a\,\mu_-(\mathrm{out})}{\nu_\Ftype(\mathrm{out})}, \qquad
+    b_{\mathrm{out}} = \frac{b\,\mu_+(\mathrm{out})}{\nu_\Ftype(\mathrm{out})}, \qquad
+    c_{\mathrm{out}} = \frac{\nu_\Ftype(\mathrm{out}) - a\,\mu_-(\mathrm{out}) - 2b\,\mu_+(\mathrm{out})}{\nu_\Ftype(\mathrm{out})},
+  \end{equation}
+  which are nonnegative and satisfy $a_{\mathrm{out}} + 2b_{\mathrm{out}} + c_{\mathrm{out}} = 1$. Setting $\typ(0) = \Ftype$ and $\typ(\mathrm{out}) = \Ltype$ for $\mathrm{out} \in \{\W,\Ss,\Cc\}$, Stage~2 couples the unassigned subset of $\{v_1,v_2\}$ from $M_{a_{\mathrm{out}},b_{\mathrm{out}},c_{\mathrm{out}}}$ (or its marginal $\mu_{1 - a_{\mathrm{out}} - b_{\mathrm{out}}}$) to independent draws from $\nu_{\typ(\mathrm{out})}$.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\caption{The ten single-site monotone kernels $\mu_z \succeq \nu_J$ at $q_0 = 2251/4000$, with parameter $z$ and minimum margin across the four explicit transport inequalities \eqref{eq:single-ineq}.}
+\label{tab:single-kernels}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Role in exploration & Parameter $z$ & Target $J$ & Min.\ margin in \eqref{eq:single-ineq} \\
+\midrule
+Root child & $1$ & $\Ftype$ & $1.8212 \times 10^{-2}$ \\
+$\Ftype$-parent, single majority slot & $1 - w = 0.579954$ & $\Ftype$ & $7.5233 \times 10^{-3}$ \\
+$\Ltype$-parent, single majority slot & $1 - v = 0.550000$ & $\Ftype$ & $1.5279 \times 10^{-4}$ \\
+Minority child (parent mark $\W$) & $1$ & $\Ltype$ & $1.9971 \times 10^{-2}$ \\
+Minority child (parent mark in $\{\Ss,\Cc\}$) & $z_P = 0.530000$ & $\Ltype$ & $4.9131 \times 10^{-3}$ \\
+$\Ptype$-parent ($u$ assigned), single outer slot & $1 - a - b = 0.588000$ & $\Ftype$ & $9.5032 \times 10^{-3}$ \\
+$\Ptype$-parent Stage 2 ($\mathrm{out}_u = 0$), single slot & $1 - a_0 - b_0 \approx 0.593552$ & $\Ftype$ & $1.0869 \times 10^{-2}$ \\
+$\Ptype$-parent Stage 2 ($\mathrm{out}_u = \W$), single slot & $1 - a_\W - b_\W \approx 0.571126$ & $\Ltype$ & $1.5033 \times 10^{-2}$ \\
+$\Ptype$-parent Stage 2 ($\mathrm{out}_u = \Ss$), single slot & $1 - a_\Ss - b_\Ss \approx 0.647092$ & $\Ltype$ & $1.9971 \times 10^{-2}$ \\
+$\Ptype$-parent Stage 2 ($\mathrm{out}_u = \Cc$), single slot & $1 - a_\Cc - b_\Cc \approx 0.544622$ & $\Ltype$ & $8.5110 \times 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Unified $21$-move symmetric pair transport.} Six two-child majority couplings remain: (1) an $\Ftype$-parent with two majority slots, coupling $M_{w,0,1-w}$ to the pair-forming target $T_{\Ftype\to\Ptype}$ defined by $T_{\Ftype\to\Ptype}(0,0) = p_0^2$, $T_{\Ftype\to\Ptype}(0,m) = T_{\Ftype\to\Ptype}(m,0) = p_0 q_0 \Ftype_m$, and $T_{\Ftype\to\Ptype}(m_1,m_2) = q_0^2 \Ptype(m_1,m_2)$ for $m,m_1,m_2 \in \calM$; (2) a $\Ptype$-parent with $u$ assigned, coupling $M_{a,b,c_P}$ to $\nu_\Ftype^{\otimes 2}$; and (3)--(6) the four Stage~2 couplings from $M_{a_{\mathrm{out}},b_{\mathrm{out}},c_{\mathrm{out}}}$ to $\nu_{\typ(\mathrm{out})}^{\otimes 2}$ for $\mathrm{out} \in \{0,\W,\Ss,\Cc\}$.
+
+Each couples a symmetric input law $M$ to a symmetric target law $T$ on $\calM_0^2$. Construct the joint transport $\Pi$ by the following deterministic rational greedy schedule:
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Initialize $\Pi((r_1,r_2),(r_1,r_2)) = \min(M(r_1,r_2), T(r_1,r_2))$, leaving residual source mass $\mathrm{rem}_S = M - \min(M,T)$ and target deficit $\mathrm{rem}_T = T - \min(M,T)$.
+  \item Process the following ordered list of $21$ coordinatewise-monotone representative moves $(s \to t)$ (writing $s^\top = (s_2,s_1)$ and $t^\top = (t_2,t_1)$):
+  \begin{align*}
+    &(\Cc,\Cc)\!\to\!(\Ss,\Cc),\; (\Ss,\Cc)\!\to\!(\Ss,\Ss),\; (\Cc,\Cc)\!\to\!(\Ss,\Ss),\; (\W,\Cc)\!\to\!(\W,\Ss),\; (\Cc,\Ss)\!\to\!(\W,\Ss), \\
+    &(\Cc,\Cc)\!\to\!(\W,\Ss),\; (\W,\Cc)\!\to\!(\W,\W),\; (\Cc,\Cc)\!\to\!(\W,\W),\; (0,\Cc)\!\to\!(0,\Ss),\; (\W,\Ss)\!\to\!(0,\Ss), \\
+    &(\Ss,\Ss)\!\to\!(0,\Ss),\; (\W,\Cc)\!\to\!(0,\Ss),\; (\Ss,\Cc)\!\to\!(0,\Ss),\; (\Cc,\Ss)\!\to\!(0,\Ss),\; (\Cc,\Cc)\!\to\!(0,\Ss), \\
+    &(\W,\W)\!\to\!(0,\W),\; (0,\Cc)\!\to\!(0,\W),\; (\W,\Cc)\!\to\!(0,\W),\; (\Cc,\Cc)\!\to\!(0,\W),\; (\W,\Ss)\!\to\!(\W,0), \\
+    &(\W,\Cc)\!\to\!(\W,0).
+  \end{align*}
+  At each move $(s \to t)$, transfer the maximum symmetric feasible mass:
+  \begin{itemize}
+    \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item if $s = s^\top$ and $t = t^\top$, transfer $\delta = \min(\mathrm{rem}_S(s), \mathrm{rem}_T(t))$ on $s \to t$;
+    \item if $s = s^\top$ and $t \neq t^\top$, transfer $\delta = \min(\mathrm{rem}_S(s)/2, \mathrm{rem}_T(t))$ equally on $s \to t$ and $s \to t^\top$;
+    \item if $s \neq s^\top$ and $t = t^\top$, transfer $\delta = \min(\mathrm{rem}_S(s), \mathrm{rem}_T(t)/2)$ equally on $s \to t$ and $s^\top \to t$;
+    \item if $s \neq s^\top$ and $t \neq t^\top$, transfer $\delta = \min(\mathrm{rem}_S(s), \mathrm{rem}_T(t))$ on $s \to t$ and $\delta$ on $s^\top \to t^\top$.
+  \end{itemize}
+  \item Thin all remaining source mass $\mathrm{rem}_S(r_1,r_2)$ downward to $(0,0)$.
+\end{enumerate}
+Every move satisfies $t_1 \le s_1$ and $t_2 \le s_2$ in $\calM_0$, so $\Pi$ is automatically nonnegative and inclusion-monotone; it is an exact coupling whenever $\mathrm{rem}_T(r_1,r_2) = 0$ for all $(r_1,r_2) \neq (0,0)$ after Step~2.
+
+\begin{table}[!htbp]
+\centering
+\caption{Exact rational verification of the six symmetric two-child monotone kernels at $q_0 = 2251/4000$. All six achieve exact zero target deficit outside $(0,0)$ after the $21$-move greedy schedule.}
+\label{tab:pair-kernels}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Pair coupling & Input $(a', 2b', c')$ & Target & $T(0,0) - M(0,0)$ & Post-Step-2 max deficit \\
+\midrule
+$\Ftype$-parent ($\Ftype \to \Ptype$) & $(0.420046,\, 0,\, 0.579954)$ & $T_{\Ftype\to\Ptype}$ & $4.4908 \times 10^{-8}$ & $0$ (exact) \\
+$\Ptype$-parent ($u$ assigned) & $(0.192000,\, 0.440000,\, 0.368000)$ & $\nu_\Ftype^{\otimes 2}$ & $1.5061 \times 10^{-2}$ & $0$ (exact) \\
+$\Ptype$ Stage 2 ($\mathrm{out}_u = 0$) & $(0.247108,\, 0.318679,\, 0.434213)$ & $\nu_\Ftype^{\otimes 2}$ & $1.2590 \times 10^{-2}$ & $0$ (exact) \\
+$\Ptype$ Stage 2 ($\mathrm{out}_u = \W$) & $(0.199864,\, 0.458021,\, 0.342115)$ & $\nu_\Ltype^{\otimes 2}$ & $1.1955 \times 10^{-2}$ & $0$ (exact) \\
+$\Ptype$ Stage 2 ($\mathrm{out}_u = \Ss$) & $(0.000000,\, 0.705815,\, 0.294185)$ & $\nu_\Ltype^{\otimes 2}$ & $3.5896 \times 10^{-2}$ & $0$ (exact) \\
+$\Ptype$ Stage 2 ($\mathrm{out}_u = \Cc$) & $(0.212215,\, 0.486326,\, 0.301459)$ & $\nu_\Ltype^{\otimes 2}$ & $7.0771 \times 10^{-3}$ & $0$ (exact) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{theorem}[Lower bound]\label{thm:lower}
+At $q_0 = 2251/4000 = 0.56275$ with parameters \eqref{eq:lower-params}, all ten single-site kernels (Table~\ref{tab:single-kernels}), the Stage~1 thinning kernel $K^{(1)}$, and all six symmetric pair kernels (Table~\ref{tab:pair-kernels}) are exact nonnegative inclusion-monotone Markov kernels matching their target laws. Hence $p_c(S) \ge 0.56275$.
+\end{theorem}
+
+\begin{proof}
+Direct rational arithmetic confirms all four inequalities \eqref{eq:single-ineq} for each row of Table~\ref{tab:single-kernels}, confirms $\kappa_\W, \kappa_\Ss, \kappa_\Cc \in (0,1)$, and confirms that the $21$-move greedy schedule reduces every nonzero target deficit to exact zero for all six problems in Table~\ref{tab:pair-kernels}. Together with minority separation, all hypotheses of Lemma~\ref{lem:three-type} hold at $q = q_0$, giving $p_c(S) \ge 2251/4000$.
+\end{proof}
+
+%======================================================================
+\section{Upper bound: \texorpdfstring{$p_c(S) \le 0.6232267$}{pc(S) <= 0.6232267}}\label{sec:upper}
+%======================================================================
+
+We now prove the improved upper bound $p_c(S) \le u_0 := 6232267/10000000 = 0.6232267$ by a purely analytical, closed-form Fresh-$A$-Site Exploration argument.
+
+\subsection{Checkerboard--matching isomorphism and the Fresh-\texorpdfstring{$A$}{A}-Site Lemma}
+
+Partition $\Z^2$ by coordinate parity into the even sublattice $B = \{(x,y) \in \Z^2 : x + y \equiv 0 \pmod 2\}$ and the odd sublattice $A = \{(x,y) \in \Z^2 : x + y \equiv 1 \pmod 2\}$. Define the injective map
+\[
+  \psi : \Z^2 \to B, \qquad \psi(i, j) = (i - j,\, i + j).
+\]
+For any site $b \in B$, define its \emph{two-step $B$-neighborhood}
+\[
+  N^*(b) := \bigcup_{a \in N(b)} \big(N(a) \setminus \{b\}\big)
+  = b + \big\{(\pm 2, 0), (0, \pm 2), (\pm 1, \pm 1)\big\},
+\]
+which consists of the $8$ sites in $B$ sharing an $A$-neighbor with $b$. Direct coordinate check shows that for all $z_1, z_2 \in \Z^2$,
+\[
+  z_1 \sim_* z_2 \quad \Longleftrightarrow \quad \psi(z_2) \in N^*\big(\psi(z_1)\big).
+\]
+Thus $\psi$ is a graph isomorphism from the matching lattice $S^*$ onto $(B, N^*)$. Crucially, any $S^*$-edge between two sites $b, b' \in B$ is realized in $S$ as a two-step path $b \sim a \sim b'$ passing through a shared odd site $a \in A = N(b) \cap N(b')$.
+
+\begin{lemma}[Fresh-$A$-Site Lemma]\label{lem:fresh-A}
+Let $W_B \subset B$ be finite, and let $U \subseteq V \subseteq W_B$ and $A_{\mathrm{insp}} \subset A$ satisfy:
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $N^*(w) \cap W_B \subseteq V$ for every $w \in U$, and
+  \item $A_{\mathrm{insp}} \subseteq \bigcup_{w \in U} N(w)$.
+\end{enumerate}
+For any $b \in W_B$, set $F := (N^*(b) \cap W_B) \setminus V$. Then every $A$-neighbor $a \in N(b)$ that is adjacent to some fresh site $b' \in F$ satisfies $a \notin A_{\mathrm{insp}}$.
+\end{lemma}
+
+\begin{proof}
+Suppose $a \in N(b) \cap N(b')$ for some $b' \in F$, and suppose toward a contradiction that $a \in A_{\mathrm{insp}}$. By (2), there exists $w \in U$ such that $a \in N(w)$. Since $b' \notin V$ and $w \in U \subseteq V$, we have $b' \neq w$. Because $a \in N(w) \cap N(b')$, it follows that $b' \in N^*(w) \cap W_B$. By (1), $b' \in V$, contradicting $b' \in F = (N^*(b) \cap W_B) \setminus V$.
+\end{proof}
+
+For $b \in B$ and a rotation index $k \in \{0,1,2,3\}$ (representing counter-clockwise rotation $R_k$ by $90^\circ k$), define the five canonical $B$-neighbors $S_5(b,k) = (s_0, s_1, s_2, s_3, s_4)$ and three canonical $A$-neighbors $A_3(b,k) = (a_0, a_1, a_2)$ by
+\begin{align*}
+  S_5(b,k) &= b + R_k\big((0,2),\; (1,1),\; (2,0),\; (1,-1),\; (0,-2)\big), \\
+  A_3(b,k) &= b + R_k\big((0,1),\; (1,0),\; (0,-1)\big),
+\end{align*}
+labeled $(\mathrm{NN}, \mathrm{NE}, \mathrm{EE}, \mathrm{SE}, \mathrm{SS})$ and $(\mathrm{N}, \mathrm{E}, \mathrm{S})$ when $k = 0$ (Table~\ref{tab:local-geom}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Canonical local checkerboard--matching geometry at $b = (0,0)$ ($k = 0$): when $w \in U \cap N^*(b)$ is already expanded, all remaining fresh $S^*$-neighbors lie in $S_5(b,0)$ and are bridged from $b$ exclusively through uninspected odd sites in $A_3(b,0) = \{\mathrm{N}, \mathrm{E}, \mathrm{S}\}$.}
+\label{tab:local-geom}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}c c c c l@{}}
+\toprule
+Bit $j$ & Label & Offset in $S_5(b,0)$ & Bridging $A$-site(s) in $A_3(b,0)$ & Availability predicate in $\avail(n,e,s)$ \\
+\midrule
+0 & $\mathrm{NN}$ & $(0, 2)$ & $\mathrm{N} = (0,1)$ & $n$ \\
+1 & $\mathrm{NE}$ & $(1, 1)$ & $\mathrm{N} = (0,1)$ or $\mathrm{E} = (1,0)$ & $n \lor e$ \\
+2 & $\mathrm{EE}$ & $(2, 0)$ & $\mathrm{E} = (1,0)$ & $e$ \\
+3 & $\mathrm{SE}$ & $(1,-1)$ & $\mathrm{E} = (1,0)$ or $\mathrm{S} = (0,-1)$ & $e \lor s$ \\
+4 & $\mathrm{SS}$ & $(0,-2)$ & $\mathrm{S} = (0,-1)$ & $s$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{lemma}[$5$-Site Containment Lemma]\label{lem:5-site}
+For every $b \in B$ and every $w \in N^*(b)$, there exists $k \in \{0,1,2,3\}$ such that
+\[
+  N^*(b) \setminus \big(\{w\} \cup N^*(w)\big) \;\subseteq\; S_5(b, k).
+\]
+Moreover, every $A$-neighbor of $b$ shared with any site in $S_5(b,k)$ belongs to $A_3(b,k)$.
+\end{lemma}
+
+\begin{proof}
+By translation invariance, take $b = (0,0)$. The $8$ sites of $N^*(0,0)$ fall into two $90^\circ$-rotational orbits:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item If $w = (-2,0)$, then $\{w\} \cup N^*(w)$ contains $(-2,0), (-1,1), (-1,-1)$, leaving the exact $5$-site set $S_5((0,0), 0) = \{(0,2),(1,1),(2,0),(1,-1),(0,-2)\}$.
+  \item If $w = (-1,1)$, then $\{w\} \cup N^*(w)$ contains $(-1,1), (-2,0), (0,2), (-1,-1), (1,1)$, leaving only $\{(2,0),(1,-1),(0,-2)\} \subset S_5((0,0), 0)$.
+\end{itemize}
+Rotating by $R_k$ covers all $8$ choices of $w \in N^*(0,0)$. For the second claim, at $k=0$ the fourth $A$-neighbor $(-1,0)$ of $(0,0)$ is at $\ell_1$-distance at least $3$ from every site in $S_5((0,0),0)$, so every shared $A$-neighbor lies in $A_3((0,0),0) = \{(0,1),(1,0),(0,-1)\}$.
+\end{proof}
+
+\subsection{Closed-form \texorpdfstring{$19$}{19}-edge Hasse-diagram polynomial flow on \texorpdfstring{$\{0,1\}^5$}{\{0,1\}\^{}5}}
+
+Encode subsets of $S_5(b,k) = (\mathrm{NN}, \mathrm{NE}, \mathrm{EE}, \mathrm{SE}, \mathrm{SS})$ as $5$-bit integers $x \in \{0,\dots,31\}$ via bit $j \in \{0,1,2,3,4\}$ (so $x = \sum_{j=0}^4 x_j 2^j$, with bit $0$ for $\mathrm{NN}$ and bit $4$ for $\mathrm{SS}$). Similarly encode subsets of $A_3(b,k) = (\mathrm{N}, \mathrm{E}, \mathrm{S})$ as $3$-bit integers $m_A \in \{0,\dots,7\}$. Write $y \preceq x$ for bitwise inclusion ($y_j \le x_j$ for all $j$), $|x| = \sum_{j=0}^4 x_j$ for popcount, and $\rev(x) = \sum_{j=0}^4 x_j 2^{4-j}$ for the mirror involution swapping $\mathrm{NN}\leftrightarrow\mathrm{SS}$ and $\mathrm{NE}\leftrightarrow\mathrm{SE}$.
+
+Given an open $A$-mask $m_A = (n, e, s) \in \{0,1\}^3$, the subset of $S_5(b,k)$ adjacent to at least one open site in $m_A$ is the \emph{availability mask}
+\[
+  \avail(m_A) := (n,\; n \lor e,\; e,\; e \lor s,\; s) \in \{0,1\}^5.
+\]
+Under independent $\mathrm{Bernoulli}(u)$ occupation of $A_3(b,k)$ and $S_5(b,k)$, the probability that the subset of $S_5(b,k)$ reached from $b$ in two steps equals $x \in \{0,1\}^5$ is
+\begin{equation}\label{eq:reachP}
+  P_u(x) := \sum_{\substack{m_A \in \{0,1\}^3 \\ x \preceq \avail(m_A)}} u^{|m_A|}(1-u)^{3 - |m_A|}\, u^{|x|}(1-u)^{|\avail(m_A)| - |x|}.
+\end{equation}
+On the other hand, under independent $\mathrm{Bernoulli}(1-u)$ occupation of $S_5(b,k)$ (corresponding to closed $S^*$-sites at density $u$), the probability of observing mask $y \in \{0,1\}^5$ is
+\begin{equation}\label{eq:targetQ}
+  Q_u(y) := (1 - u)^{|y|}\, u^{5 - |y|}.
+\end{equation}
+To prove that $P_{u_0}$ stochastically dominates $Q_{u_0}$ on the Boolean lattice $(\{0,1\}^5, \preceq)$, we exhibit an explicit nonnegative flow $\Phi_u(x,y)$ supported strictly on directed Hasse edges $(x \to y)$ (meaning $y \preceq x$ and $|x| - |y| = 1$) satisfying exact flow conservation at all $32$ vertices.
+
+Specifically, Table~\ref{tab:hasse-flow} defines $19$ representative directed Hasse edges $(x_i \to y_i)$ and $19$ explicit polynomials $f_i(u) \in \mathbb{Q}[u]$ of degree at most $8$. None of the $19$ edges is fixed by $\rev$, so their mirror images $(\rev(x_i) \to \rev(y_i))$ give $19$ additional distinct Hasse edges, for $38$ active directed edges in total. Define the mirror-symmetric Hasse flow for all $x, y \in \{0,1\}^5$ by
+\begin{equation}\label{eq:hasse-flow}
+  \Phi_u(x, y) := \sum_{i=0}^{18} f_i(u)\,\Big(\1_{(x,y) = (x_i, y_i)} + \1_{(x,y) = (\rev(x_i), \rev(y_i))}\Big).
+\end{equation}
+
+\begin{table}[!htbp]
+\centering
+\caption{The $19$ representative Hasse-diagram edges $(x_i \to y_i)$ on $\{0,1\}^5$ (decimal and $5$-bit binary encodings, bit $0 = \mathrm{NN}$ on the right), their closed-form mirror-symmetric polynomial flows $f_i(u)$, and their values at $u_0 = 6232267/10000000$. Every mirror edge $(\rev(x_i)\to\rev(y_i))$ carries the same flow $f_i(u)$.}
+\label{tab:hasse-flow}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}r c c l r@{}}
+\toprule
+$i$ & Edge $(x_i \to y_i)$ & Bits $(x_i \to y_i)$ & Polynomial flow $f_i(u)$ & $f_i(u_0)$ \\
+\midrule
+0  & $31 \to 29$ & $11111 \to 11101$ & $(u^8 + u^5 - 5u^4 + 10u^3 - 10u^2 + 5u - 1)/2$ & $7.5835 \times 10^{-3}$ \\
+1  & $15 \to 13$ & $01111 \to 01101$ & $-u(u-1)(u^6 + u^5 + u^3 - 3u^2 + 3u - 1)$ & $2.3278 \times 10^{-2}$ \\
+2  & $23 \to 21$ & $10111 \to 10101$ & $-(u^8 - 2u^7 + u^5 - 3u^4 + 2u^3 + 2u^2 - 3u + 1)/2$ & $8.7837 \times 10^{-3}$ \\
+3  & $27 \to 25$ & $11011 \to 11001$ & $-u^2(u-1)^2(u+2)(u^3 + u - 1)/2$ & $9.7419 \times 10^{-3}$ \\
+4  & $27 \to 26$ & $11011 \to 11010$ & $-u(u-1)(u^2 + 1)(u^2 + u - 1)/2$ & $1.8971 \times 10^{-3}$ \\
+5  & $7 \to 5$   & $00111 \to 00101$ & $u^2(u-1)(u^2 + u - 1)(2u^3 - 2u^2 + 3u - 2)/2$ & $3.6023 \times 10^{-4}$ \\
+6  & $7 \to 6$   & $00111 \to 00110$ & $-u^3(u-1)(u^2 + u - 1)/2$ & $5.3073 \times 10^{-4}$ \\
+7  & $11 \to 9$  & $01011 \to 01001$ & $u(u-1)^2(3u^5 + 4u^4 - 7u^3 + 2u^2 + 2u - 1)/2$ & $9.4806 \times 10^{-3}$ \\
+8  & $11 \to 10$ & $01011 \to 01010$ & $-u^2(u-1)(u^5 - u^4 - 6u^3 + 8u^2 + 4u - 4)/2$ & $6.6547 \times 10^{-3}$ \\
+9  & $13 \to 5$  & $01101 \to 00101$ & $-(2u^7 - 2u^5 - 2u^4 + 6u^3 - 5u^2 + 3u - 1)/2$ & $1.8350 \times 10^{-2}$ \\
+10 & $13 \to 9$  & $01101 \to 01001$ & $(u^2 + u - 1)/2$ & $5.8191 \times 10^{-3}$ \\
+11 & $14 \to 12$ & $01110 \to 01100$ & $u^2(u-1)^2(u^4 + 2u^3 + u^2 + u - 1)/2$ & $1.7827 \times 10^{-2}$ \\
+12 & $19 \to 17$ & $10011 \to 10001$ & $u^3(u-1)^2(u^3 - u + 1)/2$ & $1.0633 \times 10^{-2}$ \\
+13 & $21 \to 20$ & $10101 \to 10100$ & $(u^2 + u - 1)(u^4 - u^3 + 2u^2 - 2u + 1)/2$ & $2.5555 \times 10^{-3}$ \\
+14 & $3 \to 1$   & $00011 \to 00001$ & $-u^4(u-1)^3(u+2)$ & $2.1167 \times 10^{-2}$ \\
+15 & $6 \to 4$   & $00110 \to 00100$ & $-u^2(u-1)(u^5 - u^4 - 2u^3 + 3u^2 + u - 1)/2$ & $1.8109 \times 10^{-2}$ \\
+16 & $9 \to 1$   & $01001 \to 00001$ & $(u^8 - 6u^6 + 8u^5 - u^4 - 5u^3 + 5u^2 - 1)/2$ & $2.1032 \times 10^{-3}$ \\
+17 & $10 \to 8$  & $01010 \to 01000$ & $-u^2(u-1)(u^5 - 5u^3 + 5u^2 + 2u - 2)$ & $1.0565 \times 10^{-2}$ \\
+18 & $1 \to 0$   & $00001 \to 00000$ & $(u^8 - 2u^7 - 4u^6 + 14u^5 - 7u^4 - 7u^3 + 7u^2 - 1)/2$ & $5.8439 \times 10^{-8}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{lemma}[Exact polynomial conservation and telescoping domination]\label{lem:telescoping}
+Let $u_0 = 6232267/10000000$.
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Symbolic conservation:} For every real $u \in \R$ and every mask $x \in \{0,1\}^5$,
+  \begin{equation}\label{eq:conservation}
+    P_u(x) - Q_u(x) \;=\; \sum_{y \in \{0,1\}^5} \Phi_u(x, y) \;-\; \sum_{z \in \{0,1\}^5} \Phi_u(z, x).
+  \end{equation}
+  \item \emph{Strict positivity at $u_0$:} For every $i \in \{0,\dots,18\}$, $f_i(u_0) > 0$; hence $\Phi_{u_0}(x,y) \ge 0$ for all $x,y \in \{0,1\}^5$, and $\Phi_{u_0}(x,y) = 0$ whenever $y \not\preceq x$.
+  \item \emph{Telescoping domination:} For every monotone function $h : \{0,1\}^5 \to \R$ (i.e., $y \preceq x \implies h(y) \le h(x)$),
+  \begin{equation}\label{eq:domination}
+    \sum_{y \in \{0,1\}^5} Q_{u_0}(y)\,h(y) \;\le\; \sum_{x \in \{0,1\}^5} P_{u_0}(x)\,h(x).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Both sides of \eqref{eq:conservation} are explicit polynomials in $\mathbb{Q}[u]$ of degree at most $8$ for each of the $32$ masks $x \in \{0,1\}^5$; expanding and comparing coefficients (by mirror symmetry, only $20$ orbit representatives need to be checked) confirms exact polynomial equality.
+
+(2) Evaluating each of the $19$ polynomials $f_i(u)$ at $u_0 = 6232267/10000000$ in exact rational arithmetic gives $f_i(u_0) > 0$ for every $i = 0,\dots,18$ (the smallest value is $f_{18}(u_0) \approx 5.84395 \times 10^{-8} > 0$, as the unique root of $f_{18}$ in $(0.62,0.63)$ lies at $u^* \approx 0.62322662538$). Inspection of Table~\ref{tab:hasse-flow} confirms $y_i \preceq x_i$ (and hence $\rev(y_i) \preceq \rev(x_i)$) for all $i$.
+
+(3) Multiply \eqref{eq:conservation} at $u = u_0$ by $h(x)$ and sum over $x \in \{0,1\}^5$:
+\begin{align*}
+  \sum_{x} \big(P_{u_0}(x) - Q_{u_0}(x)\big)\,h(x)
+  &= \sum_{x} \sum_{y} \Phi_{u_0}(x,y)\,h(x) - \sum_{x} \sum_{z} \Phi_{u_0}(z,x)\,h(x) \\
+  &= \sum_{x} \sum_{y} \Phi_{u_0}(x,y)\,\big(h(x) - h(y)\big) \;\ge\; 0,
+\end{align*}
+where the last inequality holds because every term with $\Phi_{u_0}(x,y) > 0$ satisfies $y \preceq x$ and thus $h(x) - h(y) \ge 0$.
+\end{proof}
+
+\begin{corollary}[Subset step domination]\label{cor:step-dom}
+Let $b \in B$, $k \in \{0,1,2,3\}$, $F \subseteq S_5(b,k)$, and $A_{\mathrm{used}} := \{a \in N(b) : \exists\, b' \in F,\, a \in N(b')\}$. For any inclusion-monotone function $g : 2^F \to \R$,
+\[
+  \calM_F(1 - u_0;\, g) \;\le\; \calM_{A_{\mathrm{used}}}\!\Big(u_0;\; a_A \mapsto \calM_F\big(u_0;\; a_F \mapsto g(\{b' \in F \cap a_F : N(b') \cap a_A \neq \emptyset\})\big)\Big).
+\]
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:5-site}, $A_{\mathrm{used}} \subseteq A_3(b,k)$. Extending $g$ to $S_5(b,k)$ by $\widetilde{g}(X) := g(X \cap F)$ yields a monotone function $h(x) := \widetilde{g}(\mathrm{decode}_5(x))$ on $\{0,1\}^5$. Integrating out the unused sites in $S_5(b,k) \setminus F$ and $A_3(b,k) \setminus A_{\mathrm{used}}$ leaves both expectations unchanged, so the left-hand side equals $\sum_y Q_{u_0}(y) h(y)$ and the right-hand side equals $\sum_x P_{u_0}(x) h(x)$. Lemma~\ref{lem:telescoping}(3) gives the inequality.
+\end{proof}
+
+\subsection{Finite-set exploration induction and duality contradiction}
+
+Fix finite sets $W_B \subset B$, $W_A \subset A$ with $N(b) \subseteq W_A$ for all $b \in W_B$, and a target set $T \subseteq W_B$. For subsets $S, O \subseteq W_B$ (or $S \subseteq W_B \cup W_A$), write $O \xleftrightarrow{*} T \text{ in } S$ if some $o \in O$ reaches some $t \in T$ by $N^*$-steps staying inside $S$, and write $O \xleftrightarrow{S} T \text{ in } S$ for nearest-neighbor steps staying inside $S$. For any $O \subseteq V \subseteq W_B$ and $A_{\mathrm{insp}} \subseteq W_A$, define the finite-box reachability probabilities
+\begin{align*}
+  \mathrm{starReach}(V, O) &:= \calM_{W_B \setminus V}\big(1 - u_0;\; a_B \mapsto \1_{\{O \xleftrightarrow{*} T \text{ in } O \cup a_B\}}\big), \\
+  \mathrm{siteReach}(V, O, A_{\mathrm{insp}}) &:= \calM_{W_A \setminus A_{\mathrm{insp}}}\!\Big(u_0;\; a_A \mapsto \calM_{W_B \setminus V}\big(u_0;\; a_B \mapsto \1_{\{O \xleftrightarrow{S} T \text{ in } O \cup a_B \cup a_A\}}\big)\Big).
+\end{align*}
+
+\begin{proposition}[Core exploration induction]\label{prop:exploration}
+For every tuple of finite sets $(U, V, O, A_{\mathrm{insp}})$ satisfying
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $U \subseteq O \subseteq V \subseteq W_B$,
+  \item $N^*(w) \cap W_B \subseteq V$ for every $w \in U$,
+  \item $A_{\mathrm{insp}} \subseteq \bigcup_{w \in U} N(w)$, and
+  \item for every unexpanded frontier site $b \in O \setminus U$, there exists $w \in U$ with $w \in N^*(b)$,
+\end{enumerate}
+we have
+\begin{equation}\label{eq:exploration}
+  \mathrm{starReach}(V, O) \;\le\; \mathrm{siteReach}(V, O, A_{\mathrm{insp}}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+We induct on $|W_B \setminus U|$.
+
+\emph{Base case ($O \setminus U = \emptyset$, including $|W_B \setminus U| = 0$).} If $O \cap T \neq \emptyset$, then both sides of \eqref{eq:exploration} equal $1$. If $O \cap T = \emptyset$ and $O = U$, then by (2) every $N^*$-neighbor of $O$ inside $W_B$ already lies in $V$, so no $N^*$-path starting in $O$ can step into $W_B \setminus V$. Hence $\mathrm{starReach}(V, O) = 0 \le \mathrm{siteReach}(V, O, A_{\mathrm{insp}})$.
+
+\emph{Inductive step.} Suppose there exists an unexpanded frontier site $b \in O \setminus U$. By (4), pick $w \in U$ with $w \in N^*(b)$. Set $F := (N^*(b) \cap W_B) \setminus V$ and $A_{\mathrm{used}} := \{a \in N(b) : \exists\, b' \in F,\, a \in N(b')\}$. By (2), $\{w\} \cup (N^*(w) \cap W_B) \subseteq V$, so $F \subseteq N^*(b) \setminus (\{w\} \cup N^*(w))$. By Lemma~\ref{lem:5-site}, $F \subseteq S_5(b,k)$ for some $k \in \{0,1,2,3\}$. Moreover, by Lemma~\ref{lem:fresh-A}, $A_{\mathrm{used}}$ is disjoint from $A_{\mathrm{insp}}$ (and lies in $W_A$ since $b \in W_B$).
+
+Update the exploration state to $U' = U \cup \{b\}$, $V' = V \cup F$, and $A'_{\mathrm{insp}} = A_{\mathrm{insp}} \cup A_{\mathrm{used}}$, so $|W_B \setminus U'| = |W_B \setminus U| - 1$. Splitting $W_B \setminus V = F \sqcup (W_B \setminus V')$ on the left-hand side of \eqref{eq:exploration}, any $N^*$-path in $O \cup a_F \cup a_R$ (with $a_F \subseteq F$, $a_R \subseteq W_B \setminus V'$) from $O$ to $T$ is also an $N^*$-path from $O \cup a_F$ to $T$ (since every site in $a_F$ is $N^*$-adjacent to $b \in O$). Hence
+\[
+  \mathrm{starReach}(V, O) = \calM_F\big(1 - u_0;\; a_F \mapsto \mathrm{starReach}(V', O \cup a_F)\big).
+\]
+Notice that $g(a_F) := \mathrm{starReach}(V', O \cup a_F)$ is inclusion-monotone in $a_F \subseteq F$. Applying Corollary~\ref{cor:step-dom} yields
+\[
+  \mathrm{starReach}(V, O) \;\le\; \calM_{A_{\mathrm{used}}}\!\Big(u_0;\; a_A \mapsto \calM_F\big(u_0;\; a_F \mapsto \mathrm{starReach}(V', O \cup r(a_A, a_F))\big)\Big),
+\]
+where $r(a_A, a_F) := \{b' \in F \cap a_F : N(b') \cap a_A \neq \emptyset\}$ is the subset of $F$ reached from $b$ in two steps via open sites in $a_A$ and $a_F$. For every realization $(a_A, a_F)$, the tuple $(U', V', O \cup r(a_A, a_F), A'_{\mathrm{insp}})$ satisfies invariants (1)--(4): every newly added site in $r(a_A, a_F) \subseteq F$ has $b \in U'$ as an $N^*$-neighbor, $N^*(b) \cap W_B \subseteq V \cup F = V'$, and $A'_{\mathrm{insp}} \subseteq \bigcup_{z \in U'} N(z)$. By the induction hypothesis,
+\[
+  \mathrm{starReach}(V', O \cup r(a_A, a_F)) \;\le\; \mathrm{siteReach}(V', O \cup r(a_A, a_F), A'_{\mathrm{insp}}).
+\]
+Finally, split $W_A \setminus A_{\mathrm{insp}} = A_{\mathrm{used}} \sqcup (W_A \setminus A'_{\mathrm{insp}})$ and $W_B \setminus V = F \sqcup (W_B \setminus V')$ inside $\mathrm{siteReach}(V, O, A_{\mathrm{insp}})$. Whenever $O \cup r(a_A, a_F)$ reaches $T$ via $S$-steps in $(O \cup r(a_A, a_F)) \cup a_{BR} \cup a_{AR}$, every site $b' \in r(a_A, a_F)$ is connected to $b \in O$ by the two-step open $S$-path $b \sim a \sim b'$ with $a \in a_A$ and $b' \in a_F$, so $O$ itself reaches $T$ via $S$-steps in $O \cup (a_F \cup a_{BR}) \cup (a_A \cup a_{AR})$. Averaging over $(a_A, a_F)$ gives $\mathrm{starReach}(V, O) \le \mathrm{siteReach}(V, O, A_{\mathrm{insp}})$.
+\end{proof}
+
+\begin{theorem}[Upper bound]\label{thm:upper}
+For independent site percolation on the square lattice $S$,
+\[
+  p_c(S) \;\le\; u_0 \;=\; \frac{6232267}{10000000} \;=\; 0.6232267.
+\]
+\end{theorem}
+
+\begin{proof}
+Fix $n \ge 0$, let $W_B = \psi(R_{n,n}) \subset B$, $W_A = \bigcup_{b \in W_B} N(b) \subset A$, and $T = \{\psi(i,n) : 0 \le i \le n\}$. Fix a bottom-edge site $x \in \{0,\dots,n\}$ and set $b_0 = \psi(x,0) \in W_B$.
+
+\emph{Step 1 (Root step).} Set $F_0 = (N^*(b_0) \cap W_B) \setminus \{b_0\}$, $V_1 = \{b_0\} \cup F_0$, and $A_1 = N(b_0)$ ($|A_1| = 4$). Conditioning on $b_0$ being open at density $1 - u_0$ and exposing $F_0$ at density $1 - u_0$ gives
+\begin{align*}
+  &\PP_{1 - u_0}\big(b_0 \text{ open and } \{b_0\} \xleftrightarrow{*} T \text{ in } W_B\big) \\
+  &\qquad = (1 - u_0)\,\calM_{F_0}\big(1 - u_0;\; a_F \mapsto \mathrm{starReach}(V_1, \{b_0\} \cup a_F)\big) \\
+  &\qquad \le (1 - u_0)\,\calM_{F_0}\big(u_0;\; a_F \mapsto \mathrm{starReach}(V_1, \{b_0\} \cup a_F)\big)
+\end{align*}
+because $1 - u_0 = 0.3767733 < 0.6232267 = u_0$ and $\mathrm{starReach}(V_1, \{b_0\} \cup a_F)$ is increasing in $a_F$. For every $a_F \subseteq F_0$, the state $(U_1, V_1, O_1, A_1) = (\{b_0\}, V_1, \{b_0\} \cup a_F, N(b_0))$ satisfies invariants (1)--(4) of Proposition~\ref{prop:exploration}, so
+\[
+  \mathrm{starReach}(V_1, \{b_0\} \cup a_F) \;\le\; \mathrm{siteReach}(V_1, \{b_0\} \cup a_F, A_1).
+\]
+Now force $b_0$ and all $4$ sites of $A_1 = N(b_0)$ to be open at density $u_0$, which occurs with probability $u_0^5$ independently of $(W_B \setminus \{b_0\}) \cup (W_A \setminus A_1)$. On that event, every $b' \in a_F \subseteq N^*(b_0)$ is connected to $b_0$ through an open site of $A_1$, so $\{b_0\} \cup a_F \xleftrightarrow{S} T$ implies $b_0 \xleftrightarrow{S} T$ in $W_B \cup W_A$. Hence
+\[
+  u_0^5\,\calM_{F_0}\big(u_0;\; a_F \mapsto \mathrm{siteReach}(V_1, \{b_0\} \cup a_F, A_1)\big)
+  \;\le\; \PP_{u_0}\big(b_0 \text{ open and } b_0 \xleftrightarrow{S} T \text{ in } W_B \cup W_A\big).
+\]
+Every site $z = (z_1,z_2)$ along an $S$-path from $b_0 = \psi(x,0)$ (where $z_2 - z_1 = 0$) to any $t = \psi(i,n) \in T$ (where $t_2 - t_1 = 2n$) changes $z_2 - z_1$ by $\pm 1$ at each step, so the path visits at least one site on every diagonal $z_2 - z_1 = d$ for $d \in \{0,1,\dots,n\}$; thus the $S$-cluster of $b_0$ has size at least $n + 1$. By translation invariance,
+\[
+  \PP_{1-u_0}\big(b_0 \text{ open and } \{b_0\} \xleftrightarrow{*} T \text{ in } W_B\big)
+  \;\le\; \frac{1 - u_0}{u_0^5}\,\PP_{u_0}(|C_0| \ge n+1).
+\]
+
+\emph{Step 2 (Union bound and duality contradiction).} Since $\psi$ is an isomorphism from $S^*$ onto $(B, N^*)$, a closed $*$-BT-crossing of $R_{n,n}$ at level $u_0$ corresponds to an open $N^*$-path in $W_B$ at level $1 - u_0$ from some $b_0 = \psi(x,0)$ ($0 \le x \le n$) to $T$. Summing over the $n + 1$ bottom-edge sites gives
+\begin{equation}\label{eq:star-cross-bound}
+  \mathrm{starCross}_n(1 - u_0) \;\le\; (n + 1)\,\frac{1 - u_0}{u_0^5}\,\PP_{u_0}(|C_0| \ge n+1).
+\end{equation}
+Suppose toward a contradiction that $u_0 < p_c(S)$. By Proposition~\ref{prop:sharpness}, $\mathrm{cross}_n(u_0) \to 0$ and $(n+1)\,\PP_{u_0}(|C_0| \ge n+1) \to 0$ as $n \to \infty$. By Proposition~\ref{prop:rect-duality}, $\mathrm{starCross}_n(1 - u_0) = 1 - \mathrm{cross}_n(u_0) \to 1$. Passing to the limit $n \to \infty$ in \eqref{eq:star-cross-bound} yields $1 \le 0$, a contradiction. Therefore $p_c(S) \le u_0 = 6232267/10000000$.
+\end{proof}
+
+Combining Theorem~\ref{thm:lower} and Theorem~\ref{thm:upper} completes the proof of Theorem~\ref{thm:main}.
+
+%======================================================================
+\section{Independent exact reproducibility protocol}\label{sec:repro}
+%======================================================================
+
+Both bounds in Theorem~\ref{thm:main} are certified by finite, purely algebraic rational checks requiring no external data, no numerical tolerances, and no specialized software. Any reader can independently verify both halves in exact rational arithmetic directly from the printed formulas:
+
+\begin{enumerate}
+  \setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
+  \item \textbf{Lower bound ($p_c(S) \ge 2251/4000$).}
+  \begin{itemize}
+    \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item Initialize exact rationals $q_0 = 2251/4000$, $p_0 = 1749/4000$, and the six parameters in \eqref{eq:lower-params}; form $\Ftype, \Ltype, \Ptype, \nu_\Ftype, \nu_\Ltype, \mu_+, \mu_-$ from \eqref{eq:mu-pm}.
+    \item Compute $\kappa_\W, \kappa_\Ss, \kappa_\Cc$ and the four posterior triples $(a_{\mathrm{out}}, b_{\mathrm{out}}, c_{\mathrm{out}})$ from \eqref{eq:posterior}; verify $0 < \kappa_r < 1$ and $a_{\mathrm{out}}, b_{\mathrm{out}}, c_{\mathrm{out}} \ge 0$ with $a_{\mathrm{out}} + 2b_{\mathrm{out}} + c_{\mathrm{out}} = 1$.
+    \item Check the four inequalities \eqref{eq:single-ineq} for all ten $(z, J)$ pairs in Table~\ref{tab:single-kernels}.
+    \item Execute the $21$-move symmetric greedy schedule of Section~\ref{sec:lower} on each of the six $(M, T)$ pairs in Table~\ref{tab:pair-kernels} and verify that every target deficit $\mathrm{rem}_T(r_1,r_2)$ with $(r_1,r_2) \neq (0,0)$ equals exact zero after Step~2.
+  \end{itemize}
+  \item \textbf{Upper bound ($p_c(S) \le 6232267/10000000$).}
+  \begin{itemize}
+    \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item Define $P_u(x)$ and $Q_u(x)$ on $x \in \{0,\dots,31\}$ via \eqref{eq:reachP}--\eqref{eq:targetQ} and $\Phi_u(x,y)$ via \eqref{eq:hasse-flow} and Table~\ref{tab:hasse-flow}.
+    \item Verify that each of the $19$ edges $(x_i \to y_i)$ satisfies $y_i \preceq x_i$ and $|x_i| - |y_i| = 1$.
+    \item Verify the exact degree-$\le 8$ polynomial identity \eqref{eq:conservation} at all $32$ masks $x \in \{0,\dots,31\}$ (equivalently, evaluate both sides in exact rational arithmetic at any $9$ distinct rational values of $u$, or compare polynomial coefficients directly).
+    \item Evaluate all $19$ polynomials $f_0(u_0), \dots, f_{18}(u_0)$ at $u_0 = 6232267/10000000$ in exact rational arithmetic and verify $f_i(u_0) > 0$ for every $i \in \{0,\dots,18\}$.
+  \end{itemize}
+\end{enumerate}
+
+\noindent\textbf{Summary of verification.} With $q_0 = 2251/4000$ and $u_0 = 6232267/10000000$, all seventeen rational kernels of Section~\ref{sec:lower} and all nineteen Hasse-diagram polynomial flows of Section~\ref{sec:upper} pass exact rational verification, establishing $0.56275 \le p_c(S) \le 0.6232267$ (interval width $0.0604767$).
+
+\noindent\textbf{Formal verification.} Although the proofs and exact rational checks in Sections~\ref{sec:foundations}--\ref{sec:repro} stand entirely on their own, the complete two-sided theorem $56275/100000 \le p_c(S) \le 6232267/10000000$ has also been formally verified end-to-end in Lean~4 against Mathlib (\url{https://github.com/dsnsgithub/percolation-lean}) and independently checked by both the default Lean~4 kernel and the external \texttt{nanoda} kernel using only the standard axioms \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}.
+
+\end{document}
