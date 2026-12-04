@@ -1,7 +1,7 @@
 module
 
 public import Statements
-import SquareSite.Lower.AlgebraicLowerBound
+import SquareSite.Lower.PairLowerBound
 import SquareSite.Upper.Substitution4x4
 
 public section
@@ -9,8 +9,8 @@ public section
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (56267205/100000000 : ℝ) ≤ (criticalProbability : ℝ) :=
-  Comparison.TwoType.algebraic_lower_bound
+    (56275/100000 : ℝ) ≤ (criticalProbability : ℝ) :=
+  Comparison.PairType.pair_lower_bound
 
 theorem critical_upper_bound :
     (criticalProbability : ℝ) ≤ 251/400 :=
