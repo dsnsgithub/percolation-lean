@@ -13,7 +13,7 @@ theorem critical_lower_bound :
   Comparison.PairType.pair_lower_bound
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 6232267/10000000 :=
+    (criticalProbability : ℝ) ≤ 6205/10000 :=
   Upper.FreshAExploration.threshold_upper_freshA
 
 end SquareSite
