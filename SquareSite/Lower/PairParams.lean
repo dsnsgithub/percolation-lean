@@ -235,87 +235,226 @@ def fMaj2Target : Mark0 → Mark0 → ℚ
 def prodTarget (typ : SlotType) (out₁ out₂ : Mark0) : ℚ :=
   targetLaw typ out₁ * targetLaw typ out₂
 
-/-! #### Unified closed-form symmetric monotone pair transport -/
+/-! #### Flat precomputed exact rational monotone pair kernels -/
 
-structure PairState where
-  j : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
-  remS : Mark0 → Mark0 → ℚ
-  remT : Mark0 → Mark0 → ℚ
+def fMaj2Kernel : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .S => 1
+  | .zero, .C, .zero, .S => 955692497 / 16421132497
+  | .zero, .C, .zero, .C => 15465440000 / 16421132497
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .W, .W => 1
+  | .W, .S, .zero, .S => 5439993907 / 80639993907
+  | .W, .S, .W, .S => 75200000000 / 80639993907
+  | .W, .C, .zero, .S => 2272193549 / 10700385498
+  | .W, .C, .W, .W => 9753583 / 3566795166
+  | .W, .C, .W, .C => 7203200 / 9177003
+  | .S, .zero, .S, .zero => 1
+  | .S, .W, .S, .zero => 5439993907 / 80639993907
+  | .S, .W, .S, .W => 75200000000 / 80639993907
+  | .S, .S, .zero, .S => 236710332977 / 1774079865954
+  | .S, .S, .S, .zero => 236710332977 / 1774079865954
+  | .S, .S, .S, .S => 650329600000 / 887039932977
+  | .S, .C, .S, .C => 1
+  | .C, .zero, .S, .zero => 955692497 / 16421132497
+  | .C, .zero, .C, .zero => 15465440000 / 16421132497
+  | .C, .W, .W, .W => 9753583 / 3566795166
+  | .C, .W, .S, .zero => 2272193549 / 10700385498
+  | .C, .W, .C, .W => 7203200 / 9177003
+  | .C, .S, .C, .S => 1
+  | .C, .C, .zero, .zero => 5748251792023 / 4678743559000500000
+  | .C, .C, .zero, .W => 596850399 / 99077643500000
+  | .C, .C, .zero, .S => 41201888326556069 / 9357487118001000000
+  | .C, .C, .W, .zero => 596850399 / 99077643500000
+  | .C, .C, .S, .zero => 41201888326556069 / 9357487118001000000
+  | .C, .C, .S, .C => 4219092095469509 / 88278180358500000
+  | .C, .C, .C, .S => 4219092095469509 / 88278180358500000
+  | .C, .C, .C, .C => 14917250944 / 16656260445
+  | _, _, _, _ => 0
 
-def applySymMove (st : PairState) (sx sy tx ty : Mark0) : PairState :=
-  if sx = sy ∧ tx ≠ ty then
-    let amt := min (st.remS sx sy / 2) (min (st.remT tx ty) (st.remT ty tx))
-    { j := fun a b c d ↦
-        st.j a b c d +
-          (if a = sx ∧ b = sy ∧ c = tx ∧ d = ty then amt else 0) +
-          (if a = sx ∧ b = sy ∧ c = ty ∧ d = tx then amt else 0)
-      remS := fun a b ↦ st.remS a b - (if a = sx ∧ b = sy then 2 * amt else 0)
-      remT := fun a b ↦
-        st.remT a b - (if a = tx ∧ b = ty then amt else 0) - (if a = ty ∧ b = tx then amt else 0) }
-  else if sx ≠ sy ∧ tx = ty then
-    let amt := min (min (st.remS sx sy) (st.remS sy sx)) (st.remT tx ty / 2)
-    { j := fun a b c d ↦
-        st.j a b c d +
-          (if a = sx ∧ b = sy ∧ c = tx ∧ d = ty then amt else 0) +
-          (if a = sy ∧ b = sx ∧ c = tx ∧ d = ty then amt else 0)
-      remS := fun a b ↦
-        st.remS a b - (if a = sx ∧ b = sy then amt else 0) - (if a = sy ∧ b = sx then amt else 0)
-      remT := fun a b ↦ st.remT a b - (if a = tx ∧ b = ty then 2 * amt else 0) }
-  else if sx ≠ sy ∧ tx ≠ ty then
-    let amt := min (st.remS sx sy) (st.remT tx ty)
-    { j := fun a b c d ↦
-        st.j a b c d +
-          (if a = sx ∧ b = sy ∧ c = tx ∧ d = ty then amt else 0) +
-          (if a = sy ∧ b = sx ∧ c = ty ∧ d = tx then amt else 0)
-      remS := fun a b ↦
-        st.remS a b - (if a = sx ∧ b = sy then amt else 0) - (if a = sy ∧ b = sx then amt else 0)
-      remT := fun a b ↦
-        st.remT a b - (if a = tx ∧ b = ty then amt else 0) - (if a = ty ∧ b = tx then amt else 0) }
-  else
-    let amt := min (st.remS sx sy) (st.remT tx ty)
-    { j := fun a b c d ↦
-        st.j a b c d + (if a = sx ∧ b = sy ∧ c = tx ∧ d = ty then amt else 0)
-      remS := fun a b ↦ st.remS a b - (if a = sx ∧ b = sy then amt else 0)
-      remT := fun a b ↦ st.remT a b - (if a = tx ∧ b = ty then amt else 0) }
+def pUncondMaj2Kernel : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .S => 1
+  | .zero, .C, .zero, .S => 439147 / 8171867
+  | .zero, .C, .zero, .C => 7732720 / 8171867
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .zero, .zero => 597074655361 / 9780981890625
+  | .W, .W, .zero, .W => 2640951 / 328083250
+  | .W, .W, .W, .zero => 2640951 / 328083250
+  | .W, .W, .W, .W => 364542649 / 395015625
+  | .W, .S, .W, .S => 1
+  | .W, .C, .zero, .zero => 100278502963 / 2533235203125
+  | .W, .C, .zero, .S => 3940337 / 50983350
+  | .W, .C, .W, .S => 3542206777489 / 253323520312500
+  | .W, .C, .W, .C => 4154243656037 / 4779689062500
+  | .S, .zero, .S, .zero => 1
+  | .S, .W, .S, .W => 1
+  | .S, .S, .S, .S => 1
+  | .S, .C, .zero, .zero => 1991805743477579 / 109233101958750000
+  | .S, .C, .S, .S => 2464813888318979 / 109233101958750000
+  | .S, .C, .S, .C => 988457380442957 / 1030500961875000
+  | .C, .zero, .S, .zero => 439147 / 8171867
+  | .C, .zero, .C, .zero => 7732720 / 8171867
+  | .C, .W, .zero, .zero => 100278502963 / 2533235203125
+  | .C, .W, .S, .zero => 3940337 / 50983350
+  | .C, .W, .S, .W => 3542206777489 / 253323520312500
+  | .C, .W, .C, .W => 4154243656037 / 4779689062500
+  | .C, .S, .zero, .zero => 1991805743477579 / 109233101958750000
+  | .C, .S, .S, .S => 2464813888318979 / 109233101958750000
+  | .C, .S, .C, .S => 988457380442957 / 1030500961875000
+  | .C, .C, .zero, .zero => 10493438435460719 / 57834237656250000
+  | .C, .C, .C, .C => 47340799220789281 / 57834237656250000
+  | _, _, _, _ => 0
 
-def symMoves : List (Mark0 × Mark0 × Mark0 × Mark0) :=
-  [ (.C, .C, .S, .C),
-    (.S, .C, .S, .S), (.C, .C, .S, .S),
-    (.W, .C, .W, .S), (.C, .S, .W, .S), (.C, .C, .W, .S),
-    (.W, .C, .W, .W), (.C, .C, .W, .W),
-    (.zero, .C, .zero, .S), (.W, .S, .zero, .S), (.S, .S, .zero, .S),
-    (.W, .C, .zero, .S), (.S, .C, .zero, .S), (.C, .S, .zero, .S), (.C, .C, .zero, .S),
-    (.W, .W, .zero, .W), (.zero, .C, .zero, .W), (.W, .S, .W, .zero),
-    (.W, .C, .W, .zero), (.W, .C, .zero, .W), (.C, .C, .zero, .W) ]
+def pStage2Maj2Kernel_zero : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .S => 1
+  | .zero, .C, .zero, .S => 329953521 / 6516129521
+  | .zero, .C, .zero, .C => 6186176000 / 6516129521
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .zero, .zero => 15630754357547 / 312991420500000
+  | .W, .W, .zero, .W => 10710149839 / 787399800000
+  | .W, .W, .W, .zero => 10710149839 / 787399800000
+  | .W, .W, .W, .W => 364542649 / 395015625
+  | .W, .S, .W, .S => 1
+  | .W, .C, .zero, .zero => 5500787987702753 / 3343870468125000000
+  | .W, .C, .zero, .S => 204599338441120811 / 1671935234062500000
+  | .W, .C, .W, .S => 3079076295161 / 450352925000000
+  | .W, .C, .W, .C => 4154243656037 / 4779689062500
+  | .S, .zero, .S, .zero => 1
+  | .S, .W, .S, .W => 1
+  | .S, .S, .zero, .S => 14528468512001 / 276720181168750
+  | .S, .S, .S, .zero => 14528468512001 / 276720181168750
+  | .S, .S, .S, .S => 123831622072374 / 138360090584375
+  | .S, .C, .zero, .zero => 207097007156297 / 4160926528928125
+  | .S, .C, .S, .C => 3953829521771828 / 4160926528928125
+  | .C, .zero, .S, .zero => 329953521 / 6516129521
+  | .C, .zero, .C, .zero => 6186176000 / 6516129521
+  | .C, .W, .zero, .zero => 5500787987702753 / 3343870468125000000
+  | .C, .W, .S, .zero => 204599338441120811 / 1671935234062500000
+  | .C, .W, .S, .W => 3079076295161 / 450352925000000
+  | .C, .W, .C, .W => 4154243656037 / 4779689062500
+  | .C, .S, .zero, .zero => 207097007156297 / 4160926528928125
+  | .C, .S, .C, .S => 3953829521771828 / 4160926528928125
+  | .C, .C, .zero, .zero => 10493438435460719 / 57834237656250000
+  | .C, .C, .C, .C => 47340799220789281 / 57834237656250000
+  | _, _, _, _ => 0
 
-/-- Unified closed-form monotone joint transport between symmetric pair laws `src` and `tgt`. -/
-def symPairJoint (src tgt : Mark0 → Mark0 → ℚ) (r₁ r₂ out₁ out₂ : Mark0) : ℚ :=
-  let init : PairState :=
-    { j := fun a b c d ↦ if a = c ∧ b = d then min (src a b) (tgt a b) else 0
-      remS := fun a b ↦ src a b - min (src a b) (tgt a b)
-      remT := fun a b ↦ tgt a b - min (src a b) (tgt a b) }
-  let final := symMoves.foldl (fun st m ↦ applySymMove st m.1 m.2.1 m.2.2.1 m.2.2.2) init
-  final.j r₁ r₂ out₁ out₂ + if out₁ = .zero ∧ out₂ = .zero then final.remS r₁ r₂ else 0
+def pStage2Maj2Kernel_W : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .S => 1
+  | .zero, .C, .zero, .W => 3111328085 / 66811834397
+  | .zero, .C, .zero, .S => 13002014936 / 200435503191
+  | .zero, .C, .zero, .C => 305488000 / 343800177
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .W, .W => 1
+  | .W, .S, .W, .S => 1
+  | .W, .C, .W, .zero => 350422456762 / 11350136684073
+  | .W, .C, .W, .W => 45269861 / 1188931722
+  | .W, .C, .W, .S => 33030055253 / 687887071762
+  | .W, .C, .W, .C => 900400 / 1019667
+  | .S, .zero, .S, .zero => 1
+  | .S, .W, .S, .W => 1
+  | .S, .S, .S, .S => 1
+  | .S, .C, .zero, .zero => 3696589143 / 35715443423
+  | .S, .C, .S, .S => 8036646256 / 964316972421
+  | .S, .C, .S, .C => 16159856968 / 18194659857
+  | .C, .zero, .W, .zero => 3111328085 / 66811834397
+  | .C, .zero, .S, .zero => 13002014936 / 200435503191
+  | .C, .zero, .C, .zero => 305488000 / 343800177
+  | .C, .W, .zero, .W => 350422456762 / 11350136684073
+  | .C, .W, .W, .W => 45269861 / 1188931722
+  | .C, .W, .S, .W => 33030055253 / 687887071762
+  | .C, .W, .C, .W => 900400 / 1019667
+  | .C, .S, .zero, .zero => 3696589143 / 35715443423
+  | .C, .S, .S, .S => 8036646256 / 964316972421
+  | .C, .S, .C, .S => 16159856968 / 18194659857
+  | .C, .C, .zero, .zero => 31251119289088037 / 178662501543993093
+  | .C, .C, .zero, .W => 2647026095911058 / 59554167181331031
+  | .C, .C, .W, .zero => 2647026095911058 / 59554167181331031
+  | .C, .C, .C, .C => 20268004 / 27531009
+  | _, _, _, _ => 0
 
-/-- Conditional probability kernel derived from `symPairJoint`. -/
-def symPairKernel (src tgt : Mark0 → Mark0 → ℚ) (r₁ r₂ out₁ out₂ : Mark0) : ℚ :=
-  if src r₁ r₂ = 0 then
-    if out₁ = .zero ∧ out₂ = .zero then 1 else 0
-  else
-    symPairJoint src tgt r₁ r₂ out₁ out₂ / src r₁ r₂
+def pStage2Maj2Kernel_S : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .zero => 2417836699473 / 21207573027473
+  | .zero, .S, .zero, .S => 18789736328000 / 21207573027473
+  | .zero, .C, .zero, .W => 2747165419 / 39090949419
+  | .zero, .C, .zero, .C => 36343784000 / 39090949419
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .W, .W => 1
+  | .W, .S, .W, .zero => 5426608577 / 90834500977
+  | .W, .S, .W, .S => 85407892400 / 90834500977
+  | .W, .C, .zero, .zero => 13064570907241 / 16203854135668518
+  | .W, .C, .W, .zero => 57512098619519 / 736538824348569
+  | .W, .C, .W, .W => 45269861 / 1188931722
+  | .W, .C, .W, .C => 900400 / 1019667
+  | .S, .zero, .zero, .zero => 2417836699473 / 21207573027473
+  | .S, .zero, .S, .zero => 18789736328000 / 21207573027473
+  | .S, .W, .zero, .W => 5426608577 / 90834500977
+  | .S, .W, .S, .W => 85407892400 / 90834500977
+  | .S, .S, .S, .S => 1
+  | .S, .C, .zero, .zero => 4652930756885 / 28885371310686
+  | .S, .C, .S, .S => 1300328113115 / 23633485617834
+  | .S, .C, .S, .C => 1922531657924 / 2452531526379
+  | .C, .zero, .W, .zero => 2747165419 / 39090949419
+  | .C, .zero, .C, .zero => 36343784000 / 39090949419
+  | .C, .W, .zero, .zero => 13064570907241 / 16203854135668518
+  | .C, .W, .zero, .W => 57512098619519 / 736538824348569
+  | .C, .W, .W, .W => 45269861 / 1188931722
+  | .C, .W, .C, .W => 900400 / 1019667
+  | .C, .S, .zero, .zero => 4652930756885 / 28885371310686
+  | .C, .S, .S, .S => 1300328113115 / 23633485617834
+  | .C, .S, .C, .S => 1922531657924 / 2452531526379
+  | .C, .C, .zero, .zero => 7263005 / 27531009
+  | .C, .C, .C, .C => 20268004 / 27531009
+  | _, _, _, _ => 0
 
-/-- Concrete pair kernel for 2 majority children of an `F`-parent. -/
-def fMaj2Kernel (r₁ r₂ out₁ out₂ : Mark0) : ℚ :=
-  symPairKernel (pairInputLaw wRat 0 (1 - wRat)) fMaj2Target r₁ r₂ out₁ out₂
+def pStage2Maj2Kernel_C : Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero, .zero, .zero, .zero => 1
+  | .zero, .W, .zero, .W => 1
+  | .zero, .S, .zero, .S => 1
+  | .zero, .C, .zero, .W => 17909214326250 / 386566111628147
+  | .zero, .C, .zero, .S => 91180328329691 / 1159698334884441
+  | .zero, .C, .zero, .C => 1740635272000 / 1989190968927
+  | .W, .zero, .W, .zero => 1
+  | .W, .W, .W, .W => 1
+  | .W, .S, .W, .S => 1
+  | .W, .C, .W, .W => 181990219850 / 5223679605309
+  | .W, .C, .W, .S => 143001971553 / 1741226535103
+  | .W, .C, .W, .C => 900400 / 1019667
+  | .S, .zero, .S, .zero => 1
+  | .S, .W, .S, .W => 1
+  | .S, .S, .S, .S => 1
+  | .S, .C, .zero, .zero => 4593886896035 / 388117619301346
+  | .S, .C, .S, .S => 54089028339895 / 952652338285122
+  | .S, .C, .S, .C => 92076994935892 / 98860148312607
+  | .C, .zero, .W, .zero => 17909214326250 / 386566111628147
+  | .C, .zero, .S, .zero => 91180328329691 / 1159698334884441
+  | .C, .zero, .C, .zero => 1740635272000 / 1989190968927
+  | .C, .W, .W, .W => 181990219850 / 5223679605309
+  | .C, .W, .S, .W => 143001971553 / 1741226535103
+  | .C, .W, .C, .W => 900400 / 1019667
+  | .C, .S, .zero, .zero => 4593886896035 / 388117619301346
+  | .C, .S, .S, .S => 54089028339895 / 952652338285122
+  | .C, .S, .C, .S => 92076994935892 / 98860148312607
+  | .C, .C, .zero, .zero => 160111712306164096 / 904485347338858659
+  | .C, .C, .zero, .W => 20287811469691 / 517144280925591
+  | .C, .C, .W, .zero => 20287811469691 / 517144280925591
+  | .C, .C, .W, .W => 837269934480449 / 100498371926539851
+  | .C, .C, .C, .C => 20268004 / 27531009
+  | _, _, _, _ => 0
 
-/-- Concrete pair kernel for `(v₁, v₂)` of a `Pair` when `u` is already assigned. -/
-def pUncondMaj2Kernel (r₁ r₂ out₁ out₂ : Mark0) : ℚ :=
-  symPairKernel (pairInputLaw aRat bRat cPRat) (prodTarget .F) r₁ r₂ out₁ out₂
-
-/-- Concrete pair kernel for `(v₁, v₂)` of a `Pair` given Stage 1 output `outU`. -/
-def pStage2Maj2Kernel (outU r₁ r₂ out₁ out₂ : Mark0) : ℚ :=
-  symPairKernel (pairInputLaw (aPost outU) (bPost outU) (cPost outU))
-    (prodTarget (stage2Type outU)) r₁ r₂ out₁ out₂
+def pStage2Maj2Kernel : Mark0 → Mark0 → Mark0 → Mark0 → Mark0 → ℚ
+  | .zero => pStage2Maj2Kernel_zero
+  | .W => pStage2Maj2Kernel_W
+  | .S => pStage2Maj2Kernel_S
+  | .C => pStage2Maj2Kernel_C
 
 /-! #### Kernel-verified exact rational properties -/
 

@@ -7,14 +7,7 @@ warning: Challenge.lean:12:8: declaration uses `sorry`
 Build completed successfully (6256 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
 Building Solution
-⚠ [6390/6476] Replayed SquareSite.Upper.JRectangle
-warning: SquareSite/Upper/JRectangle.lean:128:23: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: SquareSite/Upper/JRectangle.lean:142:23: Unused tactic linter: `<;>` can be removed.
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-Build completed successfully (6476 jobs).
+Build completed successfully (6430 jobs).
 Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
 Running nanoda kernel on solution
 nanoda kernel accepts the solution
@@ -24,15 +17,16 @@ Your solution is okay!
 Exit code: 0
 
 === 2. AXIOMS ===
-<stdin>:2:14: error(lean.unknownIdentifier): Unknown constant `your_theorem_name`
+'SquareSite.critical_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SquareSite.critical_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 
 === 3. SHA-256 ===
 582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  lean-toolchain
 576bd7cf1ae49f33a8f4eaf7468e0178ffd24cc45d98aae47e1157f705e006b6  lakefile.toml
 245eeca60ad7e99bd253e9c281ab49e8b894e1a96a572a3380cfa9f54a2ec7d9  lake-manifest.json
 a4d9c176bc3d90c2fab01a7debdb080f7dc4b4540d5cbbf7ffd7e979b56dc77a  comparator.json
-5cb24723f20ab17c41e8e29814e38ce5d738ef6d6ac5bfdc2c3ea2d8ba3e893b  ./Challenge.lean
-f2a142a572802f86e04ca3fb3d68d85f845556d3fb9ebe0fd684aa3418b37027  ./Solution.lean
+f103740ed36681c3b3e0ba4864e24d7521d8539add8f4fad0c6af1d4593a4bb5  ./Challenge.lean
+ee3e4f28385eeacaef7cdb743e0a7ada32784b6cec44480b66c37fc05d393dff  ./Solution.lean
 331d547fc5868be7d70583e00e7f204e0e8566b8ed86de165d7a13ad0c7e6cdd  ./SquareSite/Core/Base.lean
 b50782542c5bd962128e0d9ebba9e1e5479de9e49878607fc7ea3bdbc06fabe1  ./SquareSite/Core/Bernoulli.lean
 5e312e7e63991a787d79ece39c90970fe47acd35d32b1a8c2f61082412acbf81  ./SquareSite/Core/ClusterTail.lean
@@ -54,69 +48,23 @@ e1ff390a3076cf842338379db2df187a8aa6b2d58a44717d8082caa0f8ecb28a  ./SquareSite/E
 15c70b3381d5a6547c30e8cb86705c023dd40744220bc5b5334f12f515c7f04e  ./SquareSite/Exit/Geometry.lean
 be9bd35ea0327c077ef393e5decdf7859406d09d93b159d91ba3e5ca329b41f7  ./SquareSite/Exit/Probability.lean
 4c1bc458147507e4acea0cea1a285bb89f04969dbeb837f2913845bf2dbdd582  ./SquareSite/FiniteRange/Cluster.lean
-6199b2fdad9cf8a7e0d1ece1e914b87a02972e7bd8c8ca8eb436a664ce3c350a  ./SquareSite/FiniteRange/Connections.lean
 d4b18c6cff4664a26a7324ce87db0fc5bd798a5ba2269c44d543229c783fc8e1  ./SquareSite/FiniteRange/Convolution.lean
-71bba40773f8be9ff62727f0ad294b38014d74c04bd8e6196f40dbed554ddc41  ./SquareSite/FiniteRange/Exposure.lean
-7573e0c2386b8bffc6cd79290b930d822b69be9ee2b314f851fa0d1352d6d5a1  ./SquareSite/FiniteRange/Infinite.lean
 69e95a77aa2ec328444c01c6b000165060b38a57bfec57336ab7413179729efe  ./SquareSite/FiniteRange/Integrated.lean
-c88655ec580bb4c5496a393c50af09905fc4d7218d8bc9efa17c6297fc86c0b0  ./SquareSite/FiniteRange/Tail.lean
 e3188f66d72d8a4ad3d89d7df1fd8dbe011e669d06460b91da89bc1aa0d52c14  ./SquareSite/FiniteRange/Wired.lean
-46b565f731fe58f060953b6244a33833e9b88f82333f13a9e518726c809d8e05  ./SquareSite/Lower/AlgebraicLowerBound.lean
-60489ff774b3e57c4c3f22bddba97c4e25a62837a5027cea9e249412592c7e29  ./SquareSite/Lower/BatchKernel.lean
 4c33eff9d6573f4ebf3298e4f5b0c806601ae00690a21876f68dc9470dc4328e  ./SquareSite/Lower/Coupling.lean
 768859966d906e331733148d515b74e85c3de8c69ed73c88794275355747138a  ./SquareSite/Lower/CouplingModel.lean
-d57755a77bedd9c5767f13c1b56d4d36f813d5d4b4be5d08b4368b98fe130cf2  ./SquareSite/Lower/DFSExplore.lean
-93fc8643f4fbcd460a9bc15173e79d1a40987c1d9d023ade9c033daa0405aed0  ./SquareSite/Lower/DFSPosterior.lean
-b60137d29a2d96a9d12925e56397e31fbe24c26a4e13d4f91e997e6428f674a5  ./SquareSite/Lower/Exploration.lean
-0ecfc3d61d0a03aa3e12252c2520cc7c2d5131829daf1b58d31d52949131d1fb  ./SquareSite/Lower/ExplorationModel.lean
-d909f926edde7bfd4caff3f2e5da3ca30752a7b17a250b93a4e7a7742cd0442f  ./SquareSite/Lower/HistoryBatch.lean
 ab0048db3ce0fb1a5be09d95a92d5838653cdcccb38db7188f021109cd0f4cc0  ./SquareSite/Lower/History.lean
 b75a7b09ff519dab404275355ad75e0a8618f69721843228875c65f022f30fa9  ./SquareSite/Lower/HistoryModel.lean
-8f615e53c90f199add32515e8f2db2a381fa9fd6c4427181a2f4bfb5903dff78  ./SquareSite/Lower/HistoryRelabel.lean
 205df5fd4cccd134650a8745a1a78c6561cc7bfff9ebed96b0b44930361440cb  ./SquareSite/Lower/LayerCylinders.lean
 64f336e3e2d620e70f92148a558a04bde9316c7b020cf863ab7f90ad18fbb1e1  ./SquareSite/Lower/Layers.lean
-fa05c413364fd83d9d8ac655c0f7a2613332f4d8c5da4137563ed6fe5c8a7b5a  ./SquareSite/Lower/LocalFactor.lean
-861ed4ea31262fc55151cb0d5a1921a4d5c60720dde869219dda49d18ced2d63  ./SquareSite/Lower/LocalRule.lean
-b2ee6f433b55ee27630740033c43c68dfb4ed7332eff1fbe9b196d6fef305533  ./SquareSite/Lower/LocalRuleModel.lean
-a2e100c1f459987e177f5ad6a723e1c8b78a1ade10657a7bb1f673a5b86404cb  ./SquareSite/Lower/PosteriorTree.lean
-75450c1e20a213beed04a0b2a52d912ae46a1d743b5f6c9190f633027422d05c  ./SquareSite/Lower/QueueCoupling.lean
-f03b7092037b1c9ff4b1bd3f0738d19c1559c89bca0a188450ea663d696f7e2d  ./SquareSite/Lower/QueueState.lean
-f5217c08e75515209bf423ebfca03b15961cf7b1d43e3100551f41650e9414cc  ./SquareSite/Lower/QueueStep.lean
-99fb9020a9d196773b0eb3b9070d9db8759785e9bb6dd1e845a151a72e6e9fe4  ./SquareSite/Lower/Retention.lean
-c93c93992c4e30755f9a84b4341d268c1241f691385dfccd9ed5de08b27bc86f  ./SquareSite/Lower/Transports.lean
-f45b493e8ac1e63c1b87f84e87b3bfa53a322c8641670afb867bfc58c369c7fb  ./SquareSite/Lower/TunedLowerBound.lean
-376631244798964624fd7d263b0cd966c7d5eed8dda63262733a52afdd37065c  ./SquareSite/Lower/TwoTypeParams.lean
-d2c749b39ccb6c06bb454a4617426356dba235e10e0514831b8ef0482fb5083c  ./SquareSite/Upper/Block4x4.lean
-bac91c4dc146a45c0f988dcc4f09345f63d332fb1a966594224862a43cf16ae3  ./SquareSite/Upper/CertStep0.lean
-db142d2c414a8c6cdc254a481eba5f6580ff57147a488fbf897825107cfd9203  ./SquareSite/Upper/CertStep1.lean
-e5a5bfa8ed5e002466d239b32b246574ea1cb65215ebc1da2cff32ce084f2e37  ./SquareSite/Upper/CertStep2.lean
-b94986d5ef9000d889f34946f26c152c5b29f5567435b8c15fe9e44d80b84feb  ./SquareSite/Upper/CertStep3.lean
-603a07828b44bf5ae26663a91769dcc63f889291a43b410943756cd8fdea0915  ./SquareSite/Upper/CertStep4.lean
-a71684999e2886e5512b2b4296b2b6a543822f06c1ac94773635c462eb8849bf  ./SquareSite/Upper/CertStepM1Data.lean
-946beb3d60bef9e797643f0e9b90a87d8727d3176ca9c549d2400ae8ea5bc0c1  ./SquareSite/Upper/CertStepM1.lean
-b3bb68e52b40613d4b74e0048d80fe8ab2be58ed49da6586aeb5a9eab0d46d33  ./SquareSite/Upper/CheckerboardDischarging.lean
-1e4a0f7f8d879e61dd376e2cba9880dcb83658b3c33ad1efab82feccace5f507  ./SquareSite/Upper/CheckerboardUpper.lean
-69a9e6f615f0687dea94e770d5c866fea1dd8f9f4084a355d4211195821e34e2  ./SquareSite/Upper/ChunkedCert.lean
-bab397dd098919c7a365ef2bff7983fc0abd97d543c327d149ef51a70b3d91cc  ./SquareSite/Upper/DiagonalStrip.lean
-d673ef8da334d3ae5914972736dbbc68eb57149d442cffda8b6ce70062c14d6a  ./SquareSite/Upper/FibersH1.lean
-65e6fe470a79ae8ba717df8fba827bfebd6c62bdd877440256c7424e5cc5a687  ./SquareSite/Upper/FibersH2.lean
-1f30b4de5b21c42ea12ee8979c6f458c1163f33dca5945040e2484b79fa2872c  ./SquareSite/Upper/FibersJ.lean
-ce15bd7e146016567cf9c67193f557684bef10ae321a28e951bdea8a92799a9f  ./SquareSite/Upper/FibersS.lean
-3b64274400a54891a3528ee9ef71c4090e63db0ab11348944c074f3ef74f7cdb  ./SquareSite/Upper/FieldParams06275.lean
-583edfde3a835d386f7532313cd1637c927ad928e388b738de96542fce5fede5  ./SquareSite/Upper/FieldWeights.lean
-52173adbd0c0e4eeea2e47dd69f0c98b8cb8d32ea6577ca8c236ca3e5b5cb2c6  ./SquareSite/Upper/JGraph.lean
-6cf31b7ecdac81141b201380e65be3808958ea516358aefc202031c337f17aba  ./SquareSite/Upper/JRectangle.lean
-fe8672e39a726ec32827c9b33b614eb9eb818b2de718bf21e06fc419cbc1a9db  ./SquareSite/Upper/JSharpness.lean
-372a5bc691eead3db348a5ef10832885ccaa75b392e5629acd79a62402019bf1  ./SquareSite/Upper/MatchingBlock.lean
-ca7f2462911c92323b1e68e18c4ca2caadef11dffee1efdcd3cf274a6d1e6a25  ./SquareSite/Upper/MatchingSharpness.lean
-6f292f0a9b6fff56f8339c1009f8ab251d8c6307733b1ee459d3dd2051fea03c  ./SquareSite/Upper/OrbitsH1.lean
-69185e0a636944afa9b7cd7a3442afbf92579f20c5b00cf060567324e19646dc  ./SquareSite/Upper/OrbitsH2.lean
-59d02261b498701299d4489262b6fb77179898df16df5bed0ef6e8a02f4e5069  ./SquareSite/Upper/OrbitsJ.lean
-d7a2997b3d9c0614e99e3a9dfb6519ecd4760d4bb0969a9784e3e95c55a06099  ./SquareSite/Upper/OrbitsS.lean
-2cb33d73ba8c05a9a853fe8bbaf5da47a3b6c2f7b4ad014772ddc48c279d8ae2  ./SquareSite/Upper/OrbitTransport.lean
+491c0f9999146c0e15f799486b439489315dba7f4688ef105fafbeace77a4818  ./SquareSite/Lower/PairBatchKernel.lean
+c9d9971ad1586c301f673ba9c129aceaffd766f327d45b28004d7ccf15ccfedd  ./SquareSite/Lower/PairLowerBound.lean
+5fd031822acf26d14318893f3aacc1dbcbc6ce423da00e681f60f8b86e656552  ./SquareSite/Lower/PairParams.lean
+ea6b7b999708d046c3354d46e874d5479e8a76161ce04981799c4208cb29cd29  ./SquareSite/Lower/PairQueueCoupling.lean
+74930af47f7b34d30dde9e14224a5a0293103ed5e505b8bab9d9fe6a742f934d  ./SquareSite/Lower/PairQueueState.lean
+b3de24896151c8371584f78684ea106675dfe11b18346dcfeeb4ca524acf6ef1  ./SquareSite/Lower/PairQueueStep.lean
+6450e4c0b0c011edc3e69acd4c3cb354f16e891b55b052bcaed81dc5e0aa3af6  ./SquareSite/Upper/FreshAExploration.lean
 8e9d8fb0637f41fb36f1694dea4884689bc60747178ad48ea9ff116db6295801  ./SquareSite/Upper/Sharpness.lean
-10db1e947d840ec7d7c8130051871197354d4e3ef602a39084fd97668ea85df7  ./SquareSite/Upper/Substitution2x2.lean
-896c43683c428f7f0e0c6f0f041888b21ba041d393d2eda5b254c2887d167f70  ./SquareSite/Upper/Substitution4x4.lean
 968faa8633eba695f7204a23ba1031a54b99d1f1a0faa2407151ec955f04dd0c  ./SquareSite/Upper/Susceptibility.lean
 d27a799261e4ca912fe0336a4884aaacb3020e1160b36641e3da2cff15e6d54f  ./SquareSite/Upper/Wired.lean
 c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  ./Statements.lean

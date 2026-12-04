@@ -2,7 +2,7 @@ module
 
 public import Statements
 import SquareSite.Lower.PairLowerBound
-import SquareSite.Upper.Substitution4x4
+import SquareSite.Upper.FreshAExploration
 
 public section
 
@@ -13,7 +13,7 @@ theorem critical_lower_bound :
   Comparison.PairType.pair_lower_bound
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 251/400 :=
-  Upper.Substitution4x4.threshold_upper_substitution4x4
+    (criticalProbability : ℝ) ≤ 6232267/10000000 :=
+  Upper.FreshAExploration.threshold_upper_freshA
 
 end SquareSite

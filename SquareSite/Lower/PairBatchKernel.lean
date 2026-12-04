@@ -688,7 +688,12 @@ private theorem stage1_cat_mass (dir : Bool) (b₁ b₂ : Bool) (outU : Mark0) :
       | true, false => bPost outU
       | false, true => bPost outU
       | false, false => cPost outU) := by
-  revert dir b₁ b₂ outU; decide +kernel
+  cases dir <;> cases b₁ <;> cases b₂ <;> cases outU <;>
+    simp only [Fintype.sum_bool, catWeight, colProb, stage1Kernel, catOfBools, colMark,
+      targetLaw, typeLaw, aPost, bPost, cPost, muPlus, muMinus, aRat, bRat, cPRat,
+      wRat, sRat, cRat, zPRat, p₀Rat, q₀Rat, Bool.not_true, Bool.not_false,
+      Bool.or_true, Bool.or_false, ↓reduceIte] <;>
+    norm_num
 
 theorem pStage1_maj2_pushforward (dir : Bool) (outU out₁ out₂ : Mark0) :
     (∑ b₁ : Bool, ∑ b₂ : Bool, catWeight b₁ b₂ *
@@ -712,6 +717,15 @@ theorem pStage1_maj2_pushforward (dir : Bool) (outU out₁ out₂ : Mark0) :
     Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_congr rfl fun r₂ _ ↦ ?_
   simp only [pairInputLaw]
+  generalize pStage2Maj2Kernel outU r₁ r₂ out₁ out₂ = k
+  generalize targetLaw .F outU = tF
+  generalize aPost outU = aP
+  generalize bPost outU = bP
+  generalize cPost outU = cP
+  generalize muPlus r₁ = p1
+  generalize muMinus r₁ = m1
+  generalize muPlus r₂ = p2
+  generalize muMinus r₂ = m2
   ring
 
 theorem pUncond_maj1_left_pushforward (dir : Bool) (outV : Mark0) :
@@ -748,6 +762,11 @@ theorem pUncond_maj2_pushforward (dir : Bool) (out₁ out₂ : Mark0) :
     catWeight, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_congr rfl fun r₂ _ ↦ ?_
   simp only [pairInputLaw]
+  generalize pUncondMaj2Kernel r₁ r₂ out₁ out₂ = k
+  generalize muPlus r₁ = p1
+  generalize muMinus r₁ = m1
+  generalize muPlus r₂ = p2
+  generalize muMinus r₂ = m2
   ring
 
 theorem sum_catWeight : ∑ b₁ : Bool, ∑ b₂ : Bool, catWeight b₁ b₂ = 1 := by
