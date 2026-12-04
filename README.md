@@ -45,4 +45,4 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
 | 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
 | 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
-| 2026 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | this work ([PDF](<assets/pdf-proofs/Square Site Percolation Bounds.pdf>)) |
+| 2026 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | this work ([PDF](<assets/pdf-proofs/2612.00400v2.pdf>)) |
