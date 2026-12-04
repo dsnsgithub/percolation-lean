@@ -48,8 +48,6 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 
 ### In this repo (Lean-verified milestones)
 
-Dates/values below are the active bounds in `Challenge.lean` at each commit (some commit messages differ from the active bounds).
-
 | Date | Lower bound | Upper bound | Commit |
 |------|-------------|-------------|--------|
 | 2026-12-01 | $p_c \ge 0.35518486$ | $p_c \le 1$ | `7e954e0` — radius-two exit test proof |
