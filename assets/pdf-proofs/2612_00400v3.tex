@@ -43,7 +43,7 @@
 \newcommand{\rev}{\operatorname{rev}}
 \newcommand{\avail}{\operatorname{avail}}
 
-\title{\bfseries Formally verified bounds $0.564 \le p_c \le 0.6199$\\
+\title{\bfseries Formally verified bounds $0.5642 \le p_c \le 0.6198$\\
 for site percolation on the square lattice}
 \author{Dominic Seung}
 \date{December 5, 2026}
@@ -55,11 +55,11 @@ for site percolation on the square lattice}
 \begin{abstract}
 For independent nearest-neighbor site percolation on the infinite square lattice $S = (\Z^2, E_4)$, we prove from first principles that the critical probability $p_c(S)$ satisfies
 \[
-  \frac{141}{250} = 0.564 \;\le\; p_c(S) \;\le\; 0.6199 = \frac{6199}{10000},
+  \frac{2821}{5000} = 0.5642 \;\le\; p_c(S) \;\le\; 0.6198 = \frac{3099}{5000},
 \]
-narrowing the certified interval width to $0.0559$. The paper is entirely self-contained: no external theorems or literature citations are invoked, and every proof is explained in natural mathematical language without requiring any computer proof assistant. All foundational ingredients---planar rectangle crossing duality, positive correlation of increasing events, the shift-ergodic zero--one law, uniqueness of the infinite open cluster, the matching-lattice duality inequality $p_c(S) + p_c(S^*) \ge 1$, and sharpness of the phase transition yielding finite subcritical susceptibility---are proved in full.
+narrowing the certified interval width to $0.0556$. The paper is entirely self-contained: no external theorems or literature citations are invoked, and every proof is explained in natural mathematical language without requiring any computer proof assistant. All foundational ingredients---planar rectangle crossing duality, positive correlation of increasing events, the shift-ergodic zero--one law, uniqueness of the infinite open cluster, the matching-lattice duality inequality $p_c(S) + p_c(S^*) \ge 1$, and sharpness of the phase transition yielding finite subcritical susceptibility---are proved in full.
 
-For the lower bound $p_c(S) \ge 0.564$, we couple finite-box site percolation on the $\ell_1$-ball $B_N$ at density $q_0 = 141/250$ to a two-layer spanning subgraph $L$ of the matching lattice $S^*$ at density $p_0 = 109/250$ using a two-type $(\Ftype, \Ltype)$ frontier exploration with a two-shell target buffer. Single-site steps (root, minority, and single-slot majority children) are handled by five explicit rational monotone kernels, while full-type $\Ftype$ sites with two fresh majority children are expanded two steps ahead into a five-site boundary whose stochastic domination is reduced to an exact nonnegative network flow on a $1{,}153$-state directed acyclic graph ($1{,}535$ directed edges). For the upper bound $p_c(S) \le 0.6199$, we embed $S^*$ onto the even sublattice $B \subset \Z^2$ via the checkerboard--matching isomorphism $\psi(i,j)=(i-j,i+j)$ and prove a buffered two-step Fresh-$A$-Site Exploration induction at $u_0 = 6199/10000$. Proper subsets $F \subsetneq S_5$ are dominated in one step via three symmetry classes of $4$-site Hasse-diagram flows ($46$ edges in total), while full five-site neighborhoods $F = S_5$ force a unique diagonal parent and are handled by a mirror-symmetric six-bucket two-step expansion with full and partial dead-end collapse certified by exact rational Hasse-diagram flows ($672$ representative edges). Every finite-state flow problem is completely specified by the exact rational parameters, splitting tables, and conservation equations printed herein, and the complete two-sided theorem has been formally verified end-to-end in Lean~4 against Mathlib using only standard axioms (\url{https://github.com/dsnsgithub/percolation-lean}).
+For the lower bound $p_c(S) \ge 0.5642$, we couple finite-box site percolation on the $\ell_1$-ball $B_N$ at density $q_0 = 2821/5000$ to a two-layer realization $L \cong S^*$ of the full matching lattice at density $p_0 = 2179/5000$---including the eighth matching-lattice edge $(z,1) \sim (z + e_1 + e_2, 0)$---using a two-type $(\Ftype, \Ltype)$ frontier exploration with a two-shell target buffer. Single-site steps are handled by five explicit rational monotone kernels, while full-type $\Ftype$ sites with two fresh majority children are expanded two steps ahead into a five-site boundary, exploiting the eighth edge to bridge directly to the shared grandchild even when both first-step children fail, and reducing local domination to an exact nonnegative network flow on a $1{,}153$-state directed acyclic graph ($1{,}499$ directed edges). For the upper bound $p_c(S) \le 0.6198$, we embed $S^*$ onto the even sublattice $B \subset \Z^2$ via the checkerboard--matching isomorphism $\psi(i,j)=(i-j,i+j)$ and prove a buffered two-step Fresh-$A$-Site Exploration induction at $u_0 = 3099/5000$. Proper subsets $F \subsetneq S_5$ are dominated in one step via three symmetry classes of $4$-site Hasse-diagram flows ($46$ edges in total), while full five-site neighborhoods $F = S_5$ force a unique diagonal parent and are handled by a mirror-symmetric eight-bucket two-step expansion---adding simultaneous shared-$A$-site expansions $(o_1, e_2)$ and $(e_2, o_3)$ alongside $o_1, o_3, d_0, d_4, (d_0, o_1), (o_3, d_4)$---with full and partial dead-end collapse certified by exact rational Hasse-diagram flows ($1{,}322$ representative edges). Every finite-state flow problem is completely specified by the exact rational parameters, splitting tables, and conservation equations printed herein, and the complete two-sided theorem has been formally verified end-to-end in Lean~4 against Mathlib using only standard axioms (\url{https://github.com/dsnsgithub/percolation-lean}).
 \end{abstract}
 
 \section{Main theorem and architecture of the proof}
@@ -83,7 +83,7 @@ Since $\theta_S(1) = \theta_{S^*}(1) = 1$, both infima are taken over nonempty s
 \begin{theorem}[Main theorem]\label{thm:main}
 For independent nearest-neighbor site percolation on the infinite square lattice $S = (\Z^2, E_4)$,
 \begin{equation}\label{eq:main}
-  \frac{141}{250} = 0.564 \;\le\; p_c(S) \;\le\; 0.6199 = \frac{6199}{10000}.
+  \frac{2821}{5000} = 0.5642 \;\le\; p_c(S) \;\le\; 0.6198 = \frac{3099}{5000}.
 \end{equation}
 \end{theorem}
 
@@ -92,8 +92,8 @@ Throughout this paper, every terminating decimal used as a bound endpoint, certi
 \begin{enumerate}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
   \item \textbf{Foundations (Section~\ref{sec:foundations}).} We establish from scratch: (a) planar rectangle crossing duality $\mathrm{cross}_n(p) + \mathrm{starCross}_n(1-p) = 1$; (b) positive correlation of increasing events, the shift-ergodic zero--one law, uniqueness of the infinite open cluster, and matching-lattice duality $p_c(S) + p_c(S^*) \ge 1$; and (c) sharpness of the phase transition via the wired-boundary differential inequality, yielding $\EE_p[|C_0|] < \infty$ and $n\,\PP_p(|C_0| \ge n) \to 0$ for every $p < p_c(S)$.
-  \item \textbf{Lower bound $p_c(S) \ge 0.564$ (Section~\ref{sec:lower}).} We embed a two-layer spanning subgraph $L$ into $S^*$ and prove a finite-box domination inequality on the $\ell_1$-ball $B_N$ ($N \ge 3$) comparing site reachability at $q_0 = 141/250$ to layer reachability at $p_0 = 109/250$ with a two-shell target buffer. Single-site steps use five explicit rational monotone kernels, while expanding an $\Ftype$-site with two fresh majority children looks two steps ahead to a five-site boundary $(v_1, m_1, u, m_2, v_2)$ and reduces to an exact nonnegative network flow on a $1{,}153$-state directed acyclic graph. Letting $N \to \infty$ gives $p_0^2 \theta_S(q_0) \le \theta_L(p_0) \le \theta_{S^*}(p_0)$, whence $p_c(S) \ge q_0$ by matching-lattice duality.
-  \item \textbf{Upper bound $p_c(S) \le 0.6199$ (Section~\ref{sec:upper}).} We map $S^*$ onto the even sublattice $B \subset \Z^2$ via $\psi(i,j)=(i-j,i+j)$ and prove a finite-box exploration induction bounding $S^*$-reachability at density $1 - u_0$ by $S$-reachability at density $u_0 = 6199/10000$ with a one-step target buffer. Proper subsets $F \subsetneq S_5$ are handled in one step by three symmetry classes of $4$-site Hasse-diagram flows; full $5$-site neighborhoods $F = S_5$ force a unique diagonal parent and are handled by a mirror-symmetric six-bucket two-step exploration with full and partial dead-end collapse. Combining this domination with planar rectangle crossing duality and subcritical scaled-tail decay yields $p_c(S) \le u_0$.
+  \item \textbf{Lower bound $p_c(S) \ge 0.5642$ (Section~\ref{sec:lower}).} We realize the full matching lattice $S^*$ as a two-layer graph $L$ (incorporating the eighth matching-lattice edge $(z,1) \sim (z + e_1 + e_2, 0)$) and prove a finite-box domination inequality on the $\ell_1$-ball $B_N$ ($N \ge 3$) comparing site reachability at $q_0 = 2821/5000$ to layer reachability at $p_0 = 2179/5000$ with a two-shell target buffer. Single-site steps use five explicit rational monotone kernels, while expanding an $\Ftype$-site with two fresh majority children looks two steps ahead to a five-site boundary $(v_1, m_1, u, m_2, v_2)$, uses the eighth edge to bridge directly to $u$ when both first-step children fail, and reduces to an exact nonnegative network flow on a $1{,}153$-state directed acyclic graph. Letting $N \to \infty$ gives $p_0^2 \theta_S(q_0) \le \theta_L(p_0) = \theta_{S^*}(p_0)$, whence $p_c(S) \ge q_0$ by matching-lattice duality.
+  \item \textbf{Upper bound $p_c(S) \le 0.6198$ (Section~\ref{sec:upper}).} We map $S^*$ onto the even sublattice $B \subset \Z^2$ via $\psi(i,j)=(i-j,i+j)$ and prove a finite-box exploration induction bounding $S^*$-reachability at density $1 - u_0$ by $S$-reachability at density $u_0 = 3099/5000$ with a one-step target buffer. Proper subsets $F \subsetneq S_5$ are handled in one step by three symmetry classes of $4$-site Hasse-diagram flows; full $5$-site neighborhoods $F = S_5$ force a unique diagonal parent and are handled by a mirror-symmetric eight-bucket two-step exploration with full and partial dead-end collapse. Combining this domination with planar rectangle crossing duality and subcritical scaled-tail decay yields $p_c(S) \le u_0$.
   \item \textbf{Exact reproducibility protocol (Section~\ref{sec:repro}).} We summarize the finite exact-arithmetic verification checklist enabling any reader to reproduce and audit both halves directly from the printed definitions, tables, and linear flow specifications.
 \end{enumerate}
 
@@ -296,20 +296,25 @@ Because $a_n := \PP_p(|C_0| > n)$ is nonincreasing and summable, $\frac{n}{2} a_
 \end{proof}
 
 %======================================================================
-\section{Lower bound: \texorpdfstring{$p_c(S) \ge 0.564$}{pc(S) >= 0.564}}\label{sec:lower}
+\section{Lower bound: \texorpdfstring{$p_c(S) \ge 0.5642$}{pc(S) >= 0.5642}}\label{sec:lower}
 %======================================================================
 
-We now prove $p_c(S) \ge q_0 := 141/250 = 0.564$ by an analytical two-step finite-box coupling between site percolation on $S$ at density $q_0$ and site percolation on a two-layer spanning subgraph $L$ of $S^*$ at density $p_0 := 1 - q_0 = 109/250 = 0.436$.
+We now prove $p_c(S) \ge q_0 := 2821/5000 = 0.5642$ by an analytical two-step finite-box coupling between site percolation on $S$ at density $q_0$ and site percolation on a two-layer realization $L \cong S^*$ of the full matching lattice at density $p_0 := 1 - q_0 = 2179/5000 = 0.4358$.
 
-\subsection{Two-layer spanning subgraph of \texorpdfstring{$S^*$}{S*} and retained marks}
+\subsection{Two-layer realization of \texorpdfstring{$S^*$}{S*}, the eighth edge, and retained marks}
 
-Construct a two-layer graph $L$ on vertex set $\Z^2 \times \{0,1\}$: above each column $z \in \Z^2$ sit a lower site $(z,0)$ and an upper site $(z,1)$, each independently open with probability $p_0$. Join the two sites within every column, join nearest neighbors within each layer ($(z,j) \sim (z \pm e_i, j)$ for $i \in \{1,2\}$, $j \in \{0,1\}$), and join each upper site $(z,1)$ to the lower sites $(z + e_1, 0)$ and $(z + e_2, 0)$, where $e_1 = (1,0)$ and $e_2 = (0,1)$.
-
+Construct a two-layer graph $L$ on vertex set $\Z^2 \times \{0,1\}$: above each column $z \in \Z^2$ sit a lower site $(z,0)$ and an upper site $(z,1)$, each independently open with probability $p_0$. Place undirected edges in $L$ as follows:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{within each column:} $(z,0) \sim (z,1)$;
+  \item \emph{within each layer:} $(z,j) \sim (z \pm e_i, j)$ for $i \in \{1,2\}$ and $j \in \{0,1\}$;
+  \item \emph{forward cross-layer edges:} $(z,1) \sim (z + e_1, 0)$, $(z,1) \sim (z + e_2, 0)$, and the \emph{eighth diagonal cross-layer edge} $(z,1) \sim (z + e_1 + e_2, 0)$.
+\end{itemize}
 The map $\varphi : \Z^2 \times \{0,1\} \to \Z^2$ defined by
 \[
   \varphi(x, y, j) = (x - y,\, x + y + j)
 \]
-is a bijection (the parity of the difference of the two image coordinates recovers $j \in \{0,1\}$, after which $x$ and $y$ are uniquely determined) and embeds $L$ as a spanning subgraph of $S^*$: same-layer edges map to diagonals of $S^*$, within-column edges map to vertical edges, and upper-to-lower intercolumn edges map to horizontal edges. Consequently, $\theta_{S^*}(p_0) \ge \theta_L(p_0)$, where $\theta_L(p_0)$ is the probability that $((0,0), 0)$ lies in an infinite open cluster of $L$ at density $p_0$.
+is a bijection (the parity of the difference of the two image coordinates recovers $j \in \{0,1\}$, after which $x$ and $y$ are uniquely determined) and embeds $L$ into $S^*$: same-layer edges map to diagonals $(\pm 1, \pm 1)$ of $S^*$, within-column edges map to vertical edges $(0, \pm 1)$, $(z,1) \sim (z + e_1, 0)$ and $(z,1) \sim (z + e_2, 0)$ map to horizontal edges $(\pm 1, 0)$, and the eighth edge $(z,1) \sim (z + e_1 + e_2, 0)$ maps $(x - y, x + y + 1)$ to $(x - y, x + y + 2)$, which is the remaining vertical edge $(0, +1)$ of $S^*$. Thus every vertex of $L$ has degree $8$, $\varphi$ is a graph isomorphism $L \cong S^*$, and $\theta_{S^*}(p_0) = \theta_L(p_0)$.
 
 A directed step along $+e_1$ or $+e_2$ has \emph{positive} orientation ($+$), and a step along $-e_1$ or $-e_2$ has \emph{negative} orientation ($-$). Relative to an incoming orientation $\mathrm{dir} \in \{+,-\}$, define the \emph{weak layer} $\mathrm{weak}(+) = 0$, $\mathrm{weak}(-) = 1$ and the \emph{strong layer} $\mathrm{strong}(+) = 1$, $\mathrm{strong}(-) = 0$. Write $\calM = \{\W, \Ss, \Cc\}$ and $\calM_0 = \{0, \W, \Ss, \Cc\}$, ordered by inclusion ($0 < \W, \Ss < \Cc$), and associate to each mark $m \in \calM_0$ at $(x, \mathrm{dir})$ its set of active layer sites
 \begin{align*}
@@ -328,16 +333,17 @@ For a site $x \in \Z^2$ reached with incoming orientation $\mathrm{dir}$, define
 Say that $p$ is a \emph{parent} of $(x, \mathrm{dir})$ if $p \in \{\minn_1(x,\mathrm{dir}), \minn_2(x,\mathrm{dir})\}$. When a fresh child column $y$ is exposed from a parent $x$ carrying mark $m \in \calM$ (with $y$'s incoming orientation equal to $\mathrm{dir}$ along a majority step and $-\mathrm{dir}$ along a minority step), the newly reachable layers of $y$ follow one of two distributions on $(0, \W, \Ss, \Cc)$:
 \begin{equation}\label{eq:mu-pm-new}
 \begin{aligned}
-  \mu_+ &= (q_0^2,\, p_0 q_0,\, p_0 q_0,\, p_0^2) = \tfrac{1}{62500}(19881,\, 15369,\, 15369,\, 11881), \\
-  \mu_- &= (q_0,\, p_0 q_0,\, 0,\, p_0^2) = \tfrac{1}{62500}(35250,\, 15369,\, 0,\, 11881).
+  \mu_+ &= (q_0^2,\, p_0 q_0,\, p_0 q_0,\, p_0^2) = \tfrac{1}{25000000}(7958041,\, 6146959,\, 6146959,\, 4748041), \\
+  \mu_- &= (q_0,\, p_0 q_0,\, 0,\, p_0^2) = \tfrac{1}{25000000}(14105000,\, 6146959,\, 0,\, 4748041).
 \end{aligned}
 \end{equation}
 Specifically:
 \begin{itemize}
   \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item Along a \emph{majority} edge $x \to y$: $(x, \mathrm{strong}(\mathrm{dir}))$ is adjacent in $L$ to \emph{both} layers of $y$, so marks $\Ss, \Cc$ are favorable and yield $\mu_+$, while $(x, \mathrm{weak}(\mathrm{dir}))$ is adjacent only to $(y, \mathrm{weak}(\mathrm{dir}))$, so mark $\W$ yields $\mu_-$. Write $\mu_{\mathrm{maj}}(m, \cdot)$ for this law ($\mu_+$ if $m \in \{\Ss,\Cc\}$, $\mu_-$ otherwise).
-  \item Along a \emph{minority} edge $x \to y$ (so $y$ receives orientation $-\mathrm{dir}$): $(x, \mathrm{weak}(\mathrm{dir}))$ is adjacent in $L$ to \emph{both} layers of $y$, so marks $\W, \Cc$ are favorable and yield $\mu_+$, while $(x, \mathrm{strong}(\mathrm{dir}))$ is adjacent only to $(y, \mathrm{weak}(-\mathrm{dir}))$, so mark $\Ss$ yields $\mu_-$. Write $\mu_{\mathrm{min}}(m, \cdot)$ for this law ($\mu_+$ if $m \in \{\W,\Cc\}$, $\mu_-$ otherwise).
+  \item Along a \emph{majority} edge $x \to y$: $(x, \mathrm{strong}(\mathrm{dir}))$ is adjacent in $L$ to \emph{both} layers of $y$, so marks $\Ss, \Cc$ yield $\mu_+$, while $(x, \mathrm{weak}(\mathrm{dir}))$ is adjacent only to $(y, \mathrm{weak}(\mathrm{dir}))$, so mark $\W$ yields $\mu_-$. Write $\mu_{\mathrm{maj}}(m, \cdot)$ for this law ($\mu_+$ if $m \in \{\Ss,\Cc\}$, $\mu_-$ otherwise).
+  \item Along a \emph{minority} edge $x \to y$ (so $y$ receives orientation $-\mathrm{dir}$): $(x, \mathrm{weak}(\mathrm{dir}))$ is adjacent in $L$ to \emph{both} layers of $y$, so marks $\W, \Cc$ yield $\mu_+$, while $(x, \mathrm{strong}(\mathrm{dir}))$ is adjacent only to $(y, \mathrm{weak}(-\mathrm{dir}))$, so mark $\Ss$ yields $\mu_-$. Write $\mu_{\mathrm{min}}(m, \cdot)$ for this law ($\mu_+$ if $m \in \{\W,\Cc\}$, $\mu_-$ otherwise).
   \item \emph{Shared-parent reachability:} If two majority siblings $y_1 = \maj_1(x,\mathrm{dir})$ and $y_2 = \maj_2(x,\mathrm{dir})$ carry marks $(m_1, m_2) \in \calM_0^2$, their common majority neighbor $u = \maj_2(y_1,\mathrm{dir}) = \maj_1(y_2,\mathrm{dir})$ receives orientation $\mathrm{dir}$ from both $y_1$ and $y_2$. Thus $u$ achieves $\mu_+$ whenever \emph{either} $m_1 \in \{\Ss,\Cc\}$ or $m_2 \in \{\Ss,\Cc\}$, and $\mu_-$ otherwise. Write $\mu_u(m_1, m_2, \cdot)$ for this law.
+  \item \emph{Direct eighth-edge diagonal reachability:} For either orientation $\mathrm{dir} \in \{+,-\}$, the eighth edge directly joins $(x, \mathrm{strong}(\mathrm{dir}))$ to $(u, \mathrm{weak}(\mathrm{dir}))$, where $u = \maj_2(\maj_1(x,\mathrm{dir}),\mathrm{dir})$ ($x + e_1 + e_2$ for $\mathrm{dir} = +$, and $x - e_1 - e_2$ for $\mathrm{dir} = -$). Consequently, whenever $x$ carries mark $\Ss$ (or $\Cc$), \emph{even if both majority children $y_1, y_2$ are completely closed}, $x$ can still enter the fresh grandchild column $u$ through its weak layer $(u, \mathrm{weak}(\mathrm{dir}))$, inducing the exact reachable-mark law $\mu_-$ at $u$.
 \end{itemize}
 
 \subsection{Finite-box two-type \texorpdfstring{$(\Ftype, \Ltype)$}{(F, L)} exploration and frontier invariant}
@@ -355,24 +361,24 @@ By direct inspection of the Bernoulli mask means, $\mathrm{siteReach}_N(V, F)$ i
 
 We use only \emph{two} slot types, $J \in \{\Ftype, \Ltype\}$, with mark laws $\Ftype, \Ltype$ on $\calM = \{\W,\Ss,\Cc\}$ defined from three exact rational parameters
 \begin{equation}\label{eq:lower-params-new}
-  q_0 = \frac{141}{250} = 0.564, \quad
-  p_0 = \frac{109}{250} = 0.436, \quad
-  w_0 = \frac{21}{50} = 0.42, \quad
-  v_0 = \frac{11}{25} = 0.44, \quad
-  z_0 = \frac{261}{500} = 0.522,
+  q_0 = \frac{2821}{5000} = 0.5642, \quad
+  p_0 = \frac{2179}{5000} = 0.4358, \quad
+  w_0 = \frac{211}{500} = 0.422, \quad
+  v_0 = \frac{221}{500} = 0.442, \quad
+  z_0 = \frac{21}{40} = 0.525,
 \end{equation}
 by setting $w_\Ftype = w_0$, $w_\Ltype = v_0$, and for $J \in \{\Ftype, \Ltype\}$:
 \[
   J(\W) = w_J, \qquad J(\Ss) = (1 - w_J)(1 - z_0), \qquad J(\Cc) = (1 - w_J) z_0.
 \]
-Numerically, $\Ftype = (0.42,\, 0.27724,\, 0.30276)$ and $\Ltype = (0.44,\, 0.26768,\, 0.29232)$. Define the corresponding single-site target laws $\nu_J$ on $\calM_0 = (0,\W,\Ss,\Cc)$ by
+Numerically, $\Ftype = (0.422,\, 0.27455,\, 0.30345)$ and $\Ltype = (0.442,\, 0.26505,\, 0.29295)$. Define the corresponding single-site target laws $\nu_J$ on $\calM_0 = (0,\W,\Ss,\Cc)$ by
 \[
   \nu_J(0) = p_0, \qquad \nu_J(m) = q_0 J(m) \quad (m \in \calM).
 \]
-Over the common denominator $6{,}250{,}000 = 250 \cdot 50 \cdot 500$, their exact integer numerators are
+Over the common denominator $10^8 = 5000 \cdot 500 \cdot 40$, their exact integer numerators are
 \begin{align*}
-  6250000\,\nu_\Ftype &= (2725000,\, 1480500,\, 977271,\, 1067229), \\
-  6250000\,\nu_\Ltype &= (2725000,\, 1551000,\, 943572,\, 1030428).
+  10^8\,\nu_\Ftype &= (43580000,\, 23809240,\, 15490111,\, 17120649), \\
+  10^8\,\nu_\Ltype &= (43580000,\, 24937640,\, 14954121,\, 16528239).
 \end{align*}
 Given a finite list of frontier items $\Gamma = [(x_1, \mathrm{dir}_1, J_1), \dots, (x_r, \mathrm{dir}_r, J_r)]$, write $\mathrm{sites}(\Gamma) = \{x_1,\dots,x_r\}$ and define the \emph{averaged layer reachability} inductively by
 \[
@@ -410,15 +416,15 @@ Let $x \in \Z^2$ and $\mathrm{dir} \in \{+,-\}$.
     m_2 &= \minn_1(y_2,\mathrm{dir}), &
     v_2 &= \maj_2(y_2,\mathrm{dir})
   \end{align*}
-  are pairwise distinct; $\minn_1(y_1,\mathrm{dir}) = \minn_2(y_2,\mathrm{dir}) = x$; and $\maj_1(m_1, -\mathrm{dir}) \in N(x)$, $\maj_2(m_2, -\mathrm{dir}) \in N(x)$.
+  are pairwise distinct; $\minn_1(y_1,\mathrm{dir}) = \minn_2(y_2,\mathrm{dir}) = x$; and both $\maj_1(m_1, -\mathrm{dir})$ and $\maj_2(m_2, -\mathrm{dir})$ lie in $N(x)$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-By symmetry take $\mathrm{dir} = +$. For (1), $p \in \{x - e_1, x - e_2\}$ and $y \neq p$ since $p \in V$ and $y \notin V$. If $p = x - e_1$ and $y = x - e_2$, then $\maj_1(y, -) = y - e_1 = x - e_1 - e_2 = p - e_2 \in N(p)$; symmetrically if $p = x - e_2$ and $y = x - e_1$, then $\maj_2(y, -) = p - e_1 \in N(p)$. Since $y \in B_N$ and $\|p - e_i\|_1 \le \|x\|_1 + 1$ when $x \in B_{N-2}$ (or directly $N(p) \subseteq V$ when $p \in B_{N-1}$), this majority neighbor of $y$ already lies in $V$ (or outside $B_N$). For (2), the five offsets from $x$ are $(2,0), (1,-1), (1,1), (-1,1), (0,2)$, which are pairwise distinct; $y_1 - e_1 = y_2 - e_2 = x$; and $\maj_1(m_1, -) = x - e_2 \in N(x)$, $\maj_2(m_2, -) = x - e_1 \in N(x)$.
+By symmetry take $\mathrm{dir} = +$. For (1), $p \in \{x - e_1, x - e_2\}$ and $y \neq p$ since $p \in V$ and $y \notin V$. If $p = x - e_1$ and $y = x - e_2$, then $\maj_1(y, -) = y - e_1 = p - e_2 \in N(p)$; symmetrically if $p = x - e_2$ and $y = x - e_1$, then $\maj_2(y, -) = p - e_1 \in N(p)$. For (2), the five offsets from $x$ are $(2,0), (1,-1), (1,1), (-1,1), (0,2)$, which are pairwise distinct; $y_1 - e_1 = y_2 - e_2 = x$; and $\maj_1(m_1, -) = x - e_2 \in N(x)$, $\maj_2(m_2, -) = x - e_1 \in N(x)$.
 \end{proof}
 
-\subsection{Five single-site kernels and the \texorpdfstring{$1{,}153$}{1,153}-state two-step DAG certificate}
+\subsection{Five single-site kernels and the eighth-edge \texorpdfstring{$1{,}153$}{1,153}-state two-step DAG}
 
 \textbf{Five explicit one-step monotone kernels.} For $z \in [0,1]$, set $\mu_z := (1 - z)\mu_- + z\mu_+$. Whenever the four explicit rational inequalities
 \begin{equation}\label{eq:single-ineq-new}
@@ -431,40 +437,43 @@ hold, an explicit inclusion-monotone joint transport $\Pi$ from $\mu_z$ to $\nu_
 
 \begin{table}[!htbp]
 \centering
-\caption{The five single-site monotone kernels $\mu_z \succeq \nu_J$ at $q_0 = 141/250$ and parameters \eqref{eq:lower-params-new}, with exact parameter $z$ and minimum margin across the four transport inequalities \eqref{eq:single-ineq-new}.}
+\caption{The five single-site monotone kernels $\mu_z \succeq \nu_J$ at $q_0 = 2821/5000$ and parameters \eqref{eq:lower-params-new}, with exact parameter $z$ and minimum margin across the four transport inequalities \eqref{eq:single-ineq-new}.}
 \label{tab:single-kernels-new}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Role in exploration & Exact parameter $z$ & Target $J$ & Min.\ margin in \eqref{eq:single-ineq-new} \\
 \midrule
-Root child & $1$ & $\Ftype$ & $1.9339 \times 10^{-2}$ \\
-$\Ftype$-parent, $1$ fresh majority slot & $1 - w_0 = 29/50 = 0.580$ & $\Ftype$ & $5.6003 \times 10^{-3}$ \\
-$\Ltype$-parent, $1$ fresh majority slot & $1 - v_0 = 14/25 = 0.560$ & $\Ftype$ & $6.8224 \times 10^{-4}$ \\
-Minority child (parent mark $\W$) & $1$ & $\Ltype$ & $2.2972 \times 10^{-2}$ \\
-Minority child (parent mark in $\{\Ss,\Cc\}$) & $z_0 = 261/500 = 0.522$ & $\Ltype$ & $3.6188 \times 10^{-4}$ \\
+Root child & $1$ & $\Ftype$ & $1.8715 \times 10^{-2}$ \\
+$\Ftype$-parent, $1$ fresh majority slot & $1 - w_0 = 289/500 = 0.578$ & $\Ftype$ & $5.9317 \times 10^{-3}$ \\
+$\Ltype$-parent, $1$ fresh majority slot & $1 - v_0 = 279/500 = 0.558$ & $\Ftype$ & $1.0142 \times 10^{-3}$ \\
+Minority child (parent mark $\W$) & $1$ & $\Ltype$ & $2.1141 \times 10^{-2}$ \\
+Minority child (parent mark in $\{\Ss,\Cc\}$) & $z_0 = 21/40 = 0.525$ & $\Ltype$ & $6.8614 \times 10^{-4}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \textbf{Exact minority separation.} Conditioning a head item $(x, \mathrm{dir}, J)$ on whether its mark is $\W$ (probability $w_J$) or in $\{\Ss,\Cc\}$ (probability $1 - w_J$, where $\Cc$ has conditional probability $z_0$), any fresh minority child $m_0 \in B_N \setminus V$ sees $\mu_1 = \mu_+$ if $m = \W$ and $\mu_{z_0}$ if $m \in \{\Ss,\Cc\}$. Applying the last two kernels of Table~\ref{tab:single-kernels-new} decouples $m_0$ as a new $\Ltype$-item and reduces the remaining majority stage of $x$ to the two-point mixture $w_J \delta_\W + (1 - w_J)\delta_\Ss$ (dropping the weak layer of $\Cc$ into $\Ss$ by monotonicity in $L_0$).
 
-\textbf{Two-step expansion of an $\Ftype$-site with two fresh majority children.} Suppose now that $x \in B_{N-2}$ has both minority neighbors already in $V_1$ and \emph{both} majority neighbors $y_1 = \maj_1(x,\mathrm{dir}), y_2 = \maj_2(x,\mathrm{dir})$ fresh in $B_N \setminus V_1$. By Definition~\ref{def:front-inv}(3), the slot type of $x$ must be $\Ftype$. Rather than trying to couple $(y_1, y_2)$ in one step, we expand two steps ahead to the five boundary sites $(v_1, m_1, u, m_2, v_2)$ of Lemma~\ref{lem:pair-geom}(2):
+\textbf{Two-step expansion of an $\Ftype$-site with two fresh majority children (and the eighth edge).} Suppose now that $x \in B_{N-2}$ has both minority neighbors already in $V_1$ and \emph{both} majority neighbors $y_1 = \maj_1(x,\mathrm{dir}), y_2 = \maj_2(x,\mathrm{dir})$ fresh in $B_N \setminus V_1$. By Definition~\ref{def:front-inv}(3), the slot type of $x$ must be $\Ftype$. We expand two steps ahead to the five boundary sites $(v_1, m_1, u, m_2, v_2)$ of Lemma~\ref{lem:pair-geom}(2):
 \begin{itemize}
   \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item On the \emph{site side}, peeling $y_1$ and $y_2$ produces four branches: neither open (weight $p_0^2$, continuation value $h_0$), only $y_1$ open (weight $q_0 p_0$, peeling $(v_1, m_1, u)$ with target types $(\Ftype,\Ltype,\Ftype)$ and continuation $h_L(v_1,m_1,u)$), only $y_2$ open (weight $p_0 q_0$, peeling $(u, m_2, v_2)$ with target types $(\Ftype,\Ltype,\Ftype)$ and continuation $h_R(u,m_2,v_2)$), and both open (weight $q_0^2$, peeling $(v_1,m_1,u,m_2,v_2)$ with target types $(\Ftype,\Ltype,\Ftype,\Ltype,\Ftype)$ and continuation $h_B(v_1,m_1,u,m_2,v_2)$).
+  \item On the \emph{site side}, peeling $y_1$ and $y_2$ produces four branches: neither open (weight $p_0^2$, continuation $h_0$), only $y_1$ open (weight $q_0 p_0$, peeling $(v_1, m_1, u)$ with target types $(\Ftype,\Ltype,\Ftype)$ and continuation $h_L(v_1,m_1,u)$), only $y_2$ open (weight $p_0 q_0$, peeling $(u, m_2, v_2)$ with target types $(\Ftype,\Ltype,\Ftype)$ and continuation $h_R(u,m_2,v_2)$), and both open (weight $q_0^2$, peeling $(v_1,m_1,u,m_2,v_2)$ with target types $(\Ftype,\Ltype,\Ftype,\Ltype,\Ftype)$ and continuation $h_B(v_1,m_1,u,m_2,v_2)$).
   \item On the \emph{layer side}, the parent mixture $w_0 \delta_\W + (1 - w_0)\delta_\Ss$ induces the joint law
   \[
     \mu_{\mathrm{in}}(y_1, y_2) := w_0\,\mu_-(y_1)\mu_-(y_2) + (1 - w_0)\,\mu_+(y_1)\mu_+(y_2) \qquad (y_1, y_2 \in \calM_0).
   \]
-  We partition each pair's mass $\mu_{\mathrm{in}}(y_1, y_2)$ across the four branches using an exact rational splitting schedule $(\sigma_0, \sigma_L, \sigma_R, \sigma_B)$ with common denominator $25$:
-  \begin{align*}
-    \sigma_0(0,0) &= 1, \qquad
-    \sigma_L(y_1, 0) = 1 \;\; (y_1 \neq 0), \qquad
-    \sigma_R(0, y_2) = 1 \;\; (y_2 \neq 0), \\
-    \sigma_L(\Cc,\W) &= \sigma_R(\W,\Cc) = \frac{10}{25} = \frac{2}{5}, \qquad
-    \sigma_L(\Ss,\W) = \sigma_R(\W,\Ss) = \frac{1}{25},
-  \end{align*}
-  and $\sigma_B(y_1, y_2) = 1 - \sigma_L(y_1,y_2) - \sigma_R(y_1,y_2)$ for all $y_1, y_2 \in \calM$ (with all other entries $0$). Whenever a pair $(y_1, y_2)$ is routed to Branch~$L$ (respectively~$R$), we peel only $y_1$'s three children $(v_1, m_1, u)$ (respectively $y_2$'s three children $(u, m_2, v_2)$) and drop the other sibling's layers, which is valid by monotonicity in $L_0$ and anti-monotonicity in $V$; when routed to Branch~$B$, we peel all five boundary sites $(v_1, m_1, u, m_2, v_2)$ with shared-parent law $\mu_u(y_1, y_2, \cdot)$ at $u$.
+  We partition each pair's mass across the four branches using an exact rational splitting schedule with common denominator $50$:
+  \begin{itemize}
+    \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \emph{Both children fail ($(y_1, y_2) = (0,0)$):} the $\W$-parent term $w_0 \mu_-(0)^2$ stays in Branch~$0$. For the $\Ss$-parent term $(1 - w_0)\mu_+(0)^2$, the eighth edge directly connects $(x, \mathrm{strong}(\mathrm{dir}))$ to $(u, \mathrm{weak}(\mathrm{dir}))$. We keep $\frac{48}{50}$ in Branch~$0$, route $\frac{1}{50}$ across the eighth edge into Branch~$L$ at $(0, 0, u)$ with law $\mu_-(u)$, and route $\frac{1}{50}$ across the eighth edge into Branch~$R$ at $(u, 0, 0)$ with law $\mu_-(u)$.
+    \item \emph{At least one child survives ($(y_1, y_2) \neq (0,0)$):} set
+    \begin{align*}
+      \sigma_L(y_1, 0) &= 1 \;\; (y_1 \neq 0), & \sigma_R(0, y_2) &= 1 \;\; (y_2 \neq 0), \\
+      \sigma_L(\Ss,\W) &= \sigma_R(\W,\Ss) = \frac{6}{50} = \frac{3}{25}, &
+      \sigma_L(\Cc,\W) &= \sigma_R(\W,\Cc) = \frac{16}{50} = \frac{8}{25},
+    \end{align*}
+    and $\sigma_B(y_1, y_2) = 1 - \sigma_L(y_1,y_2) - \sigma_R(y_1,y_2)$ for all $y_1, y_2 \in \calM$ (with all other entries $0$).
+  \end{itemize}
 \end{itemize}
 
 This yields a finite \emph{$1{,}153$-state directed acyclic graph (DAG)} on the disjoint state space
@@ -474,21 +483,19 @@ This yields a finite \emph{$1{,}153$-state directed acyclic graph (DAG)} on the 
 \]
 indexed by $s = 0$ (Branch~$0$), $s \in [1, 64]$ (Branch~$L$: $(v_1,m_1,u)$), $s \in [65, 128]$ (Branch~$R$: $(u,m_2,v_2)$), and $s \in [129, 1152]$ (Branch~$B$: $(v_1,m_1,u,m_2,v_2)$). Define the exact rational demand $\mathrm{tgt}(s)$ and supply $\mathrm{sup}(s)$ on $\calS$ by
 \begin{align*}
-  \mathrm{tgt}(0) &= p_0^2, \qquad \mathrm{sup}(0) = \mu_{\mathrm{in}}(0,0), \\
+  \mathrm{tgt}(0) &= p_0^2, \qquad
+  \mathrm{sup}(0) = w_0\,\mu_-(0)^2 + \tfrac{48}{50}(1 - w_0)\,\mu_+(0)^2, \\
   \mathrm{tgt}(v_1,m_1,u)_L &= q_0 p_0\,\nu_\Ftype(v_1)\nu_\Ltype(m_1)\nu_\Ftype(u), \\
-  \mathrm{sup}(v_1,m_1,u)_L &= \sum_{y_1,y_2} \mu_{\mathrm{in}}(y_1,y_2)\sigma_L(y_1,y_2)\,\mu_{\mathrm{maj}}(y_1,v_1)\mu_{\mathrm{min}}(y_1,m_1)\mu_{\mathrm{maj}}(y_1,u), \\
+  \mathrm{sup}(v_1,m_1,u)_L &= \sum_{y_1,y_2} \mu_{\mathrm{in}}(y_1,y_2)\sigma_L(y_1,y_2)\,\mu_{\mathrm{maj}}(y_1,v_1)\mu_{\mathrm{min}}(y_1,m_1)\mu_{\mathrm{maj}}(y_1,u) \\
+  &\qquad\qquad + \tfrac{1}{50}(1 - w_0)\,\mu_+(0)^2\,\1_{v_1=m_1=0}\,\mu_-(u), \\
   \mathrm{tgt}(u,m_2,v_2)_R &= p_0 q_0\,\nu_\Ftype(u)\nu_\Ltype(m_2)\nu_\Ftype(v_2), \\
-  \mathrm{sup}(u,m_2,v_2)_R &= \sum_{y_1,y_2} \mu_{\mathrm{in}}(y_1,y_2)\sigma_R(y_1,y_2)\,\mu_{\mathrm{maj}}(y_2,u)\mu_{\mathrm{min}}(y_2,m_2)\mu_{\mathrm{maj}}(y_2,v_2), \\
+  \mathrm{sup}(u,m_2,v_2)_R &= \sum_{y_1,y_2} \mu_{\mathrm{in}}(y_1,y_2)\sigma_R(y_1,y_2)\,\mu_{\mathrm{maj}}(y_2,u)\mu_{\mathrm{min}}(y_2,m_2)\mu_{\mathrm{maj}}(y_2,v_2) \\
+  &\qquad\qquad + \tfrac{1}{50}(1 - w_0)\,\mu_+(0)^2\,\1_{m_2=v_2=0}\,\mu_-(u), \\
   \mathrm{tgt}(v_1,m_1,u,m_2,v_2)_B &= q_0^2\,\nu_\Ftype(v_1)\nu_\Ltype(m_1)\nu_\Ftype(u)\nu_\Ltype(m_2)\nu_\Ftype(v_2), \\
   \mathrm{sup}(v_1,m_1,u,m_2,v_2)_B &= \sum_{y_1,y_2} \mu_{\mathrm{in}}(y_1,y_2)\sigma_B(y_1,y_2)\,\mu_{\mathrm{maj}}(y_1,v_1)\mu_{\mathrm{min}}(y_1,m_1) \\
   &\qquad\qquad \times \mu_u(y_1,y_2,u)\mu_{\mathrm{min}}(y_2,m_2)\mu_{\mathrm{maj}}(y_2,v_2).
 \end{align*}
-Clearing denominators by the exact integer $D = 2^{22}\cdot 5^{46} = 250^2 \cdot 6250000^5 = 128 \cdot 50 \cdot 25 \cdot 62500^7$ makes every $D\,\mathrm{sup}(s)$ and $D\,\mathrm{tgt}(s)$ a nonnegative integer. A directed edge $(s \to s')$ in $\calS$ is \emph{valid} if it is of one of two types:
-\begin{enumerate}
-  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-  \item \emph{Intra-branch Hasse mark reduction:} within Branch~$L$, $R$, or $B$, a single coordinate decreases by one covering step in $\calM_0$ ($\Cc \to \Ss$, $\Cc \to \W$, $\Ss \to 0$, or $\W \to 0$) while all other coordinates stay fixed.
-  \item \emph{Cross-branch $V$-enlargement:} $0 \to (0,0,0)_L$, $0 \to (0,0,0)_R$, $0 \to (0,0,0,0,0)_B$, or $(v_1,m_1,u)_L \to (v_1,m_1,u,0,0)_B$, or $(u,m_2,v_2)_R \to (0,0,u,m_2,v_2)_B$.
-\end{enumerate}
+Clearing denominators by the exact integer $D = 2^{46}\cdot 5^{61}$ makes every $D\,\mathrm{sup}(s)$ and $D\,\mathrm{tgt}(s)$ a nonnegative integer. A directed edge $(s \to s')$ in $\calS$ is \emph{valid} if it is either: (1) an \emph{intra-branch Hasse mark reduction} decreasing one coordinate of Branch~$L$, $R$, or $B$ by one covering step in $\calM_0$ ($\Cc \to \Ss$, $\Cc \to \W$, $\Ss \to 0$, or $\W \to 0$); or (2) a \emph{cross-branch $V$-enlargement} $0 \to (0,0,0)_L$, $0 \to (0,0,0)_R$, $0 \to (0,0,0,0,0)_B$, $(v_1,m_1,u)_L \to (v_1,m_1,u,0,0)_B$, or $(u,m_2,v_2)_R \to (0,0,u,m_2,v_2)_B$.
 
 \begin{proposition}[Two-step $1{,}153$-state DAG domination]\label{prop:dag-telescoping}
 Suppose $f : E(\calS) \to [0,\infty)$ is a nonnegative flow on valid directed edges of $\calS$ satisfying exact flow conservation at every state $s \in \calS$:
@@ -499,7 +506,7 @@ Then for every function $h : \calS \to \R$ that is \emph{antitone} along every v
 \begin{equation}\label{eq:dag-dom}
   \sum_{s \in \calS} \mathrm{tgt}(s)\,h(s) \;\le\; \sum_{s \in \calS} \mathrm{sup}(s)\,h(s).
 \end{equation}
-At $q_0 = 141/250$ and parameters \eqref{eq:lower-params-new}, such an exact rational nonnegative flow exists (witnessed by an explicit integer-scaled flow of $1{,}535$ directed edges at denominator $D = 2^{22}\cdot 5^{46}$).
+At $q_0 = 2821/5000$ and parameters \eqref{eq:lower-params-new}, such an exact rational nonnegative flow exists (witnessed by an explicit integer-scaled flow of $1{,}499$ directed edges at denominator $D = 2^{46}\cdot 5^{61}$).
 \end{proposition}
 
 \begin{proof}
@@ -508,7 +515,7 @@ Rearranging \eqref{eq:dag-conservation} as $\mathrm{sup}(s) - \mathrm{tgt}(s) = 
   \sum_{s \in \calS} \big(\mathrm{sup}(s) - \mathrm{tgt}(s)\big)\,h(s)
   = \sum_{(s\to s') \in E(\calS)} f(s, s')\,\big(h(s) - h(s')\big) \;\ge\; 0,
 \]
-because $f(s,s') \ge 0$ and $h(s) - h(s') \ge 0$ on every valid edge. The existence of the $1{,}535$-edge exact integer flow solving \eqref{eq:dag-conservation} at denominator $D$ is a finite exact-arithmetic identity verified identically over $\N$ at all $1{,}153$ states.
+because $f(s,s') \ge 0$ and $h(s) - h(s') \ge 0$ on every valid edge. The existence of the $1{,}499$-edge exact integer flow solving \eqref{eq:dag-conservation} at denominator $D$ is a finite exact-arithmetic identity verified identically over $\N$ at all $1{,}153$ states.
 \end{proof}
 
 Crucially, for the finite-box exploration continuations $h(s) := \mathrm{frontLayer}_N(V_s, L_s, \Gamma')$ where $V_0 = V_2$, $V_L = V_2 \cup \{v_1,m_1,u\}$, $V_R = V_2 \cup \{u,m_2,v_2\}$, and $V_B = V_2 \cup \{v_1,m_1,u,m_2,v_2\}$ (adding the layers of each fresh boundary site according to its mark in $s$, and ignoring any boundary site already in $V_2$), $h$ is automatically antitone along every valid edge of $\calS$: intra-branch Hasse steps shrink $L_s$ while keeping $V_s$ fixed (monotonicity in $L_0$), and cross-branch edges enlarge $V_s$ while keeping $L_s$ identical (anti-monotonicity in $V$).
@@ -538,14 +545,14 @@ Assume therefore that $x \in B_{N-2}$. Then $N(x) \subseteq B_{N-1} \subset B_N$
   \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
   \item \emph{Zero fresh majority neighbors:} All four neighbors of $x$ lie in $V_1$ and $x \notin T_S$, so erasing $x$ from the site frontier and applying the induction hypothesis to $(V_1, \Gamma'_1)$ (which has strictly smaller $\Phi$) immediately closes the bound.
   \item \emph{One fresh majority neighbor $y$:} Peel $y$ on the site side (adding $(y, \mathrm{dir}, \Ftype)$ if open) and erase $x$. Applying the induction hypothesis to both outcomes ($y$ closed/open, since adding $y$ to $V_1$ decreases $2|B_N \setminus V_1|$ by $2$ and increases $|\Gamma'_1|$ by at most $1$) gives the $\nu_\Ftype$-weighted average of layer continuations. Applying the single-site kernel $\mu_{1 - w_J} \succeq \nu_\Ftype$ from Table~\ref{tab:single-kernels-new} and peeling $y$ on the layer side via \eqref{eq:layer-peel} closes the bound.
-  \item \emph{Two fresh majority neighbors $y_1, y_2$:} By Definition~\ref{def:front-inv}(3), necessarily $J = \Ftype$. Peel $y_1, y_2$ on the site side and erase $x$ to obtain the four branch weights $(p_0^2, q_0 p_0, p_0 q_0, q_0^2)$. In Branches~$L$, $R$, and $B$, peel the fresh sites among the boundary tuple ($(v_1, m_1, u)$, $(u, m_2, v_2)$, or $(v_1, m_1, u, m_2, v_2)$), erase $y_1$ and/or $y_2$ (which lie in $B_{N-1}$, hence outside $T_S$), and apply the induction hypothesis to each resulting frontier (by Lemma~\ref{lem:pair-geom}(2), $m_1, m_2$ have a majority neighbor in $N(x) \subseteq V_2$, preserving $\mathrm{FrontInv}_N$, and each newly peeled site reduces $2|B_N \setminus V|$ by $2$ while adding at most $1$ frontier item, so $\Phi$ strictly decreases). This bounds the site side by $\sum_{s \in \calS} \mathrm{tgt}(s) h(s)$. Applying Proposition~\ref{prop:dag-telescoping} bounds this by $\sum_{s \in \calS} \mathrm{sup}(s) h(s)$, and peeling the boundary sites and then $(y_1, y_2)$ on the layer side via \eqref{eq:layer-peel} yields the required bound. \qedhere
+  \item \emph{Two fresh majority neighbors $y_1, y_2$:} By Definition~\ref{def:front-inv}(3), necessarily $J = \Ftype$. Peel $y_1, y_2$ on the site side and erase $x$ to obtain the four branch weights $(p_0^2, q_0 p_0, p_0 q_0, q_0^2)$. In Branches~$L$, $R$, and $B$, peel the fresh sites among the boundary tuple ($(v_1, m_1, u)$, $(u, m_2, v_2)$, or $(v_1, m_1, u, m_2, v_2)$), erase $y_1$ and/or $y_2$ (which lie in $B_{N-1}$, hence outside $T_S$), and apply the induction hypothesis to each resulting frontier (preserving $\mathrm{FrontInv}_N$ by Lemma~\ref{lem:pair-geom}(2) and strictly decreasing $\Phi$). This bounds the site side by $\sum_{s \in \calS} \mathrm{tgt}(s) h(s)$. Applying Proposition~\ref{prop:dag-telescoping} bounds this by $\sum_{s \in \calS} \mathrm{sup}(s) h(s)$. For the eighth-edge terms on $(y_1, y_2) = (0,0)$ from an $\Ss$-parent, let $G_{\Ss,00} := \mathrm{frontLayer}_N(V_2, \Lambda(x,\mathrm{dir},\Ss), \Gamma'_1)$; by anti-monotonicity in $V$ (dropping $v_1, m_1$ or $m_2, v_2$ from $V_L, V_R$ back to $V_2 \cup \{u\}$), monotonicity in $L_0$, and peeling $u$ via \eqref{eq:layer-peel} along the eighth edge $(x, \mathrm{strong}(\mathrm{dir})) \sim (u, \mathrm{weak}(\mathrm{dir}))$, both $\sum_{m} \mu_-(m)\,h_L(0,0,m)$ and $\sum_{m} \mu_-(m)\,h_R(m,0,0)$ are at most $G_{\Ss,00}$, as is $h_0 \le G_{\Ss,00}$. Peeling the remaining boundary sites and then $(y_1, y_2)$ on the layer side via \eqref{eq:layer-peel} closes the bound. \qedhere
 \end{itemize}
 \end{proof}
 
 \begin{theorem}[Lower bound]\label{thm:lower}
 For independent site percolation on the square lattice $S$,
 \[
-  p_c(S) \;\ge\; q_0 \;=\; \frac{141}{250} \;=\; 0.564.
+  p_c(S) \;\ge\; q_0 \;=\; \frac{2821}{5000} \;=\; 0.5642.
 \]
 \end{theorem}
 
@@ -558,14 +565,14 @@ Every infinite open $S$-cluster containing $(0,0)$ exits $B_{N-1}$ inside $B_N$,
 \[
   p_0^2\,\theta_S(q_0) \;\le\; p_0^2\,\mathrm{layerReach}_N\big(\{(0,0)\}, L_0\big) \;\le\; \PP_{p_0}\big(\text{an open $L$-path from $L_0$ exits $B_{N-2}$}\big)
 \]
-for every $N \ge 3$. Since the exit events on the right decrease as $N \to \infty$ and their intersection is contained in the event that $L_0$ meets an infinite open cluster of $L$ (as $B_{N-2}$ is finite and $L$ is locally finite), monotone convergence gives $p_0^2 \theta_S(q_0) \le \PP_{p_0}(L_0 \text{ meets an infinite open } L\text{-cluster})$. Because opening both layers of $(0,0)$ connects them, $\theta_S(q_0) > 0$ implies $\theta_L(p_0) > 0$, hence $\theta_{S^*}(p_0) \ge \theta_L(p_0) > 0$. If $q_0 > p_c(S)$, then $\theta_S(q_0) > 0$ and therefore $p_c(S^*) \le p_0 = 1 - q_0 < 1 - p_c(S)$, contradicting Proposition~\ref{prop:duality-sum}. Hence $p_c(S) \ge q_0 = 141/250$.
+for every $N \ge 3$. Letting $N \to \infty$ by monotone convergence of nested exit events shows that $\theta_S(q_0) > 0$ implies $\theta_{S^*}(p_0) = \theta_L(p_0) > 0$. If $q_0 > p_c(S)$, then $\theta_S(q_0) > 0$ and therefore $p_c(S^*) \le p_0 = 1 - q_0 < 1 - p_c(S)$, contradicting Proposition~\ref{prop:duality-sum}. Hence $p_c(S) \ge q_0 = 2821/5000$.
 \end{proof}
 
 %======================================================================
-\section{Upper bound: \texorpdfstring{$p_c(S) \le 0.6199$}{pc(S) <= 0.6199}}\label{sec:upper}
+\section{Upper bound: \texorpdfstring{$p_c(S) \le 0.6198$}{pc(S) <= 0.6198}}\label{sec:upper}
 %======================================================================
 
-We now prove $p_c(S) \le u_0 := 6199/10000 = 0.6199$ via a buffered two-step Fresh-$A$-Site Exploration argument on the even checkerboard sublattice.
+We now prove $p_c(S) \le u_0 := 3099/5000 = 0.6198$ via a buffered eight-bucket two-step Fresh-$A$-Site Exploration argument on the even checkerboard sublattice.
 
 \subsection{Checkerboard--matching isomorphism, Fresh-\texorpdfstring{$A$}{A}-Site Lemma, and two-step geometry}
 
@@ -613,11 +620,11 @@ Let $b \in B$ and $w \in N^*(b)$.
 Take $b = (0,0)$ by translation invariance. The $8$ sites of $N^*(0,0)$ form two $90^\circ$-rotational orbits: if $w = (-2,0)$, then $\{w\} \cup N^*(w)$ removes $(-2,0), (-1,1), (-1,-1)$ and leaves the exact $5$-site set $S_5((0,0),0)$; if $w = (-1,1)$, then $\{w\} \cup N^*(w)$ removes five sites of $N^*(0,0)$ and leaves only $\{(2,0),(1,-1),(0,-2)\} \subsetneq S_5((0,0),0)$. Rotating by $R_k$ covers all $8$ choices of $w$, proving (1) and showing that only $w = b + R_k(-2,0)$ leaves all five sites of $S_5(b,k)$ uncovered, proving (2).
 \end{proof}
 
-When all five sites of $S_5(b,k)$ are fresh, Lemma~\ref{lem:5-site}(2) pins down the already-expanded parent $w = b + R_k(-2,0)$, so $\{b\} \cup N^*(b) \cup \{w\} \cup N^*(w)$ is already contained in $V' = V \cup S_5(b,k)$. Direct coordinate enumeration then bounds the fresh second-step $B$-neighbors $N_2(\cdot)$ and their bridging $A$-sites $A_2(\cdot)$ for each of the four non-central sites $o_1, o_3, d_0, d_4$ and the two simultaneous pairs $(d_0, o_1)$ and $(o_3, d_4)$, summarized in Table~\ref{tab:2step-geom}.
+When all five sites of $S_5(b,k)$ are fresh, Lemma~\ref{lem:5-site}(2) pins down the already-expanded parent $w = b + R_k(-2,0)$, so $\{b\} \cup N^*(b) \cup \{w\} \cup N^*(w)$ is already contained in $V' = V \cup S_5(b,k)$. Direct coordinate enumeration bounds the fresh second-step $B$-neighbors $N_2(\cdot)$ and their bridging $A$-sites $A_2(\cdot)$ for the single sites $o_1, o_3, d_0, d_4$, the simultaneous pairs $(d_0, o_1), (o_3, d_4)$, and the shared-$A$-site pairs $(o_1, e_2), (e_2, o_3)$, summarized in Table~\ref{tab:2step-geom}.
 
 \begin{table}[!htbp]
 \centering
-\caption{First-step ($S_5$) and second-step ($o_1$, $d_0$, and simultaneous pair $(d_0, o_1)$) local templates at $b = (0,0)$, $k = 0$ (where $w = (-2,0)$). Mirror templates for $o_3$, $d_4$, and $(o_3, d_4)$ are obtained by reflection $(x,y) \mapsto (x,-y)$.}
+\caption{First-step ($S_5$) and representative second-step ($o_1$, $d_0$, $(d_0, o_1)$, and $(o_1, e_2)$) local templates at $b = (0,0)$, $k = 0$ (where $w = (-2,0)$). Mirror templates for $o_3$, $d_4$, $(o_3, d_4)$, and $(e_2, o_3)$ are obtained by reflection $(x,y) \mapsto (x,-y)$.}
 \label{tab:2step-geom}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}l c l l l@{}}
@@ -628,6 +635,7 @@ $S_5$ & $(3, 5)$ & $(0,2),(1,1),(2,0),(1,-1),(0,-2)$ & $(0,1),(1,0),(0,-1)$ & $a
 $o_1 = (1,1)$ & $(2, 3)$ & $(1,3),(2,2),(3,1)$ & $(1,2),(2,1)$ & $a_0{\to}\{0,1\},\; a_1{\to}\{1,2\}$ \\
 $d_0 = (0,2)$ & $(3, 4)$ & $(-1,3),(0,4),(1,3),(2,2)$ & $(-1,2),(0,3),(1,2)$ & $a_0{\to}\{0\},\; a_1{\to}\{0,1,2\},\; a_2{\to}\{2,3\}$ \\
 $(d_0, o_1)$ & $(4, 5)$ & $(-1,3),(0,4),(1,3),(2,2),(3,1)$ & $(-1,2),(0,3),(1,2),(2,1)$ & $a_0{\to}\{0\},\; a_1{\to}\{0,1,2\},\; a_2{\to}\{2,3\},\; a_3{\to}\{3,4\}$ \\
+$(o_1, e_2)$ & $(4, 6)$ & $(1,3),(2,2),(3,1),(4,0),(3,-1),(2,-2)$ & $(1,2),(2,1),(3,0),(2,-1)$ & $a_0{\to}\{0,1\},\; a_1{\to}\{1,2\},\; a_2{\to}\{2,3,4\},\; a_3{\to}\{4,5\}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -640,7 +648,7 @@ while the $S^*$-side target law on $y \in \{0,1\}^{n_B}$ at density $1 - u_0$ is
 \begin{equation}\label{eq:targetQ-gen}
   Q_{u_0}^{(n_B)}(y) := (1 - u_0)^{|y|}\,u_0^{n_B - |y|}.
 \end{equation}
-Write $P^{(5)}, P^{(o_1)}, P^{(d_0)}, P^{(d_0,o_1)}$ for the reachability laws \eqref{eq:reachP-gen} of the four templates in Table~\ref{tab:2step-geom} at $u_0 = 6199/10000$, and write $\rev(x)$ for the $5$-bit mirror reversal swapping bit $0 \leftrightarrow 4$ ($d_0 \leftrightarrow d_4$) and bit $1 \leftrightarrow 3$ ($o_1 \leftrightarrow o_3$).
+Write $P^{(5)}, P^{(o_1)}, P^{(d_0)}, P^{(d_0,o_1)}, P^{(o_1,e_2)}$ for the reachability laws \eqref{eq:reachP-gen} of the five templates in Table~\ref{tab:2step-geom} at $u_0 = 3099/5000$, and write $\rev(x)$ for the $5$-bit mirror reversal swapping bit $0 \leftrightarrow 4$ ($d_0 \leftrightarrow d_4$) and bit $1 \leftrightarrow 3$ ($o_1 \leftrightarrow o_3$).
 
 \subsection{Generic Hasse-flow domination and proper subsets \texorpdfstring{$F \subsetneq S_5$}{F subsetneq S5}}
 
@@ -665,9 +673,9 @@ Multiplying the conservation inequality at each $v \in X$ by $g(v) \ge 0$ and su
 using $g(y) - g(x) \le 0$ on every edge and $g(v) \le h(v)$ with $\mathrm{sup}(v) \ge 0$.
 \end{proof}
 
-Whenever $F \subsetneq S_5(b,k)$, $F$ misses at least one site $s_d \in S_5(b,k)$ ($d \in \{0,1,2,3,4\}$). Marginalizing $P^{(5)}$ over bit $d$ yields the $4$-site reachability law $P^{(4,d)}$ on $\{0,1\}^4$. By mirror symmetry $\rev$, the five choices of $d$ collapse to three symmetry classes $d \in \{0, 1, 2\}$. At $u_0 = 6199/10000$, all three classes already satisfy \emph{one-step} stochastic domination $P^{(4,d)} \succeq Q^{(4)}$ (in fact down to $(\sqrt{5}-1)/2 \approx 0.618034$), certified via Lemma~\ref{lem:hasse-dom} by explicit nonnegative rational Hasse-edge flows on $(\{0,1\}^4, \preceq)$: $15$ edges for $d = 0$, $16$ edges for $d = 1$, and $15$ edges for $d = 2$.
+Whenever $F \subsetneq S_5(b,k)$, $F$ misses at least one site $s_d \in S_5(b,k)$ ($d \in \{0,1,2,3,4\}$). Marginalizing $P^{(5)}$ over bit $d$ yields the $4$-site reachability law $P^{(4,d)}$ on $\{0,1\}^4$. By mirror symmetry $\rev$, the five choices of $d$ collapse to three symmetry classes $d \in \{0, 1, 2\}$. At $u_0 = 3099/5000$, all three classes already satisfy \emph{one-step} stochastic domination $P^{(4,d)} \succeq Q^{(4)}$ (in fact down to $(\sqrt{5}-1)/2 \approx 0.618034$), certified via Lemma~\ref{lem:hasse-dom} by explicit nonnegative rational Hasse-edge flows on $(\{0,1\}^4, \preceq)$: $15$ edges for $d = 0$, $16$ edges for $d = 1$, and $15$ edges for $d = 2$.
 
-\subsection{Full \texorpdfstring{$S_5$}{S5}: dead-end collapse and mirror-symmetric six-bucket two-step domination}
+\subsection{Full \texorpdfstring{$S_5$}{S5}: dead-end collapse and mirror-symmetric eight-bucket two-step domination}
 
 For a finite box $W_B \subset B$ with $W_A = \bigcup_{b \in W_B} N(b) \subset A$, target sets $T^* \subseteq T_{\mathrm{site}} \subseteq W_B$, and sets $O \subseteq V \subseteq W_B$, $A_{\mathrm{insp}} \subseteq W_A$, define
 \begin{align*}
@@ -686,19 +694,20 @@ Let $v \in O$ with $v \notin T^*$, and let $F_v = (N^*(v) \cap W_B) \setminus V$
 First, enlarging $V$ to $V \cup F_v$ only decreases $\mathrm{starReach}$, so $\mathrm{starReach}(V \cup F_v, O \setminus \{v\}) \le \mathrm{starReach}(V, O \setminus \{v\})$. It remains to show that for every realization $a_R \subseteq W_B \setminus (V \cup F_v)$, if $O$ reaches $T^*$ by an $N^*$-path in $O \cup a_R$, then $O \setminus \{v\}$ also reaches $T^*$ in $(O \setminus \{v\}) \cup a_R$. Consider the last vertex $o$ of the path lying in $O$. If $o = v$, then since $v \notin T^*$, the path must take a step from $v$ to some $z \in N^*(v) \cap a_R$; however $a_R \subseteq W_B \setminus (V \cup F_v)$ is disjoint from $N^*(v) \cap W_B$, a contradiction. Thus $o \in O \setminus \{v\}$, and the suffix of the path from $o$ to $T^*$ avoids $v$ and stays in $(O \setminus \{v\}) \cup a_R$.
 \end{proof}
 
-When $F = S_5(b,k)$, one-step domination fails at $u_0 = 0.6199$ (its sharp threshold is $u^* \approx 0.6232266$). To break below $0.62$, we split both $P^{(5)}$ and $Q^{(5)}$ on $\{0,1\}^5$ into an unexpanded part $U$ and three mirror-symmetric pairs of second-step expansion buckets:
+When $F = S_5(b,k)$, we split both $P^{(5)}$ and $Q^{(5)}$ on $\{0,1\}^5$ into an unexpanded part $U$ and \emph{four} mirror-symmetric pairs of second-step expansion buckets ($8$ expanded buckets in total):
 \begin{itemize}
   \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
   \item $O_1 / O_3$: expand $o_1$ (supported on masks with bit $1$ set) or its mirror $o_3$ (bit $3$ set);
   \item $D_0 / D_4$: expand $d_0$ (bit $0$ set) or its mirror $d_4$ (bit $4$ set);
-  \item $DO / O_3 D_4$: simultaneously expand the pair $(d_0, o_1)$ (bits $0,1$ both set) or its mirror $(o_3, d_4)$ (bits $3,4$ both set).
+  \item $DO / O_3 D_4$: simultaneously expand the pair $(d_0, o_1)$ (bits $0,1$ both set) or its mirror $(o_3, d_4)$ (bits $3,4$ both set);
+  \item $O_{12} / O_{23}$: simultaneously expand the shared-$A$-site pair $(o_1, e_2)$ (bits $1,2$ both set, mask $6$) or its mirror $(e_2, o_3)$ (bits $2,3$ both set, mask $12$).
 \end{itemize}
-Specifically, Table~\ref{tab:6bucket-splits} specifies the exact nonnegative rational splitting weights $x_{O_1}, x_{D_0}, x_{DO}$ and $q_{O_1}, q_{D_0}, q_{DO}$ (every entry is an exact integer multiple of $10^{-10}$), with unexpanded remainders
+Table~\ref{tab:8bucket-splits} specifies the exact nonnegative rational splitting weights $x_{O_1}, x_{D_0}, x_{DO}, x_{O_{12}}$ and $q_{O_1}, q_{D_0}, q_{DO}, q_{O_{12}}$, with unexpanded remainders
 \begin{align*}
-  x_U(x) &:= P^{(5)}(x) - x_{O_1}(x) - x_{O_1}(\rev x) - x_{D_0}(x) - x_{D_0}(\rev x) - x_{DO}(x) - x_{DO}(\rev x) \ge 0, \\
-  q_U(y) &:= Q^{(5)}(y) - q_{O_1}(y) - q_{O_1}(\rev y) - q_{D_0}(y) - q_{D_0}(\rev y) - q_{DO}(y) - q_{DO}(\rev y) \ge 0.
+  x_U(x) &:= P^{(5)}(x) - \sum_{B \in \{O_1, D_0, DO, O_{12}\}} \big(x_B(x) + x_B(\rev x)\big) \;\ge\; 0, \\
+  q_U(y) &:= Q^{(5)}(y) - \sum_{B \in \{O_1, D_0, DO, O_{12}\}} \big(q_B(y) + q_B(\rev y)\big) \;\ge\; 0.
 \end{align*}
-In each expanded bucket, when the second-step outcome is $z = 0$ (all fresh second-step neighbors closed), Lemma~\ref{lem:dead-end} collapses the dead-end site(s) back into the unexpanded bucket $U$ with their bit(s) cleared, transferring exact nonnegative collapse masses $c_{O_1}(y)$, $c_{D_0}(y)$, and $c_{DO}(y)$ (Table~\ref{tab:6bucket-splits}) from $z = 0$ to $U$ at $y \setminus \{o_1\}$, $y \setminus \{d_0\}$, and $y \setminus \{d_0, o_1\}$ (and symmetrically for the mirror buckets). In addition, inside the simultaneous pair bucket $DO$, we apply \emph{partial dead-end collapse} with exact masses $p_{DO}(y, z)$ (Table~\ref{tab:6bucket-splits}):
+In each expanded bucket, when the second-step outcome is $z = 0$ (all fresh second-step neighbors closed), Lemma~\ref{lem:dead-end} collapses the dead-end site(s) back into the unexpanded bucket $U$ with their bit(s) cleared, transferring exact nonnegative collapse masses $c_{O_1}(y)$, $c_{D_0}(y)$, $c_{DO}(y)$, and $c_{O_{12}}(y)$ (Table~\ref{tab:8bucket-splits}) from $z = 0$ to $U$ at $y \setminus \{o_1\}$, $y \setminus \{d_0\}$, $y \setminus \{d_0, o_1\}$, and $y \setminus \{o_1, e_2\}$ (and symmetrically for the mirror buckets). In addition, inside the simultaneous pair bucket $DO$, we apply \emph{partial dead-end collapse} with exact masses $p_{DO}(y, z)$ (Table~\ref{tab:8bucket-splits}):
 \begin{itemize}
   \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
   \item When $z = 16$ (binary $10000$, so only $(3,1)$ is open and all four sites of $N_2(d_0)$ are closed), $d_0$ is a dead end and collapses into bucket $O_1$ at $(y \setminus \{d_0\},\, z_{o_1} = 4)$.
@@ -707,68 +716,81 @@ In each expanded bucket, when the second-step outcome is $z = 0$ (all fresh seco
 
 \begin{table}[!htbp]
 \centering
-\caption{Exact rational splitting weights ($x_{O_1}, x_{D_0}, x_{DO}$ for $P^{(5)}$; $q_{O_1}, q_{D_0}, q_{DO}$ for $Q^{(5)}$) and dead-end collapse masses ($c_{O_1}, c_{D_0}, c_{DO}$, and partial collapse $p_{DO}$) for the mirror-symmetric $6$-bucket two-step certificate at $u_0 = 6199/10000$. Every entry is an exact terminating $10$-digit decimal (an exact integer multiple of $10^{-10}$); omitted masks have value $0$.}
-\label{tab:6bucket-splits}
+\caption{Exact rational splitting weights ($x_{O_1}, x_{D_0}, x_{DO}, x_{O_{12}}$ for $P^{(5)}$; $q_{O_1}, q_{D_0}, q_{DO}, q_{O_{12}}$ for $Q^{(5)}$) and dead-end collapse masses ($c_{O_1}, c_{D_0}, c_{DO}, c_{O_{12}}$, and partial collapse $p_{DO}$) for the mirror-symmetric $8$-bucket two-step certificate at $u_0 = 3099/5000$. All entries except the four daggered ($^\dagger$) values are exact terminating $10$-digit decimals (integer multiples of $10^{-10}$); omitted masks have value $0$.}
+\label{tab:8bucket-splits}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}r c rrr rrr@{}}
+\begin{tabular}{@{}r c rrrr rrrr@{}}
 \toprule
-Mask & Bits & $x_{O_1}$ & $x_{D_0}$ & $x_{DO}$ & $q_{O_1}$ & $q_{D_0}$ & $q_{DO}$ \\
+Mask & Bits & $x_{O_1}$ & $x_{D_0}$ & $x_{DO}$ & $x_{O_{12}}$ & $q_{O_1}$ & $q_{D_0}$ & $q_{DO}$ & $q_{O_{12}}$ \\
 \midrule
-1  & 00001 & ---           & 0.0339729654 & ---          & ---          & 0.0561286265 & --- \\
-2  & 00010 & 0.0471219495  & ---          & ---          & 0.0561286265 & ---          & --- \\
-3  & 00011 & 0.0026820354  & 0.0218167220 & 0.0311616605 & ---          & ---          & 0.0344160202 \\
-5  & 00101 & ---           & ---          & ---          & ---          & 0.0212808623 & --- \\
-6  & 00110 & 0.0167851219  & ---          & ---          & 0.0344160202 & ---          & --- \\
-7  & 00111 & 0.0000005811  & 0.0002583528 & 0.0211636499 & ---          & ---          & 0.0211026444 \\
-10 & 01010 & 0.0212175835  & ---          & ---          & 0.0172080101 & ---          & --- \\
-11 & 01011 & 0.0143291056  & ---          & 0.0071429749 & 0.0140554946 & ---          & 0.0070471497 \\
-13 & 01101 & ---           & 0.0139120632 & ---          & ---          & ---          & --- \\
-14 & 01110 & 0.0218479211  & ---          & ---          & 0.0044080802 & ---          & --- \\
-15 & 01111 & 0.0009462449  & 0.0072295246 & 0.0133412576 & ---          & ---          & 0.0129393694 \\
-17 & 10001 & ---           & 0.0006910566 & ---          & ---          & 0.0113314876 & --- \\
-18 & 10010 & 0.0212443978  & ---          & ---          & 0.0344160202 & ---          & --- \\
-19 & 10011 & ---           & 0.0033104989 & 0.0134695890 & 0.0078104473 & ---          & 0.0132921971 \\
-21 & 10101 & ---           & ---          & ---          & ---          & 0.0064526556 & --- \\
-22 & 10110 & 0.0075105207  & ---          & ---          & 0.0211026444 & ---          & --- \\
-23 & 10111 & ---           & 0.0002410291 & 0.0126205723 & ---          & ---          & 0.0129393694 \\
-25 & 11001 & ---           & 0.0046424960 & ---          & ---          & ---          & --- \\
-26 & 11010 & 0.0131757543  & ---          & ---          & ---          & ---          & --- \\
-27 & 11011 & 0.0145232739  & 0.0029079511 & 0.0000379930 & 0.0064355080 & ---          & 0.0000341766 \\
-29 & 11101 & ---           & 0.0005079500 & ---          & ---          & ---          & --- \\
-30 & 11110 & 0.0134214090  & ---          & ---          & ---          & ---          & --- \\
-31 & 11111 & 0.0005815088  & 0.0058052591 & 0.0045156587 & ---          & ---          & 0.0039669739 \\
+1  & 00001 & ---          & $0.0340081442^\dagger$ & ---          & ---          & ---          & 0.0561071746           & ---          & --- \\
+2  & 00010 & 0.0471381630 & ---                    & ---          & ---          & 0.0561071746 & ---                    & ---          & --- \\
+3  & 00011 & 0.0038255229 & 0.0206860563           & 0.0311534794 & ---          & ---          & ---                    & 0.0344174698 & --- \\
+5  & 00101 & ---          & 0.0131372365           & ---          & ---          & ---          & $0.0344174699^\dagger$ & ---          & --- \\
+6  & 00110 & ---          & ---                    & ---          & 0.0325664990 & ---          & ---                    & ---          & 0.0344174698 \\
+7  & 00111 & ---          & 0.0007475947           & 0.0206684948 & 0.0000001087 & ---          & ---                    & 0.0211124911 & --- \\
+9  & 01001 & ---          & ---                    & ---          & ---          & ---          & 0.0000688882           & ---          & --- \\
+10 & 01010 & 0.0212217587 & ---                    & ---          & ---          & 0.0172087349 & ---                    & ---          & --- \\
+11 & 01011 & ---          & 0.0000005967           & 0.0212265459 & ---          & ---          & ---                    & 0.0211124911 & --- \\
+13 & 01101 & ---          & 0.0112045383           & ---          & ---          & ---          & ---                    & ---          & --- \\
+14 & 01110 & 0.0003297633 & ---                    & ---          & 0.0118984661 & 0.0003233437 & ---                    & ---          & 0.0102329018 \\
+15 & 01111 & 0.0000006959 & 0.0097964069           & 0.0138400827 & 0.0000024926 & ---          & ---                    & 0.0129509021 & --- \\
+17 & 10001 & ---          & 0.0065686182           & ---          & ---          & ---          & $0.0172087079^\dagger$ & ---          & --- \\
+18 & 10010 & 0.0212476431 & ---                    & ---          & ---          & 0.0343485816 & ---                    & ---          & --- \\
+19 & 10011 & ---          & 0.0012541660           & 0.0201620864 & ---          & ---          & ---                    & 0.0211124911 & --- \\
+21 & 10101 & ---          & 0.0040973556           & ---          & ---          & ---          & $0.0105562185^\dagger$ & ---          & --- \\
+22 & 10110 & 0.0095597901 & ---                    & ---          & 0.0006518697 & 0.0204479763 & ---                    & ---          & 0.0006645148 \\
+23 & 10111 & ---          & 0.0047563676           & 0.0085994674 & 0.0000031392 & ---          & ---                    & 0.0129509021 & --- \\
+26 & 11010 & 0.0134105426 & ---                    & ---          & ---          & ---          & ---                    & ---          & --- \\
+27 & 11011 & 0.0003218431 & 0.0093161266           & 0.0078182787 & ---          & ---          & ---                    & 0.0064754510 & --- \\
+30 & 11110 & 0.0112652738 & ---                    & ---          & 0.0000076536 & ---          & ---                    & ---          & --- \\
+31 & 11111 & 0.0000025987 & 0.0026891887           & 0.0081721220 & 0.0000248739 & ---          & ---                    & 0.0039721950 & --- \\
 \midrule
-\multicolumn{8}{@{}l@{}}{%
+\multicolumn{10}{@{}l@{}}{%
+\textbf{$^\dagger$Exact $5000^5$-denominator entries:}
+$x_{D_0}(1) = 0.03400814421229135968$,\; $q_{D_0}(5) = 0.03441746986012975968$,} \\
+\multicolumn{10}{@{}l@{}}{%
+\phantom{\textbf{$^\dagger$Exact $5000^5$-denominator entries:}}
+$q_{D_0}(17) = 0.01720870786012975968$,\; $q_{D_0}(21) = 0.01055621849203184032$.} \\
+\multicolumn{10}{@{}l@{}}{%
 \textbf{Full dead-end collapse ($z=0$):}
-$c_{O_1}(2) = 0.0008745285$,\; $c_{O_1}(18) = 0.0001555797$,\; $c_{D_0}(1) = 0.0009865772$,\; $c_{DO}(3) = 0.0007590666$.} \\
-\multicolumn{8}{@{}l@{}}{%
+$c_{O_1}(2) = 0.0005732202$,\; $c_{D_0}(1) = 0.0008655326$,\; $c_{D_0}(9) = 0.0000101660$,\; $c_{D_0}(17) = 0.0000971808$,} \\
+\multicolumn{10}{@{}l@{}}{%
+\phantom{\textbf{Full dead-end collapse ($z=0$):}}
+$c_{DO}(3) = 0.0010852579$,\; $c_{DO}(19) = 0.0000407571$,\; $c_{O_{12}}(6) = 0.0001597836$.} \\
+\multicolumn{10}{@{}l@{}}{%
 \textbf{Partial collapse $p_{DO}(y,z)$:}
-$(3,1)\!\mapsto\!0.0006521499$,\; $(3,2)\!\mapsto\!0.0004346829$,\; $(19,16)\!\mapsto\!0.0004366642$,\; $(27,2)\!\mapsto\!0.0000019182$,\; $(27,3)\!\mapsto\!0.0000000630$.} \\
+$(3,1)\!\mapsto\!0.0003072928$,\; $(3,16)\!\mapsto\!0.0002320602$,\; $(7,2)\!\mapsto\!0.0000049104$,\; $(7,16)\!\mapsto\!0.0000033642$,} \\
+\multicolumn{10}{@{}l@{}}{%
+\phantom{\textbf{Partial collapse $p_{DO}(y,z)$:}}
+$(23,1)\!\mapsto\!0.0001456108$,\; $(23,2)\!\mapsto\!0.0004190027$,\; $(23,16)\!\mapsto\!0.0002255799$.} \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-After accounting for these full and partial dead-end collapses, the target demands in the four representative buckets are:
+After accounting for these full and partial dead-end collapses, the target demands in the five representative buckets are:
 \begin{align*}
   \mathrm{dem}_U(y) &:= q_U(y)
     + \1_{y_1=0}\,c_{O_1}(y \lor 2) + \1_{y_3=0}\,c_{O_1}(\rev(y \lor 8))
     + \1_{y_0=0}\,c_{D_0}(y \lor 1) \\
     &\qquad + \1_{y_4=0}\,c_{D_0}(\rev(y \lor 16))
-    + \1_{y_0=y_1=0}\,c_{DO}(y \lor 3) + \1_{y_3=y_4=0}\,c_{DO}(\rev(y \lor 24)), \\
+    &\qquad + \1_{y_0=y_1=0}\,c_{DO}(y \lor 3) + \1_{y_3=y_4=0}\,c_{DO}(\rev(y \lor 24)) \\
+    &\qquad + \1_{y_1=y_2=0}\,c_{O_{12}}(y \lor 6) + \1_{y_2=y_3=0}\,c_{O_{12}}(\rev(y \lor 12)), \\
   \mathrm{dem}_{O_1}(y, z) &:= q_{O_1}(y)\,Q^{(3)}(z) - \1_{z=0}\,c_{O_1}(y) + \1_{z=4,\, y_0=0}\,p_{DO}(y \lor 1, 16) \quad (y_1 = 1), \\
   \mathrm{dem}_{D_0}(y, z) &:= q_{D_0}(y)\,Q^{(4)}(z) - \1_{z=0}\,c_{D_0}(y) + \1_{z\in\{1,2,3\},\, y_1=0}\,p_{DO}(y \lor 2, z) \quad (y_0 = 1), \\
-  \mathrm{dem}_{DO}(y, z) &:= q_{DO}(y)\,Q^{(5)}(z) - \1_{z=0}\,c_{DO}(y) - \1_{z\in\{1,2,3,16\}}\,p_{DO}(y, z) \quad (y_0 = y_1 = 1).
+  \mathrm{dem}_{DO}(y, z) &:= q_{DO}(y)\,Q^{(5)}(z) - \1_{z=0}\,c_{DO}(y) - \1_{z\in\{1,2,3,16\}}\,p_{DO}(y, z) \quad (y_0 = y_1 = 1), \\
+  \mathrm{dem}_{O_{12}}(y, z) &:= q_{O_{12}}(y)\,Q^{(6)}(z) - \1_{z=0}\,c_{O_{12}}(y) \quad (y_1 = y_2 = 1).
 \end{align*}
 
-\begin{proposition}[Six-bucket two-step domination at $u_0 = 0.6199$]\label{prop:two-step-dom}
-Let $g_U, h_U$ on $\{0,1\}^5$ and bucket continuations $(g_B, h_B)$ for $B \in \{O_1, O_3, D_0, D_4, DO, O_3 D_4\}$ satisfy $0 \le g \le h$, coordinatewise monotonicity of each $g$, the $S^*$-peeling identities $g_U(y) = \sum_z Q^{(n_B)}(z)\,g_B(y,z)$, the $S$-peeling inequalities $\sum_z P^{(B)}(z)\,h_B(x,z) \le h_U(x)$, and the full and partial dead-end collapse inequalities (Lemma~\ref{lem:dead-end}). Then
+\begin{proposition}[Eight-bucket two-step domination at $u_0 = 0.6198$]\label{prop:two-step-dom}
+Let $g_U, h_U$ on $\{0,1\}^5$ and bucket continuations $(g_B, h_B)$ for $B \in \{O_1, O_3, D_0, D_4, DO, O_3 D_4, O_{12}, O_{23}\}$ satisfy $0 \le g \le h$, coordinatewise monotonicity of each $g$, the $S^*$-peeling identities $g_U(y) = \sum_z Q^{(n_B)}(z)\,g_B(y,z)$, the $S$-peeling inequalities $\sum_z P^{(B)}(z)\,h_B(x,z) \le h_U(x)$, and the full and partial dead-end collapse inequalities (Lemma~\ref{lem:dead-end}). Then
 \[
   \sum_{y \in \{0,1\}^5} Q^{(5)}(y)\,g_U(y) \;\le\; \sum_{x \in \{0,1\}^5} P^{(5)}(x)\,h_U(x).
 \]
 \end{proposition}
 
 \begin{proof}
-Expand $Q^{(5)} = q_U + \sum_{B} q_B$ on the left-hand side, substitute the $S^*$-peeling identities $g_U(y) = \sum_z Q^{(n_B)}(z)\,g_B(y,z)$ into each of the six expanded buckets, and apply the full and partial dead-end collapse inequalities to shift the exact nonnegative masses $c_{O_1}, c_{D_0}, c_{DO}$ into $U$ and $p_{DO}$ into $O_1, D_0$ (and symmetrically for the mirror buckets). This expresses the left-hand side as at most the sum of seven bucket demands $\sum_y \mathrm{dem}_U(y) g_U(y) + \sum_{B} \sum_{y,z} \mathrm{dem}_B(y,z) g_B(y,z)$. At $u_0 = 6199/10000$, each of the four representative buckets ($U$ on $\{0,1\}^5$, $O_1$ on $\{y:y_1=1\}\times\{0,1\}^3$, $D_0$ on $\{y:y_0=1\}\times\{0,1\}^4$, and $DO$ on $\{y:y_0=y_1=1\}\times\{0,1\}^5$) admits an explicit exact rational nonnegative Hasse-edge flow ($32$, $134$, $235$, and $271$ directed edges, respectively) satisfying Lemma~\ref{lem:hasse-dom} with supplies $x_U(x)$, $x_{O_1}(x) P^{(o_1)}(z)$, $x_{D_0}(x) P^{(d_0)}(z)$, and $x_{DO}(x) P^{(d_0,o_1)}(z)$; by $\rev$ symmetry the same flows certify the three mirror buckets $O_3, D_4, O_3 D_4$. Applying Lemma~\ref{lem:hasse-dom} to all seven buckets, using the $S$-peeling inequalities $\sum_z P^{(B)}(z)\,h_B(x,z) \le h_U(x)$, and recombining $x_U + \sum_B x_B = P^{(5)}$ completes the proof.
+Expand $Q^{(5)} = q_U + \sum_{B} q_B$ on the left-hand side, substitute the $S^*$-peeling identities $g_U(y) = \sum_z Q^{(n_B)}(z)\,g_B(y,z)$ into each of the eight expanded buckets, and apply the full and partial dead-end collapse inequalities to shift the exact nonnegative masses $c_{O_1}, c_{D_0}, c_{DO}, c_{O_{12}}$ into $U$ and $p_{DO}$ into $O_1, D_0$ (and symmetrically for the mirror buckets). This bounds the left-hand side by $\sum_y \mathrm{dem}_U(y) g_U(y) + \sum_{B} \sum_{y,z} \mathrm{dem}_B(y,z) g_B(y,z)$. At $u_0 = 3099/5000$, each of the five representative buckets ($U$ on $\{0,1\}^5$, $O_1$ on $\{y:y_1=1\}\times\{0,1\}^3$, $D_0$ on $\{y:y_0=1\}\times\{0,1\}^4$, $DO$ on $\{y:y_0=y_1=1\}\times\{0,1\}^5$, and $O_{12}$ on $\{y:y_1=y_2=1\}\times\{0,1\}^6$) admits an explicit exact rational nonnegative Hasse-edge flow ($32$, $104$, $270$, $282$, and $634$ directed edges, respectively; $1{,}322$ in total) satisfying Lemma~\ref{lem:hasse-dom} with supplies $x_U(x)$, $x_{O_1}(x) P^{(o_1)}(z)$, $x_{D_0}(x) P^{(d_0)}(z)$, $x_{DO}(x) P^{(d_0,o_1)}(z)$, and $x_{O_{12}}(x) P^{(o_1,e_2)}(z)$; by $\rev$ symmetry the same flows certify the four mirror buckets $O_3, D_4, O_3 D_4, O_{23}$. Applying Lemma~\ref{lem:hasse-dom} to all nine buckets, using the $S$-peeling inequalities $\sum_z P^{(B)}(z)\,h_B(x,z) \le h_U(x)$, and recombining $x_U + \sum_B x_B = P^{(5)}$ completes the proof.
 \end{proof}
 
 \subsection{Buffered finite-box exploration induction and duality contradiction}
@@ -791,13 +813,13 @@ Otherwise, pick $b \in O \setminus U$; then $b \notin T_{\mathrm{site}}$, and by
 
 \emph{Case 1 ($F \subsetneq S_5(b,k)$).} Choose $d \in \{0,\dots,4\}$ with $s_d \notin F$. Splitting $W_B \setminus V = F \sqcup (W_B \setminus V')$ expresses $\mathrm{starReach}(V, O)$ as $\sum_{y \in \{0,1\}^4} Q^{(4)}(y)\,g(y)$, where $g(y) = \mathrm{starReach}(V', O \cup (\mathrm{decode}_4(y) \cap F))$. By the induction hypothesis on $U'$ ($|W_B \setminus U'| = |W_B \setminus U| - 1$), $g(x) \le h(x) := \mathrm{siteReach}(V', O \cup (\mathrm{decode}_4(x) \cap F), A'_{\mathrm{insp}})$. Applying Lemma~\ref{lem:hasse-dom} with the $4$-site Hasse flow for class $d$ (or its mirror $\rev$) and peeling $(A_{\mathrm{used}}, F)$ inside $\mathrm{siteReach}(V, O, A_{\mathrm{insp}})$ yields \eqref{eq:upper-exploration}.
 
-\emph{Case 2 ($F = S_5(b,k)$).} By Lemma~\ref{lem:5-site}(2), $w = b + R_k(-2,0)$ uniquely, so all second-step fresh neighbors of $o_1, o_3, d_0, d_4$ and of the pairs $(d_0, o_1), (o_3, d_4)$ outside $V'$ lie inside the templates of Table~\ref{tab:2step-geom}, and by Lemma~\ref{lem:fresh-A} applied to $U'$ their bridging $A$-sites are disjoint from $A'_{\mathrm{insp}}$. Furthermore, since $b \notin T_{\mathrm{site}}$, the one-step target buffer guarantees that none of the five sites of $F \subseteq N^*(b)$ belongs to $T^*$, so Lemma~\ref{lem:dead-end} validates every full and partial dead-end collapse. Applying the induction hypothesis to $U'$ (for $U$) and to $U' \cup \{v\}$ or $U' \cup \{d_0, o_1\}$ (for the six expanded buckets, all of which satisfy $|W_B \setminus U''| \le |W_B \setminus U| - 1$), all hypotheses of Proposition~\ref{prop:two-step-dom} hold, yielding \eqref{eq:upper-exploration}.
+\emph{Case 2 ($F = S_5(b,k)$).} By Lemma~\ref{lem:5-site}(2), $w = b + R_k(-2,0)$ uniquely, so all second-step fresh neighbors of $o_1, o_3, d_0, d_4$ and of the pairs $(d_0, o_1), (o_3, d_4), (o_1, e_2), (e_2, o_3)$ outside $V'$ lie inside the templates of Table~\ref{tab:2step-geom}, and by Lemma~\ref{lem:fresh-A} applied to $U'$ their bridging $A$-sites are disjoint from $A'_{\mathrm{insp}}$. Furthermore, since $b \notin T_{\mathrm{site}}$, the one-step target buffer guarantees that none of the five sites of $F \subseteq N^*(b)$ belongs to $T^*$, so Lemma~\ref{lem:dead-end} validates every full and partial dead-end collapse. Applying the induction hypothesis to $U'$ (for $U$) and to $U' \cup \{v\}$ or $U' \cup \{v_1, v_2\}$ (for the eight expanded buckets, all of which satisfy $|W_B \setminus U''| \le |W_B \setminus U| - 1$), all hypotheses of Proposition~\ref{prop:two-step-dom} hold, yielding \eqref{eq:upper-exploration}.
 \end{proof}
 
 \begin{theorem}[Upper bound]\label{thm:upper}
 For independent site percolation on the square lattice $S$,
 \[
-  p_c(S) \;\le\; u_0 \;=\; \frac{6199}{10000} \;=\; 0.6199.
+  p_c(S) \;\le\; u_0 \;=\; \frac{3099}{5000} \;=\; 0.6198.
 \]
 \end{theorem}
 
@@ -805,10 +827,10 @@ For independent site percolation on the square lattice $S$,
 Fix $n \ge 1$, let $W_B = \psi(R_{n,n}) \subset B$, $W_A = \bigcup_{b \in W_B} N(b) \subset A$, $T^* = \{\psi(i,n) : 0 \le i \le n\}$, and $T_{\mathrm{site}} = \{\psi(i,j) \in W_B : j \ge n - 1\}$. Clearly $T^* \subseteq T_{\mathrm{site}}$, and if $b = \psi(i,j) \notin T_{\mathrm{site}}$, then $j \le n - 2$, so every $N^*$-neighbor $\psi(i',j')$ of $b$ has $j' \le n - 1 < n$ and thus lies outside $T^*$, verifying the one-step buffer of Proposition~\ref{prop:upper-exploration}.
 
 Fix a bottom-edge site $x \in \{0,\dots,n\}$ and set $b_0 = \psi(x,0) \in W_B$, $F_0 = (N^*(b_0) \cap W_B) \setminus \{b_0\}$, $V_1 = \{b_0\} \cup F_0$, and $A_1 = N(b_0)$ ($|A_1| = 4$). Conditioning on $b_0$ open at density $1 - u_0$ and exposing $F_0$ at density $1 - u_0 < u_0$, monotonicity in density and Proposition~\ref{prop:upper-exploration} at $(\{b_0\}, V_1, \{b_0\} \cup a_F, A_1)$ give
-\begin{align*}
+\[
   \PP_{1-u_0}\big(b_0 \text{ open and } \{b_0\} \xleftrightarrow{*} T^* \text{ in } W_B\big)
-  &\le (1 - u_0)\,\calM_{F_0}\big(u_0;\; a_F \mapsto \mathrm{siteReach}(V_1, \{b_0\} \cup a_F, A_1)\big).
-\end{align*}
+  \le (1 - u_0)\,\calM_{F_0}\big(u_0;\; a_F \mapsto \mathrm{siteReach}(V_1, \{b_0\} \cup a_F, A_1)\big).
+\]
 Forcing $b_0$ and all $4$ sites of $A_1 = N(b_0)$ open at density $u_0$ (probability $u_0^5$, independent of $(W_B \setminus \{b_0\}) \cup (W_A \setminus A_1)$) connects $b_0$ to every $b' \in a_F$, so
 \[
   u_0^5\,\calM_{F_0}\big(u_0;\; a_F \mapsto \mathrm{siteReach}(V_1, \{b_0\} \cup a_F, A_1)\big)
@@ -818,7 +840,7 @@ Along any $S$-path from $b_0 = \psi(x,0)$ (where $z_2 - z_1 = 0$) to any $t = \p
 \begin{equation}\label{eq:star-cross-bound-new}
   \mathrm{starCross}_n(1 - u_0) \;\le\; (n + 1)\,\frac{1 - u_0}{u_0^5}\,\PP_{u_0}(|C_0| \ge n) \qquad (\forall\, n \ge 1).
 \end{equation}
-Suppose toward a contradiction that $u_0 < p_c(S)$. By Proposition~\ref{prop:sharpness}, $\mathrm{cross}_n(u_0) \to 0$ and $(n - 1)\,\PP_{u_0}(|C_0| \ge n) \to 0$ as $n \to \infty$ (hence $(n + 1)\,\PP_{u_0}(|C_0| \ge n) \to 0$). By Proposition~\ref{prop:rect-duality}, $\mathrm{starCross}_n(1 - u_0) = 1 - \mathrm{cross}_n(u_0) \to 1$. Passing to the limit $n \to \infty$ in \eqref{eq:star-cross-bound-new} yields $1 \le 0$, a contradiction. Therefore $p_c(S) \le u_0 = 6199/10000$.
+Suppose toward a contradiction that $u_0 < p_c(S)$. By Proposition~\ref{prop:sharpness}, $\mathrm{cross}_n(u_0) \to 0$ and $(n - 1)\,\PP_{u_0}(|C_0| \ge n) \to 0$ as $n \to \infty$ (hence $(n + 1)\,\PP_{u_0}(|C_0| \ge n) \to 0$). By Proposition~\ref{prop:rect-duality}, $\mathrm{starCross}_n(1 - u_0) = 1 - \mathrm{cross}_n(u_0) \to 1$. Passing to the limit $n \to \infty$ in \eqref{eq:star-cross-bound-new} yields $1 \le 0$, a contradiction. Therefore $p_c(S) \le u_0 = 3099/5000$.
 \end{proof}
 
 Combining Theorem~\ref{thm:lower} and Theorem~\ref{thm:upper} completes the proof of Theorem~\ref{thm:main}.
@@ -831,22 +853,22 @@ Both bounds in Theorem~\ref{thm:main} reduce to finite, purely algebraic rationa
 
 \begin{enumerate}
   \setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
-  \item \textbf{Lower bound ($p_c(S) \ge 141/250$).}
+  \item \textbf{Lower bound ($p_c(S) \ge 2821/5000$).}
   \begin{itemize}
     \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item Set $q_0 = 141/250$, $p_0 = 109/250$, $w_0 = 21/50$, $v_0 = 11/25$, $z_0 = 261/500$, and form $\Ftype, \Ltype, \nu_\Ftype, \nu_\Ltype, \mu_+, \mu_-$ from \eqref{eq:mu-pm-new}--\eqref{eq:lower-params-new}.
+    \item Set $q_0 = 2821/5000$, $p_0 = 2179/5000$, $w_0 = 211/500$, $v_0 = 221/500$, $z_0 = 21/40$, and form $\Ftype, \Ltype, \nu_\Ftype, \nu_\Ltype, \mu_+, \mu_-$ from \eqref{eq:mu-pm-new}--\eqref{eq:lower-params-new}.
     \item Check the four explicit transport inequalities \eqref{eq:single-ineq-new} for all five $(z, J)$ pairs in Table~\ref{tab:single-kernels-new}.
-    \item Form the integer-scaled supply $D\,\mathrm{sup}(s)$ and demand $D\,\mathrm{tgt}(s)$ on the $1{,}153$-state DAG $\calS$ ($D = 2^{22}\cdot 5^{46}$) using the exact $1/25$-denominator splitting schedule of Section~\ref{sec:lower}, and verify (via any exact max-flow/LP solver or the $1{,}535$-edge integer witness in \texttt{TwoStepLowerCert.lean}) that a nonnegative flow on valid edges satisfies exact conservation \eqref{eq:dag-conservation} at all $1{,}153$ states.
+    \item Form the integer-scaled supply $D\,\mathrm{sup}(s)$ and demand $D\,\mathrm{tgt}(s)$ on the $1{,}153$-state DAG $\calS$ ($D = 2^{46}\cdot 5^{61}$) using the exact $1/50$-denominator splitting schedule and eighth-edge terms of Section~\ref{sec:lower}, and verify (via any exact max-flow/LP solver or the $1{,}499$-edge integer witness in \texttt{TwoStepLowerCert.lean}) that a nonnegative flow on valid edges satisfies exact conservation \eqref{eq:dag-conservation} at all $1{,}153$ states.
   \end{itemize}
-  \item \textbf{Upper bound ($p_c(S) \le 6199/10000$).}
+  \item \textbf{Upper bound ($p_c(S) \le 3099/5000$).}
   \begin{itemize}
     \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item Set $u_0 = 6199/10000$ and form the exact rational distributions $P^{(5)}, P^{(4,d)}, P^{(o_1)}, P^{(d_0)}, P^{(d_0,o_1)}$ and $Q^{(k)}$ from Table~\ref{tab:2step-geom} and \eqref{eq:reachP-gen}--\eqref{eq:targetQ-gen}.
-    \item Verify nonnegativity of the exact $6$-bucket splitting remainders $x_U, q_U$ and the four bucket demands $\mathrm{dem}_U, \mathrm{dem}_{O_1}, \mathrm{dem}_{D_0}, \mathrm{dem}_{DO}$ from Table~\ref{tab:6bucket-splits}.
-    \item Verify (via any exact max-flow/LP solver or the $46 + 672$ exact rational Hasse edges in \texttt{TwoStepCert.lean}) that nonnegative Hasse-edge flows satisfy Lemma~\ref{lem:hasse-dom} for the three $4$-site classes ($d \in \{0,1,2\}$) and the four representative two-step buckets ($U, O_1, D_0, DO$).
+    \item Set $u_0 = 3099/5000$ and form the exact rational distributions $P^{(5)}$, $P^{(4,d)}$, $P^{(o_1)}$, $P^{(d_0)}$, $P^{(d_0,o_1)}$, $P^{(o_1,e_2)}$, and $Q^{(k)}$ from Table~\ref{tab:2step-geom} and \eqref{eq:reachP-gen}--\eqref{eq:targetQ-gen}.
+    \item Verify nonnegativity of the exact $8$-bucket splitting remainders $x_U, q_U$ and the five bucket demands $\mathrm{dem}_U, \mathrm{dem}_{O_1}, \mathrm{dem}_{D_0}, \mathrm{dem}_{DO}, \mathrm{dem}_{O_{12}}$ from Table~\ref{tab:8bucket-splits}.
+    \item Verify (via any exact max-flow/LP solver or the $46 + 1{,}322$ exact rational Hasse edges in \texttt{TwoStepCert.lean}) that nonnegative Hasse-edge flows satisfy Lemma~\ref{lem:hasse-dom} for the three $4$-site classes ($d \in \{0,1,2\}$) and the five representative two-step buckets ($U, O_1, D_0, DO, O_{12}$).
   \end{itemize}
 \end{enumerate}
 
-\noindent\textbf{Formal verification.} Although the mathematical arguments in Sections~\ref{sec:foundations}--\ref{sec:repro} stand completely on their own, the complete two-sided theorem $564/1000 \le p_c(S) \le 6199/10000$ (interval width $0.0559$)---including all foundational theorems, finite-box inductions, and exact integer/rational flow witnesses---has been formally verified end-to-end in Lean~4 against Mathlib (\url{https://github.com/dsnsgithub/percolation-lean}) and independently checked by both the default Lean~4 kernel and the external \texttt{nanoda} kernel using only the standard axioms \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}.
+\noindent\textbf{Formal verification.} Although the mathematical arguments in Sections~\ref{sec:foundations}--\ref{sec:repro} stand completely on their own, the complete two-sided theorem $5642/10000 \le p_c(S) \le 6198/10000$ (interval width $0.0556$)---including all foundational theorems, finite-box inductions, and exact integer/rational flow witnesses---has been formally verified end-to-end in Lean~4 against Mathlib (\url{https://github.com/dsnsgithub/percolation-lean}) and independently checked by both the default Lean~4 kernel and the external \texttt{nanoda} kernel using only the standard axioms \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}.
 
 \end{document}
