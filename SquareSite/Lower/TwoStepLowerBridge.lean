@@ -26,8 +26,8 @@ def w0 : ℝ := (w0Q : ℝ)
 def v0 : ℝ := (v0Q : ℝ)
 def z0 : ℝ := (z0Q : ℝ)
 
-theorem q0_eq : q0 = 141 / 250 := by unfold q0 q0Q; push_cast; rfl
-theorem p0_eq : p0 = 109 / 250 := by unfold p0 p0Q; push_cast; rfl
+theorem q0_eq : q0 = 2821 / 5000 := by unfold q0 q0Q; push_cast; rfl
+theorem p0_eq : p0 = 2179 / 5000 := by unfold p0 p0Q; push_cast; rfl
 theorem qp_sum : q0 + p0 = 1 := by rw [q0_eq, p0_eq]; norm_num
 
 theorem typeLaw_nonneg_real (typ : SlotType) (m : Mark) : 0 ≤ (typeLaw typ m : ℝ) := by
@@ -400,20 +400,20 @@ theorem sum_range1024_eq (f : Mark0 → Mark0 → Mark0 → Mark0 → Mark0 → 
   have h5 : (((((e * 4 + d) * 4 + c) * 4 + b) * 4 + a) / (4 * 4 * 4 * 4)) % 4 = e := by omega
   rw [h1, h2, h3, h4, h5]
 
-private theorem mpN_cast (m : Mark0) : (mpN m.toNat : ℝ) / 62500 = (muPlus m : ℝ) := by
+private theorem mpN_cast (m : Mark0) : (mpN m.toNat : ℝ) / 25000000 = (muPlus m : ℝ) := by
   cases m <;> norm_num [mpN, Mark0.toNat, muPlus, q0Q, p0Q]
 
-private theorem mmN_cast (m : Mark0) : (mmN m.toNat : ℝ) / 62500 = (muMinus m : ℝ) := by
+private theorem mmN_cast (m : Mark0) : (mmN m.toNat : ℝ) / 25000000 = (muMinus m : ℝ) := by
   cases m <;> norm_num [mmN, Mark0.toNat, muMinus, q0Q, p0Q]
 
-private theorem tFN_cast (m : Mark0) : (tFN m.toNat : ℝ) / 6250000 = (targetLaw .F m : ℝ) := by
+private theorem tFN_cast (m : Mark0) : (tFN m.toNat : ℝ) / 100000000 = (targetLaw .F m : ℝ) := by
   cases m <;> norm_num [tFN, Mark0.toNat, targetLaw, typeLaw, q0Q, p0Q, w0Q, z0Q]
 
-private theorem tLN_cast (m : Mark0) : (tLN m.toNat : ℝ) / 6250000 = (targetLaw .L m : ℝ) := by
+private theorem tLN_cast (m : Mark0) : (tLN m.toNat : ℝ) / 100000000 = (targetLaw .L m : ℝ) := by
   cases m <;> norm_num [tLN, Mark0.toNat, targetLaw, typeLaw, q0Q, p0Q, v0Q, z0Q]
 
 private theorem muInN_cast (y1 y2 : Mark0) :
-    (muInN y1.toNat y2.toNat : ℝ) / (50 * 62500 ^ 2) =
+    (muInN y1.toNat y2.toNat : ℝ) / (500 * 25000000 ^ 2) =
       w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ) := by
   cases y1 <;> cases y2 <;> norm_num [muInN, mpN, mmN, Mark0.toNat, w0, w0Q, muMinus, muPlus, q0Q, p0Q]
 
@@ -497,13 +497,13 @@ def muU (y1 y2 d : Mark0) : ℝ :=
   | .S, _ | .C, _ | _, .S | _, .C => (muPlus d : ℝ)
   | _, _ => (muMinus d : ℝ)
 
-private theorem colMaj_cast (y d : Mark0) : (colMaj y.toNat d.toNat : ℝ) / 62500 = muMaj y d := by
+private theorem colMaj_cast (y d : Mark0) : (colMaj y.toNat d.toNat : ℝ) / 25000000 = muMaj y d := by
   cases y <;> cases d <;> norm_num [colMaj, Mark0.toNat, muMaj, mpN, mmN, muPlus, muMinus, q0Q, p0Q]
 
-private theorem colMin_cast (y d : Mark0) : (colMin y.toNat d.toNat : ℝ) / 62500 = muMin y d := by
+private theorem colMin_cast (y d : Mark0) : (colMin y.toNat d.toNat : ℝ) / 25000000 = muMin y d := by
   cases y <;> cases d <;> norm_num [colMin, Mark0.toNat, muMin, mpN, mmN, muPlus, muMinus, q0Q, p0Q]
 
-private theorem colU_cast (y1 y2 d : Mark0) : (colU y1.toNat y2.toNat d.toNat : ℝ) / 62500 = muU y1 y2 d := by
+private theorem colU_cast (y1 y2 d : Mark0) : (colU y1.toNat y2.toNat d.toNat : ℝ) / 25000000 = muU y1 y2 d := by
   cases y1 <;> cases y2 <;> cases d <;> norm_num [colU, Mark0.toNat, muU, mpN, mmN, muPlus, muMinus, q0Q, p0Q]
 
 private theorem foldl_range4_sum (f : ℕ → ℕ → ℕ) :
@@ -524,6 +524,10 @@ theorem twoStepLower_dom_real
     (hR : Mark0 → Mark0 → Mark0 → ℝ)
     (hB : Mark0 → Mark0 → Mark0 → Mark0 → Mark0 → ℝ)
     (G : Mark0 → Mark0 → ℝ)
+    (G_S00 : ℝ)
+    (hG_S00_0 : h0 ≤ G_S00)
+    (hG_S00_L : ∑ u : Mark0, (muMinus u : ℝ) * hL .zero .zero u ≤ G_S00)
+    (hG_S00_R : ∑ u : Mark0, (muMinus u : ℝ) * hR u .zero .zero ≤ G_S00)
     (hL_mono : ∀ v1 m1 u v1' m1' u',
       Mark0.le v1' v1 = true → Mark0.le m1' m1 = true → Mark0.le u' u = true →
       hL v1' m1' u' ≤ hL v1 m1 u)
@@ -557,8 +561,9 @@ theorem twoStepLower_dom_real
       q0 ^ 2 * (∑ v1 : Mark0, ∑ m1 : Mark0, ∑ u : Mark0, ∑ m2 : Mark0, ∑ v2 : Mark0,
         (targetLaw .F v1 : ℝ) * (targetLaw .L m1 : ℝ) * (targetLaw .F u : ℝ) *
         (targetLaw .L m2 : ℝ) * (targetLaw .F v2 : ℝ) * hB v1 m1 u m2 v2) ≤
-      ∑ y1 : Mark0, ∑ y2 : Mark0,
-        (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+      w0 * (∑ y1 : Mark0, ∑ y2 : Mark0, (muMinus y1 : ℝ) * (muMinus y2 : ℝ) * G y1 y2) +
+      (1 - w0) * (∑ y1 : Mark0, ∑ y2 : Mark0, (muPlus y1 : ℝ) * (muPlus y2 : ℝ) *
+        (if y1 = .zero ∧ y2 = .zero then G_S00 else G y1 y2)) := by
   let h : ℕ → ℝ := fun s ↦
     if s = 0 then h0
     else if s < 65 then
@@ -715,41 +720,40 @@ theorem twoStepLower_dom_real
       rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, sum_range1024_eq (fun v1 m1 u m2 v2 => (targetLaw .F v1 : ℝ) * (targetLaw .L m1 : ℝ) * (targetLaw .F u : ℝ) * (targetLaw .L m2 : ℝ) * (targetLaw .F v2 : ℝ) * hB v1 m1 u m2 v2)]
   have hRHS :
       (∑ s ∈ Finset.range 1153, (supNat s : ℝ) * h s) / (certD : ℝ) ≤
-        ∑ y1 : Mark0, ∑ y2 : Mark0,
-          (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+        w0 * (∑ y1 : Mark0, ∑ y2 : Mark0, (muMinus y1 : ℝ) * (muMinus y2 : ℝ) * G y1 y2) +
+        (1 - w0) * (∑ y1 : Mark0, ∑ y2 : Mark0, (muPlus y1 : ℝ) * (muPlus y2 : ℝ) *
+          (if y1 = .zero ∧ y2 = .zero then G_S00 else G y1 y2)) := by
     rw [hsplit_sum]
     simp only [add_div]
     have hP0 :
         (supNat 0 : ℝ) * h 0 / (certD : ℝ) =
-          ∑ y1 : Mark0, ∑ y2 : Mark0,
-            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-              ((split0N y1.toNat y2.toNat : ℝ) / 25) * h0 := by
-      rw [Finset.sum_eq_single .zero]
-      · rw [Finset.sum_eq_single .zero]
-        · simp only [supNat, h, split0N, Mark0.toNat, and_self, ↓reduceIte, ← muInN_cast .zero .zero, certD]
-          push_cast; ring
-        · intro y2 _ hy2; cases y2 <;> simp [split0N, Mark0.toNat] at hy2 ⊢
-        · intro h; exact absurd (Finset.mem_univ _) h
-      · intro y1 _ hy1
-        refine Finset.sum_eq_zero fun y2 _ ↦ ?_
-        cases y1 <;> simp [split0N, Mark0.toNat] at hy1 ⊢
-      · intro h; exact absurd (Finset.mem_univ _) h
+          w0 * (muMinus .zero : ℝ) * (muMinus .zero : ℝ) * h0 +
+          (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((48 : ℝ) / 50) * h0 := by
+      simp only [supNat, h, ↓reduceIte, certD, w0, w0Q, muMinus, muPlus, mmN, mpN, q0Q]
+      push_cast; ring
     have hPL :
         (∑ i ∈ Finset.range 64, (supNat (1 + i) : ℝ) * h (1 + i)) / (certD : ℝ) =
-          ∑ y1 : Mark0, ∑ y2 : Mark0,
+          (∑ y1 : Mark0, ∑ y2 : Mark0,
             (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-              ((splitLN y1.toNat y2.toNat : ℝ) / 25) *
+              ((splitLN y1.toNat y2.toNat : ℝ) / 50) *
               (∑ v1 : Mark0, ∑ m1 : Mark0, ∑ u : Mark0,
-                muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u) := by
+                muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u)) +
+          (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+            (∑ u : Mark0, (muMinus u : ℝ) * hL .zero .zero u) := by
       rw [Finset.sum_div]
       have hterm : ∀ i ∈ Finset.range 64,
           (supNat (1 + i) : ℝ) * h (1 + i) / (certD : ℝ) =
-            ∑ y1 : Mark0, ∑ y2 : Mark0,
+            (∑ y1 : Mark0, ∑ y2 : Mark0,
               (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-                ((splitLN y1.toNat y2.toNat : ℝ) / 25) *
+                ((splitLN y1.toNat y2.toNat : ℝ) / 50) *
                 (muMaj y1 (mark0OfNat (i % 4)) * muMin y1 (mark0OfNat ((i / 4) % 4)) *
                  muMaj y1 (mark0OfNat ((i / 16) % 4)) *
-                 hL (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4))) := by
+                 hL (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))) +
+            (if i % 4 = 0 ∧ (i / 4) % 4 = 0 then
+              (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                ((muMinus (mark0OfNat ((i / 16) % 4)) : ℝ) *
+                  hL (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+            else 0) := by
         intro i hi; have hi64 := Finset.mem_range.mp hi
         have h1 : 1 + i ≠ 0 := by omega
         have h2 : 1 + i < 65 := by omega
@@ -763,37 +767,88 @@ theorem twoStepLower_dom_real
           congr 1; funext acc y1; congr 1; funext acc2 y2; split_ifs <;> omega
         rw [hfold_eq, hf]
         push_cast
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+        rw [mul_add, add_mul, add_div]
+        refine congrArg₂ (· + ·) ?_ ?_
+        · rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+          refine Finset.sum_congr rfl fun y1 _ ↦ ?_
+          rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+          refine Finset.sum_congr rfl fun y2 _ ↦ ?_
+          rw [← muInN_cast y1 y2, ← colMaj_cast, ← colMin_cast, ← colMaj_cast,
+            toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega)]
+          by_cases hsp : splitLN y1.toNat y2.toNat = 0
+          · simp [hsp]
+          · simp only [hsp, ↓reduceIte, certD]; push_cast; ring
+        · by_cases hvm : i % 4 = 0 ∧ (i / 4) % 4 = 0
+          · simp only [hvm, and_self, ↓reduceIte]
+            rw [← mmN_cast (mark0OfNat ((i / 16) % 4)), toNat_mark0OfNat (by omega)]
+            simp only [certD, w0, w0Q, muPlus, mpN, q0Q]; push_cast; ring
+          · simp [hvm]
+      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+      refine congrArg₂ (· + ·) ?_ ?_
+      · rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun y1 _ ↦ ?_
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+        rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun y2 _ ↦ ?_
-        rw [← muInN_cast y1 y2, ← colMaj_cast, ← colMin_cast, ← colMaj_cast,
-          toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega)]
-        by_cases hsp : splitLN y1.toNat y2.toNat = 0
-        · simp [hsp]
-        · simp only [hsp, ↓reduceIte, certD]; push_cast; ring
-      rw [Finset.sum_congr rfl hterm]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y1 _ ↦ ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y2 _ ↦ ?_
-      rw [← Finset.mul_sum, sum_range64_eq (fun v1 m1 u => muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u)]
+        rw [← Finset.mul_sum, sum_range64_eq (fun v1 m1 u => muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u)]
+      · have hsum_u :
+            ∑ i ∈ Finset.range 64,
+              (if i % 4 = 0 ∧ (i / 4) % 4 = 0 then
+                (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                  ((muMinus (mark0OfNat ((i / 16) % 4)) : ℝ) *
+                    hL (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+              else 0) =
+            ∑ i ∈ Finset.range 64,
+              (if mark0OfNat (i % 4) = .zero ∧ mark0OfNat ((i / 4) % 4) = .zero then
+                (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                  ((muMinus (mark0OfNat ((i / 16) % 4)) : ℝ) *
+                    hL (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+              else 0) := by
+          refine Finset.sum_congr rfl fun i hi ↦ ?_
+          have hi64 := Finset.mem_range.mp hi
+          have hiff : (i % 4 = 0 ∧ (i / 4) % 4 = 0) ↔ (mark0OfNat (i % 4) = .zero ∧ mark0OfNat ((i / 4) % 4) = .zero) := by
+            have h1 : i % 4 < 4 := by omega
+            have h2 : (i / 4) % 4 < 4 := by omega
+            constructor
+            · rintro ⟨a, b⟩; simp [a, b, mark0OfNat]
+            · rintro ⟨a, b⟩
+              have ha := congrArg Mark0.toNat a; rw [toNat_mark0OfNat h1] at ha
+              have hb := congrArg Mark0.toNat b; rw [toNat_mark0OfNat h2] at hb
+              exact ⟨ha, hb⟩
+          simp [hiff]
+        rw [hsum_u, sum_range64_eq (fun v1 m1 u =>
+          if v1 = .zero ∧ m1 = .zero then
+            (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) * ((muMinus u : ℝ) * hL v1 m1 u)
+          else 0)]
+        rw [Finset.sum_eq_single .zero]
+        · rw [Finset.sum_eq_single .zero]
+          · simp only [and_self, ↓reduceIte, Finset.mul_sum]
+          · intro m1 _ hm1; refine Finset.sum_eq_zero fun u _ ↦ ?_; simp [hm1]
+          · intro h; exact absurd (Finset.mem_univ _) h
+        · intro v1 _ hv1; refine Finset.sum_eq_zero fun m1 _ ↦ Finset.sum_eq_zero fun u _ ↦ ?_; simp [hv1]
+        · intro h; exact absurd (Finset.mem_univ _) h
     have hPR :
         (∑ i ∈ Finset.range 64, (supNat (65 + i) : ℝ) * h (65 + i)) / (certD : ℝ) =
-          ∑ y1 : Mark0, ∑ y2 : Mark0,
+          (∑ y1 : Mark0, ∑ y2 : Mark0,
             (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-              ((splitRN y1.toNat y2.toNat : ℝ) / 25) *
+              ((splitRN y1.toNat y2.toNat : ℝ) / 50) *
               (∑ u : Mark0, ∑ m2 : Mark0, ∑ v2 : Mark0,
-                muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2) := by
+                muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2)) +
+          (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+            (∑ u : Mark0, (muMinus u : ℝ) * hR u .zero .zero) := by
       rw [Finset.sum_div]
       have hterm : ∀ i ∈ Finset.range 64,
           (supNat (65 + i) : ℝ) * h (65 + i) / (certD : ℝ) =
-            ∑ y1 : Mark0, ∑ y2 : Mark0,
+            (∑ y1 : Mark0, ∑ y2 : Mark0,
               (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-                ((splitRN y1.toNat y2.toNat : ℝ) / 25) *
+                ((splitRN y1.toNat y2.toNat : ℝ) / 50) *
                 (muMaj y2 (mark0OfNat (i % 4)) * muMin y2 (mark0OfNat ((i / 4) % 4)) *
                  muMaj y2 (mark0OfNat ((i / 16) % 4)) *
-                 hR (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4))) := by
+                 hR (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))) +
+            (if (i / 4) % 4 = 0 ∧ (i / 16) % 4 = 0 then
+              (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                ((muMinus (mark0OfNat (i % 4)) : ℝ) *
+                  hR (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+            else 0) := by
         intro i hi; have hi64 := Finset.mem_range.mp hi
         have h1 : 65 + i ≠ 0 := by omega
         have h2 : ¬ 65 + i < 65 := by omega
@@ -808,26 +863,72 @@ theorem twoStepLower_dom_real
           congr 1; funext acc y1; congr 1; funext acc2 y2; split_ifs <;> omega
         rw [hfold_eq, hf]
         push_cast
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+        rw [mul_add, add_mul, add_div]
+        refine congrArg₂ (· + ·) ?_ ?_
+        · rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+          refine Finset.sum_congr rfl fun y1 _ ↦ ?_
+          rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+          refine Finset.sum_congr rfl fun y2 _ ↦ ?_
+          rw [← muInN_cast y1 y2, ← colMaj_cast, ← colMin_cast, ← colMaj_cast,
+            toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega)]
+          by_cases hsp : splitRN y1.toNat y2.toNat = 0
+          · simp [hsp]
+          · simp only [hsp, ↓reduceIte, certD]; push_cast; ring
+        · by_cases hmv : (i / 4) % 4 = 0 ∧ (i / 16) % 4 = 0
+          · simp only [hmv, and_self, ↓reduceIte]
+            rw [← mmN_cast (mark0OfNat (i % 4)), toNat_mark0OfNat (by omega)]
+            simp only [certD, w0, w0Q, muPlus, mpN, q0Q]; push_cast; ring
+          · simp [hmv]
+      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+      refine congrArg₂ (· + ·) ?_ ?_
+      · rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun y1 _ ↦ ?_
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_div]
+        rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun y2 _ ↦ ?_
-        rw [← muInN_cast y1 y2, ← colMaj_cast, ← colMin_cast, ← colMaj_cast,
-          toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega), toNat_mark0OfNat (by omega)]
-        by_cases hsp : splitRN y1.toNat y2.toNat = 0
-        · simp [hsp]
-        · simp only [hsp, ↓reduceIte, certD]; push_cast; ring
-      rw [Finset.sum_congr rfl hterm]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y1 _ ↦ ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y2 _ ↦ ?_
-      rw [← Finset.mul_sum, sum_range64_eq (fun u m2 v2 => muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2)]
+        rw [← Finset.mul_sum, sum_range64_eq (fun u m2 v2 => muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2)]
+      · have hsum_u :
+            ∑ i ∈ Finset.range 64,
+              (if (i / 4) % 4 = 0 ∧ (i / 16) % 4 = 0 then
+                (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                  ((muMinus (mark0OfNat (i % 4)) : ℝ) *
+                    hR (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+              else 0) =
+            ∑ i ∈ Finset.range 64,
+              (if mark0OfNat ((i / 4) % 4) = .zero ∧ mark0OfNat ((i / 16) % 4) = .zero then
+                (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+                  ((muMinus (mark0OfNat (i % 4)) : ℝ) *
+                    hR (mark0OfNat (i % 4)) (mark0OfNat ((i / 4) % 4)) (mark0OfNat ((i / 16) % 4)))
+              else 0) := by
+          refine Finset.sum_congr rfl fun i hi ↦ ?_
+          have hi64 := Finset.mem_range.mp hi
+          have hiff : ((i / 4) % 4 = 0 ∧ (i / 16) % 4 = 0) ↔ (mark0OfNat ((i / 4) % 4) = .zero ∧ mark0OfNat ((i / 16) % 4) = .zero) := by
+            have h1 : (i / 4) % 4 < 4 := by omega
+            have h2 : (i / 16) % 4 < 4 := by omega
+            constructor
+            · rintro ⟨a, b⟩; simp [a, b, mark0OfNat]
+            · rintro ⟨a, b⟩
+              have ha := congrArg Mark0.toNat a; rw [toNat_mark0OfNat h1] at ha
+              have hb := congrArg Mark0.toNat b; rw [toNat_mark0OfNat h2] at hb
+              exact ⟨ha, hb⟩
+          simp [hiff]
+        rw [hsum_u, sum_range64_eq (fun u m2 v2 =>
+          if m2 = .zero ∧ v2 = .zero then
+            (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) * ((muMinus u : ℝ) * hR u m2 v2)
+          else 0)]
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun u _ ↦ ?_
+        rw [Finset.sum_eq_single .zero]
+        · rw [Finset.sum_eq_single .zero]
+          · simp
+          · intro v2 _ hv2; simp [hv2]
+          · intro h; exact absurd (Finset.mem_univ _) h
+        · intro m2 _ hm2; refine Finset.sum_eq_zero fun v2 _ ↦ ?_; simp [hm2]
+        · intro h; exact absurd (Finset.mem_univ _) h
     have hPB :
         (∑ i ∈ Finset.range 1024, (supNat (129 + i) : ℝ) * h (129 + i)) / (certD : ℝ) =
           ∑ y1 : Mark0, ∑ y2 : Mark0,
             (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-              ((splitBN y1.toNat y2.toNat : ℝ) / 25) *
+              ((splitBN y1.toNat y2.toNat : ℝ) / 50) *
               (∑ v1 : Mark0, ∑ m1 : Mark0, ∑ u : Mark0, ∑ m2 : Mark0, ∑ v2 : Mark0,
                 muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2) := by
       rw [Finset.sum_div]
@@ -835,7 +936,7 @@ theorem twoStepLower_dom_real
           (supNat (129 + i) : ℝ) * h (129 + i) / (certD : ℝ) =
             ∑ y1 : Mark0, ∑ y2 : Mark0,
               (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-                ((splitBN y1.toNat y2.toNat : ℝ) / 25) *
+                ((splitBN y1.toNat y2.toNat : ℝ) / 50) *
                 (muMaj y1 (mark0OfNat (i % 4)) * muMin y1 (mark0OfNat ((i / 4) % 4)) *
                  muU y1 y2 (mark0OfNat ((i / 16) % 4)) * muMin y2 (mark0OfNat ((i / 64) % 4)) *
                  muMaj y2 (mark0OfNat ((i / 256) % 4)) *
@@ -872,48 +973,119 @@ theorem twoStepLower_dom_real
       refine Finset.sum_congr rfl fun y2 _ ↦ ?_
       rw [← Finset.mul_sum, sum_range1024_eq (fun v1 m1 u m2 v2 => muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2)]
     rw [hP0, hPL, hPR, hPB]
-    simp_rw [← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun y1 _ ↦ Finset.sum_le_sum fun y2 _ ↦ ?_
-    have hmu_nn : 0 ≤ w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ) := by
-      cases y1 <;> cases y2 <;> norm_num [w0, w0Q, muMinus, muPlus, q0Q, p0Q]
-    have hsp_sum : (split0N y1.toNat y2.toNat : ℝ) / 25 + (splitLN y1.toNat y2.toNat : ℝ) / 25 +
-        (splitRN y1.toNat y2.toNat : ℝ) / 25 + (splitBN y1.toNat y2.toNat : ℝ) / 25 = 1 := by
-      cases y1 <;> cases y2 <;> norm_num [split0N, splitLN, splitRN, splitBN, Mark0.toNat]
-    have h0_le : ((split0N y1.toNat y2.toNat : ℝ) / 25) * h0 ≤ ((split0N y1.toNat y2.toNat : ℝ) / 25) * G y1 y2 := by
-      cases y1 <;> cases y2 <;> simp [split0N, Mark0.toNat]
+    have hRHS_comb :
+        w0 * (∑ y1 : Mark0, ∑ y2 : Mark0, (muMinus y1 : ℝ) * (muMinus y2 : ℝ) * G y1 y2) +
+        (1 - w0) * (∑ y1 : Mark0, ∑ y2 : Mark0, (muPlus y1 : ℝ) * (muPlus y2 : ℝ) *
+          (if y1 = .zero ∧ y2 = .zero then G_S00 else G y1 y2)) =
+        (w0 * (muMinus .zero : ℝ) * (muMinus .zero : ℝ) * G .zero .zero +
+         (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * G_S00) +
+        ∑ y1 : Mark0, ∑ y2 : Mark0,
+          if y1 = .zero ∧ y2 = .zero then 0 else
+            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+      have h1 : ∀ f : Mark0 → Mark0 → ℝ,
+          ∑ y1 : Mark0, ∑ y2 : Mark0, f y1 y2 =
+            f .zero .zero + ∑ y1 : Mark0, ∑ y2 : Mark0, if y1 = .zero ∧ y2 = .zero then 0 else f y1 y2 := by
+        intro f
+        have hF : (Finset.univ : Finset Mark0) = {.zero, .W, .S, .C} := rfl
+        rw [hF]
+        simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_self,
+          not_false_eq_true, Finset.sum_singleton, and_self, ↓reduceIte, and_false, false_and]
+        ring
+      rw [h1 (fun y1 y2 ↦ (muMinus y1 : ℝ) * (muMinus y2 : ℝ) * G y1 y2),
+        h1 (fun y1 y2 ↦ (muPlus y1 : ℝ) * (muPlus y2 : ℝ) * (if y1 = .zero ∧ y2 = .zero then G_S00 else G y1 y2))]
+      simp only [and_self, ↓reduceIte, mul_add, Finset.mul_sum]
+      have hcomb2 :
+          (∑ y1 : Mark0, ∑ y2 : Mark0, w0 * (if y1 = .zero ∧ y2 = .zero then 0 else (muMinus y1 : ℝ) * (muMinus y2 : ℝ) * G y1 y2)) +
+          (∑ y1 : Mark0, ∑ y2 : Mark0, (1 - w0) * (if y1 = .zero ∧ y2 = .zero then 0 else (muPlus y1 : ℝ) * (muPlus y2 : ℝ) * (if y1 = .zero ∧ y2 = .zero then G_S00 else G y1 y2))) =
+          ∑ y1 : Mark0, ∑ y2 : Mark0, if y1 = .zero ∧ y2 = .zero then 0 else
+            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+        simp_rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun y1 _ ↦ Finset.sum_congr rfl fun y2 _ ↦ ?_
+        by_cases h00 : y1 = .zero ∧ y2 = .zero
+        · simp [h00]
+        · simp [h00]; ring
       linarith
-    have hL_le : ((splitLN y1.toNat y2.toNat : ℝ) / 25) *
-        (∑ v1, ∑ m1, ∑ u, muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u) ≤
-        ((splitLN y1.toNat y2.toNat : ℝ) / 25) * G y1 y2 := by
-      by_cases hsp : splitLN y1.toNat y2.toNat = 0
-      · simp [hsp]
-      · exact mul_le_mul_of_nonneg_left (hGL y1 y2 hsp) (by positivity)
-    have hR_le : ((splitRN y1.toNat y2.toNat : ℝ) / 25) *
-        (∑ u, ∑ m2, ∑ v2, muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2) ≤
-        ((splitRN y1.toNat y2.toNat : ℝ) / 25) * G y1 y2 := by
-      by_cases hsp : splitRN y1.toNat y2.toNat = 0
-      · simp [hsp]
-      · exact mul_le_mul_of_nonneg_left (hGR y1 y2 hsp) (by positivity)
-    have hB_le : ((splitBN y1.toNat y2.toNat : ℝ) / 25) *
-        (∑ v1, ∑ m1, ∑ u, ∑ m2, ∑ v2, muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2) ≤
-        ((splitBN y1.toNat y2.toNat : ℝ) / 25) * G y1 y2 := by
-      by_cases hsp : splitBN y1.toNat y2.toNat = 0
-      · simp [hsp]
-      · exact mul_le_mul_of_nonneg_left (hGB y1 y2 hsp) (by positivity)
-    have hcomb :
-        (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-          ((split0N y1.toNat y2.toNat : ℝ) / 25 * h0 +
-           (splitLN y1.toNat y2.toNat : ℝ) / 25 * (∑ v1, ∑ m1, ∑ u, muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u) +
-           (splitRN y1.toNat y2.toNat : ℝ) / 25 * (∑ u, ∑ m2, ∑ v2, muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2) +
-           (splitBN y1.toNat y2.toNat : ℝ) / 25 * (∑ v1, ∑ m1, ∑ u, ∑ m2, ∑ v2, muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2)) ≤
-        (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
-      calc
-        _ ≤ (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
-              (((split0N y1.toNat y2.toNat : ℝ) / 25 + (splitLN y1.toNat y2.toNat : ℝ) / 25 +
-                (splitRN y1.toNat y2.toNat : ℝ) / 25 + (splitBN y1.toNat y2.toNat : ℝ) / 25) * G y1 y2) := by
-          apply mul_le_mul_of_nonneg_left _ hmu_nn
-          linarith
-        _ = _ := by rw [hsp_sum, one_mul]
+    rw [hRHS_comb]
+    have h00_le :
+        (w0 * (muMinus .zero : ℝ) * (muMinus .zero : ℝ) * h0 +
+         (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((48 : ℝ) / 50) * h0) +
+        (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+          (∑ u : Mark0, (muMinus u : ℝ) * hL .zero .zero u) +
+        (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * ((1 : ℝ) / 50) *
+          (∑ u : Mark0, (muMinus u : ℝ) * hR u .zero .zero) ≤
+        w0 * (muMinus .zero : ℝ) * (muMinus .zero : ℝ) * G .zero .zero +
+        (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) * G_S00 := by
+      have hw_nn : 0 ≤ w0 * (muMinus .zero : ℝ) * (muMinus .zero : ℝ) := by
+        norm_num [w0, w0Q, muMinus, q0Q, p0Q]
+      have hs_nn : 0 ≤ (1 - w0) * (muPlus .zero : ℝ) * (muPlus .zero : ℝ) := by
+        norm_num [w0, w0Q, muPlus, q0Q, p0Q]
+      have h1 := mul_le_mul_of_nonneg_left hG0 hw_nn
+      have h2 : ((48 : ℝ) / 50) * h0 + ((1 : ℝ) / 50) * (∑ u : Mark0, (muMinus u : ℝ) * hL .zero .zero u) +
+          ((1 : ℝ) / 50) * (∑ u : Mark0, (muMinus u : ℝ) * hR u .zero .zero) ≤ G_S00 := by linarith
+      have h3 := mul_le_mul_of_nonneg_left h2 hs_nn
+      linarith
+    have hrest_le :
+        (∑ y1 : Mark0, ∑ y2 : Mark0,
+          (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
+            ((splitLN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ v1 : Mark0, ∑ m1 : Mark0, ∑ u : Mark0,
+              muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u)) +
+        (∑ y1 : Mark0, ∑ y2 : Mark0,
+          (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
+            ((splitRN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ u : Mark0, ∑ m2 : Mark0, ∑ v2 : Mark0,
+              muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2)) +
+        (∑ y1 : Mark0, ∑ y2 : Mark0,
+          (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
+            ((splitBN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ v1 : Mark0, ∑ m1 : Mark0, ∑ u : Mark0, ∑ m2 : Mark0, ∑ v2 : Mark0,
+              muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2)) ≤
+        ∑ y1 : Mark0, ∑ y2 : Mark0,
+          if y1 = .zero ∧ y2 = .zero then 0 else
+            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+      simp_rw [← Finset.sum_add_distrib]
+      refine Finset.sum_le_sum fun y1 _ ↦ Finset.sum_le_sum fun y2 _ ↦ ?_
+      by_cases h00 : y1 = .zero ∧ y2 = .zero
+      · rcases h00 with ⟨rfl, rfl⟩
+        simp [splitLN, splitRN, splitBN, Mark0.toNat]
+      · simp only [h00, ↓reduceIte]
+        have hmu_nn : 0 ≤ w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ) := by
+          cases y1 <;> cases y2 <;> norm_num [w0, w0Q, muMinus, muPlus, q0Q, p0Q]
+        have hsp_sum : (splitLN y1.toNat y2.toNat : ℝ) / 50 +
+            (splitRN y1.toNat y2.toNat : ℝ) / 50 + (splitBN y1.toNat y2.toNat : ℝ) / 50 = 1 := by
+          cases y1 <;> cases y2 <;> simp at h00 <;> norm_num [splitLN, splitRN, splitBN, Mark0.toNat]
+        have hL_le : ((splitLN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ v1, ∑ m1, ∑ u, muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u) ≤
+            ((splitLN y1.toNat y2.toNat : ℝ) / 50) * G y1 y2 := by
+          by_cases hsp : splitLN y1.toNat y2.toNat = 0
+          · simp [hsp]
+          · exact mul_le_mul_of_nonneg_left (hGL y1 y2 hsp) (by positivity)
+        have hR_le : ((splitRN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ u, ∑ m2, ∑ v2, muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2) ≤
+            ((splitRN y1.toNat y2.toNat : ℝ) / 50) * G y1 y2 := by
+          by_cases hsp : splitRN y1.toNat y2.toNat = 0
+          · simp [hsp]
+          · exact mul_le_mul_of_nonneg_left (hGR y1 y2 hsp) (by positivity)
+        have hB_le : ((splitBN y1.toNat y2.toNat : ℝ) / 50) *
+            (∑ v1, ∑ m1, ∑ u, ∑ m2, ∑ v2, muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2) ≤
+            ((splitBN y1.toNat y2.toNat : ℝ) / 50) * G y1 y2 := by
+          by_cases hsp : splitBN y1.toNat y2.toNat = 0
+          · simp [hsp]
+          · exact mul_le_mul_of_nonneg_left (hGB y1 y2 hsp) (by positivity)
+        have hcomb :
+            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
+              ((splitLN y1.toNat y2.toNat : ℝ) / 50 * (∑ v1, ∑ m1, ∑ u, muMaj y1 v1 * muMin y1 m1 * muMaj y1 u * hL v1 m1 u) +
+               (splitRN y1.toNat y2.toNat : ℝ) / 50 * (∑ u, ∑ m2, ∑ v2, muMaj y2 u * muMin y2 m2 * muMaj y2 v2 * hR u m2 v2) +
+               (splitBN y1.toNat y2.toNat : ℝ) / 50 * (∑ v1, ∑ m1, ∑ u, ∑ m2, ∑ v2, muMaj y1 v1 * muMin y1 m1 * muU y1 y2 u * muMin y2 m2 * muMaj y2 v2 * hB v1 m1 u m2 v2)) ≤
+            (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) * G y1 y2 := by
+          calc
+            _ ≤ (w0 * (muMinus y1 : ℝ) * (muMinus y2 : ℝ) + (1 - w0) * (muPlus y1 : ℝ) * (muPlus y2 : ℝ)) *
+                  (((splitLN y1.toNat y2.toNat : ℝ) / 50 + (splitRN y1.toNat y2.toNat : ℝ) / 50 +
+                    (splitBN y1.toNat y2.toNat : ℝ) / 50) * G y1 y2) := by
+              apply mul_le_mul_of_nonneg_left _ hmu_nn
+              linarith
+            _ = _ := by rw [hsp_sum, one_mul]
+        linarith
     linarith
   linarith
 

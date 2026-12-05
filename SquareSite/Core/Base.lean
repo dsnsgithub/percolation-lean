@@ -365,7 +365,7 @@ def layerCoordinates (a : LayerSite) : Site :=
   (a.1.1-a.1.2, a.1.1+a.1.2+(a.2.val : ℤ))
 
 def forwardCross (a b : LayerSite) : Prop :=
-  a.2 = 1 ∧ b.2 = 0 ∧ (b.1 = (a.1.1+1, a.1.2) ∨ b.1 = (a.1.1, a.1.2+1))
+  a.2 = 1 ∧ b.2 = 0 ∧ (b.1 = (a.1.1+1, a.1.2) ∨ b.1 = (a.1.1, a.1.2+1) ∨ b.1 = (a.1.1+1, a.1.2+1))
 
 def layerAdjacent (a b : LayerSite) : Prop :=
   (a.2 = b.2 ∧ b.1 ∈ neighbors a.1) ∨ (a.1 = b.1 ∧ a.2 ≠ b.2) ∨

@@ -9,11 +9,11 @@ public section
 namespace SquareSite
 
 theorem critical_lower_bound :
-    (564/1000 : ℝ) ≤ (criticalProbability : ℝ) :=
-  Lower.TwoStepBound.threshold_lower_0564
+    (5642/10000 : ℝ) ≤ (criticalProbability : ℝ) :=
+  Lower.TwoStepBound.threshold_lower_05642
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 6199/10000 :=
+    (criticalProbability : ℝ) ≤ 6198/10000 :=
   Upper.FreshAExploration.threshold_upper_freshA
 
 end SquareSite

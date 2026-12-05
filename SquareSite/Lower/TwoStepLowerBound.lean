@@ -8,9 +8,9 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.List.Nodup
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 
-/-! ### Analytical 2-step finite-box lower bound `p_c(S) ≥ 564 / 1000 = 0.564`
+/-! ### Analytical 2-step finite-box lower bound `p_c(S) ≥ 2821 / 5000 = 0.5642`
 
-Proves `0 < theta (564/1000) → 0 < layerTheta (436/1000)` by finite-box exploration coupling
+Proves `0 < theta (5642/10000) → 0 < layerTheta (4358/10000)` by finite-box exploration coupling
 on `ball N`, using the kernel-verified 1-step and 1153-state 2-step certificates in
 `TwoStepLowerCert.lean` and `TwoStepLowerBridge.lean`, then applies
 `Comparison.lower_of_layer_transfer_half` and `Duality.one_le_critical_add_matching_of_uniqueness`. -/
@@ -28,11 +28,11 @@ open SquareSite.Lower.TwoStep
 
 /-! #### 1. Parameter definitions in `unitInterval` -/
 
-noncomputable def q0I : unitInterval := ⟨564 / 1000, by norm_num, by norm_num⟩
-noncomputable def p0I : unitInterval := ⟨436 / 1000, by norm_num, by norm_num⟩
+noncomputable def q0I : unitInterval := ⟨2821 / 5000, by norm_num, by norm_num⟩
+noncomputable def p0I : unitInterval := ⟨2179 / 5000, by norm_num, by norm_num⟩
 
-theorem q0I_eq : (q0I : ℝ) = q0 := by rw [q0_eq]; simp [q0I]; norm_num
-theorem p0I_eq : (p0I : ℝ) = p0 := by rw [p0_eq]; simp [p0I]; norm_num
+theorem q0I_eq : (q0I : ℝ) = q0 := by rw [q0_eq]; simp [q0I]
+theorem p0I_eq : (p0I : ℝ) = p0 := by rw [p0_eq]; simp [p0I]
 theorem q0_nonneg : (0 : ℝ) ≤ q0 := by rw [q0_eq]; norm_num
 theorem q0_le_one : q0 ≤ 1 := by rw [q0_eq]; norm_num
 theorem p0_pos : (0 : ℝ) < p0 := by rw [p0_eq]; norm_num
@@ -159,6 +159,16 @@ theorem layerAdj_maj_strong {x y : Site} {dir : Bool}
     layerAdjacent (x, strongLayer dir) (y, j) := by
   cases dir <;> rcases hy with rfl | rfl <;> fin_cases j <;>
     simp [layerAdjacent, forwardCross, neighbors, maj1, maj2, strongLayer]
+
+theorem layerAdj_diag_strong (x : Site) (dir : Bool) :
+    layerAdjacent (x, strongLayer dir) (maj2 (maj1 x dir) dir, weakLayer dir) := by
+  cases dir
+  · right; right; right
+    refine ⟨rfl, rfl, Or.inr (Or.inr ?_)⟩
+    simp [maj1, maj2]
+  · right; right; left
+    refine ⟨rfl, rfl, Or.inr (Or.inr ?_)⟩
+    simp [maj1, maj2]
 
 theorem layerAdj_maj_weak {x y : Site} {dir : Bool}
     (hy : y = maj1 x dir ∨ y = maj2 x dir) :
@@ -1463,7 +1473,7 @@ theorem frontSites_append (a b : List (Site × Bool × SlotType)) :
     frontSites (a ++ b) = frontSites a ∪ frontSites b := by
   simp [frontSites]
 
-set_option maxHeartbeats 1200000 in
+set_option maxHeartbeats 2400000 in
 /-- **Main finite-box coupling induction**: for `N ≥ 3` and any valid frontier `(V, front)`,
 `siteReachProb (ball N) q0 V (frontSites front) (ball N \ ball (N - 1)) ≤ frontLayerProb (ball N) V ∅ front (ball N \ ball (N - 2))`. -/
 theorem siteReachProb_le_frontLayerProb (N : ℕ) (hN : 3 ≤ N) :
@@ -2091,7 +2101,35 @@ theorem siteReachProb_le_frontLayerProb (N : ℕ) (hN : 3 ≤ N) :
           have hopt_ins : ∀ (V' : Finset Site) (a b : Site) (d : Bool) (m : Mark0),
               a ≠ b → optMarkLayers (insert a V') b d m = optMarkLayers V' b d m := by
             intro V' a b d m hab; simp [optMarkLayers, hab.symm]
-          have h2step := twoStepLower_dom_real h0 hL hR hB G
+          let G_S00 : ℝ :=
+            frontLayerProb (ball N) V2 (markLayers x dir .S) rest' (ball N \ ball (N - 2))
+          have hG_S00_0 : h0 ≤ G_S00 :=
+            frontLayerProb_mono_L (Finset.empty_subset _) _ _
+          have hG_S00_L : ∑ mu : Mark0, (muMinus mu : ℝ) * hL .zero .zero mu ≤ G_S00 := by
+            calc ∑ mu : Mark0, (muMinus mu : ℝ) * hL .zero .zero mu
+                ≤ ∑ mu : Mark0, (muMinus mu : ℝ) *
+                    frontLayerProb (ball N) (insert u V2)
+                      (markLayers x dir .S ∪ optMarkLayers V2 u dir mu) rest' (ball N \ ball (N - 2)) := by
+                  refine Finset.sum_le_sum fun mu _ ↦ mul_le_mul_of_nonneg_left ?_ (by cases mu <;> norm_num [muMinus, q0Q, p0Q])
+                  simp only [hL, optMarkLayers_zero, Finset.empty_union, hVL_eq]
+                  exact (frontLayerProb_anti_V (by intro z hz; simp only [Finset.mem_insert] at hz ⊢; tauto) _ _ _).trans
+                    (frontLayerProb_mono_L Finset.subset_union_right _ _)
+              _ ≤ G_S00 :=
+                  frontLayerProb_peel_opt_minus huW dir rest' (ball N \ ball (N - 2))
+                    ⟨(x, strongLayer dir), by simp [markLayers], layerAdj_diag_strong x dir⟩
+          have hG_S00_R : ∑ mu : Mark0, (muMinus mu : ℝ) * hR mu .zero .zero ≤ G_S00 := by
+            calc ∑ mu : Mark0, (muMinus mu : ℝ) * hR mu .zero .zero
+                ≤ ∑ mu : Mark0, (muMinus mu : ℝ) *
+                    frontLayerProb (ball N) (insert u V2)
+                      (markLayers x dir .S ∪ optMarkLayers V2 u dir mu) rest' (ball N \ ball (N - 2)) := by
+                  refine Finset.sum_le_sum fun mu _ ↦ mul_le_mul_of_nonneg_left ?_ (by cases mu <;> norm_num [muMinus, q0Q, p0Q])
+                  simp only [hR, optMarkLayers_zero, Finset.union_empty, hVR_eq]
+                  exact (frontLayerProb_anti_V (by intro z hz; simp only [Finset.mem_insert] at hz ⊢; tauto) _ _ _).trans
+                    (frontLayerProb_mono_L Finset.subset_union_right _ _)
+              _ ≤ G_S00 :=
+                  frontLayerProb_peel_opt_minus huW dir rest' (ball N \ ball (N - 2))
+                    ⟨(x, strongLayer dir), by simp [markLayers], layerAdj_diag_strong x dir⟩
+          have h2step := twoStepLower_dom_real h0 hL hR hB G G_S00 hG_S00_0 hG_S00_L hG_S00_R
             (fun _ _ _ _ _ _ h1 h2 h3 ↦ frontLayerProb_mono_L
               (Finset.union_subset_union (Finset.union_subset_union (optMarkLayers_mono h1) (optMarkLayers_mono h2)) (optMarkLayers_mono h3)) _ _)
             (fun _ _ _ _ _ _ h1 h2 h3 ↦ frontLayerProb_mono_L
@@ -2285,9 +2323,11 @@ theorem siteReachProb_le_frontLayerProb (N : ℕ) (hN : 3 ≤ N) :
                   frontLayerProb_peel_minus hmaj1W hm1 dir rest' _
                     ⟨(x, weakLayer dir), by simp [markLayers], layerAdj_maj_weak (Or.inl rfl)⟩
           have hpeel_S12 :
-              ∑ my1 : Mark0, ∑ my2 : Mark0, (muPlus my1 : ℝ) * (muPlus my2 : ℝ) * G my1 my2 ≤
+              ∑ my1 : Mark0, ∑ my2 : Mark0, (muPlus my1 : ℝ) * (muPlus my2 : ℝ) *
+                  (if my1 = .zero ∧ my2 = .zero then G_S00 else G my1 my2) ≤
                 frontLayerProb (ball N) V1 (markLayers x dir .S) rest' (ball N \ ball (N - 2)) := by
-            calc ∑ my1, ∑ my2, (muPlus my1 : ℝ) * (muPlus my2 : ℝ) * G my1 my2
+            calc ∑ my1, ∑ my2, (muPlus my1 : ℝ) * (muPlus my2 : ℝ) *
+                    (if my1 = .zero ∧ my2 = .zero then G_S00 else G my1 my2)
                 ≤ ∑ my1, (muPlus my1 : ℝ) *
                     (∑ my2, (muPlus my2 : ℝ) * frontLayerProb (ball N) (insert y2 (insert y1 V1))
                       ((markLayers x dir .S ∪ markLayers y1 dir my1) ∪ markLayers y2 dir my2) rest' (ball N \ ball (N - 2))) := by
@@ -2295,10 +2335,12 @@ theorem siteReachProb_le_frontLayerProb (N : ℕ) (hN : 3 ≤ N) :
                   rw [Finset.mul_sum]; refine Finset.sum_le_sum fun my2 _ ↦ ?_
                   have hnn : 0 ≤ (muPlus my1 : ℝ) * (muPlus my2 : ℝ) :=
                     mul_nonneg (by cases my1 <;> norm_num [muPlus, q0Q, p0Q]) (by cases my2 <;> norm_num [muPlus, q0Q, p0Q])
-                  have hmono : G my1 my2 ≤ frontLayerProb (ball N) (insert y2 (insert y1 V1))
-                      ((markLayers x dir .S ∪ markLayers y1 dir my1) ∪ markLayers y2 dir my2) rest' (ball N \ ball (N - 2)) := by
-                    refine frontLayerProb_mono_L ?_ _ _
-                    intro a ha; simp only [Finset.mem_union] at ha ⊢; tauto
+                  have hmono : (if my1 = .zero ∧ my2 = .zero then G_S00 else G my1 my2) ≤
+                      frontLayerProb (ball N) (insert y2 (insert y1 V1))
+                        ((markLayers x dir .S ∪ markLayers y1 dir my1) ∪ markLayers y2 dir my2) rest' (ball N \ ball (N - 2)) := by
+                    split_ifs
+                    · exact frontLayerProb_mono_L (fun a ha ↦ by simp [ha]) _ _
+                    · exact frontLayerProb_mono_L (fun a ha ↦ by simp only [Finset.mem_union] at ha ⊢; tauto) _ _
                   have := mul_le_mul_of_nonneg_left hmono hnn; linarith
               _ ≤ ∑ my1, (muPlus my1 : ℝ) * frontLayerProb (ball N) (insert y1 V1)
                     (markLayers x dir .S ∪ markLayers y1 dir my1) rest' (ball N \ ball (N - 2)) := by
@@ -2308,16 +2350,8 @@ theorem siteReachProb_le_frontLayerProb (N : ℕ) (hN : 3 ≤ N) :
               _ ≤ frontLayerProb (ball N) V1 (markLayers x dir .S) rest' (ball N \ ball (N - 2)) :=
                   frontLayerProb_peel_plus hmaj1W hm1 dir rest' _
                     (fun j ↦ ⟨(x, strongLayer dir), by simp [markLayers], layerAdj_maj_strong (Or.inl rfl) j⟩)
-          have hRHS_eq :
-              ∑ my1 : Mark0, ∑ my2 : Mark0,
-                (w0 * (muMinus my1 : ℝ) * (muMinus my2 : ℝ) + (1 - w0) * (muPlus my1 : ℝ) * (muPlus my2 : ℝ)) * G my1 my2 =
-              w0 * (∑ my1, ∑ my2, (muMinus my1 : ℝ) * (muMinus my2 : ℝ) * G my1 my2) +
-              (1 - w0) * (∑ my1, ∑ my2, (muPlus my1 : ℝ) * (muPlus my2 : ℝ) * G my1 my2) := by
-            simp_rw [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
-            congr 1 <;> (refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
           rw [targetLayerProb_3] at hBL hBR
           rw [targetLayerProb_5] at hBB
-          rw [hRHS_eq] at h2step
           have hw0 : 0 ≤ w0 := wType_nonneg .F
           have h1w0 : 0 ≤ 1 - w0 := by simp only [w0, w0Q]; norm_num
           dsimp only [h0, hL, hR, hB] at h2step
@@ -2549,7 +2583,7 @@ theorem origin_coupling (N : ℕ) (hN : 3 ≤ N) :
           hpeel_dom _ _ (1, 0) true (h0_nbr_W (by simp [neighbors])) (by decide) (by simp [neighbors]) Finset.Subset.rfl
   exact hsite.trans hlayer
 
-/-! #### 9. Infinite-lattice measure bridge and `threshold_lower_0564` -/
+/-! #### 9. Infinite-lattice measure bridge and `threshold_lower_05642` -/
 
 /-- Layer cylinder pattern on a finite set of layer sites `S`. -/
 def layerPattern (p : unitInterval) (S a : Finset LayerSite) : Set LayerRanks :=
@@ -2765,30 +2799,37 @@ theorem theta_le_siteReachProb (N : ℕ) (hN : 1 ≤ N) :
         exact mul_le_mul_of_nonneg_right q0_le_one hnn
     _ = siteReachProb (ball N) q0 {(0, 0)} {(0, 0)} (ball N \ ball (N - 1)) := one_mul _
 
-/-- Every `layerAdjacent` step either stays in the same column or moves to a `neighbors` column. -/
+/-- Every `layerAdjacent` step stays in the same column, moves to a `neighbors` column,
+or moves diagonally by `(±1, ±1)` (at most 2 steps in `neighbors`). -/
 theorem layerAdjacent_fst {a b : LayerSite} (h : layerAdjacent a b) :
-    b.1 = a.1 ∨ b.1 ∈ neighbors a.1 := by
+    b.1 = a.1 ∨ b.1 ∈ neighbors a.1 ∨ ∃ c ∈ neighbors a.1, b.1 ∈ neighbors c := by
   rcases h with ⟨_, hn⟩ | ⟨heq, _⟩ | ⟨_, _, hfc⟩ | ⟨_, _, hfc⟩
-  · exact Or.inr hn
+  · exact Or.inr (Or.inl hn)
   · exact Or.inl heq.symm
-  · right; rcases hfc with hfc | hfc <;> simp [hfc, neighbors]
-  · right
-    rcases a with ⟨⟨ax, ay⟩, ai⟩; rcases b with ⟨⟨bx, by_⟩, bi⟩
+  · rcases hfc with hfc | hfc | hfc
+    · exact Or.inr (Or.inl (by simp [hfc, neighbors]))
+    · exact Or.inr (Or.inl (by simp [hfc, neighbors]))
+    · exact Or.inr (Or.inr ⟨(a.1.1 + 1, a.1.2), by simp [neighbors], by simp [hfc, neighbors]⟩)
+  · rcases a with ⟨⟨ax, ay⟩, ai⟩; rcases b with ⟨⟨bx, by_⟩, bi⟩
     simp only [Prod.mk.injEq] at hfc
-    rcases hfc with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [neighbors, Prod.ext_iff] <;> omega
+    rcases hfc with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Or.inr (Or.inl (by simp [neighbors, Prod.ext_iff]; omega))
+    · exact Or.inr (Or.inl (by simp [neighbors, Prod.ext_iff]; omega))
+    · refine Or.inr (Or.inr ⟨(ax - 1, ay), by simp [neighbors], ?_⟩)
+      simp [neighbors, Prod.ext_iff]; omega
 
-/-- Finite-cylinder layer exit event at radius `k ≥ 1`: there is an open `layerAdjacent` path
-inside `ball k × Fin 2` from `((0,0), 0)` to `(ball k \ ball (k - 1)) × Fin 2`. -/
+/-- Finite-cylinder layer exit event at radius `k ≥ 2`: there is an open `layerAdjacent` path
+inside `ball k × Fin 2` from `((0,0), 0)` to `(ball k \ ball (k - 2)) × Fin 2`. -/
 def layerExitInBall (k : ℕ) (p : unitInterval) : Set LayerRanks :=
   {u : LayerRanks | u ((0, 0), 0) ≤ p ∧
-    layerReachable ((ball k ×ˢ Finset.univ).filter (fun v ↦ u v ≤ p)) {((0, 0), 0)} (ball k \ ball (k - 1))}
+    layerReachable ((ball k ×ˢ Finset.univ).filter (fun v ↦ u v ≤ p)) {((0, 0), 0)} (ball k \ ball (k - 2))}
 
 theorem layerExitInBall_measurable (k : ℕ) (p : unitInterval) :
     MeasurableSet (layerExitInBall k p) := by
   classical
   let S : Finset LayerSite := ball k ×ˢ Finset.univ
   let fam := S.powerset.filter fun a ↦
-    ((0, 0), 0) ∈ a ∧ layerReachable a {((0, 0), 0)} (ball k \ ball (k - 1))
+    ((0, 0), 0) ∈ a ∧ layerReachable a {((0, 0), 0)} (ball k \ ball (k - 2))
   have hEq : layerExitInBall k p = ⋃ a ∈ fam, layerPattern p S a := by
     ext u; simp only [layerExitInBall, mem_ofPred_eq, mem_iUnion]
     constructor
@@ -2809,27 +2850,28 @@ theorem layerExitInBall_measurable (k : ℕ) (p : unitInterval) :
   rw [hEq]
   exact fam.measurableSet_biUnion fun a _ ↦ layerPattern_measurable p S a
 
-/-- Any `layerAdjacent` path from `((0,0), 0)` to a site outside `ball (k - 1)` (with `k ≥ 1`)
-must first hit `ball k \ ball (k - 1)` while staying inside `ball k`. -/
-theorem layerPath_first_exit {k : ℕ} (hk : 1 ≤ k) {A : Finset LayerSite}
+/-- Any `layerAdjacent` path from `((0,0), 0)` to a site outside `ball (k - 2)` (with `k ≥ 2`)
+must first hit `ball k \ ball (k - 2)` while staying inside `ball k`. -/
+theorem layerPath_first_exit {k : ℕ} (hk : 2 ≤ k) {A : Finset LayerSite}
     {v : LayerSite} (hp : Relation.ReflTransGen (fun a b ↦ layerAdjacent a b ∧ b ∈ A) ((0, 0), 0) v)
-    (hv_out : v.1 ∉ ball (k - 1)) :
-    layerReachable (A.filter (fun w ↦ w.1 ∈ ball k)) {((0, 0), 0)} (ball k \ ball (k - 1)) := by
+    (hv_out : v.1 ∉ ball (k - 2)) :
+    layerReachable (A.filter (fun w ↦ w.1 ∈ ball k)) {((0, 0), 0)} (ball k \ ball (k - 2)) := by
   have hind : ∀ w, Relation.ReflTransGen (fun a b ↦ layerAdjacent a b ∧ b ∈ A) ((0, 0), 0) w →
-      (w.1 ∈ ball (k - 1) ∧ Relation.ReflTransGen (fun a b ↦ layerAdjacent a b ∧ b ∈ A.filter (fun z ↦ z.1 ∈ ball k)) ((0, 0), 0) w) ∨
-      layerReachable (A.filter (fun z ↦ z.1 ∈ ball k)) {((0, 0), 0)} (ball k \ ball (k - 1)) := by
+      (w.1 ∈ ball (k - 2) ∧ Relation.ReflTransGen (fun a b ↦ layerAdjacent a b ∧ b ∈ A.filter (fun z ↦ z.1 ∈ ball k)) ((0, 0), 0) w) ∨
+      layerReachable (A.filter (fun z ↦ z.1 ∈ ball k)) {((0, 0), 0)} (ball k \ ball (k - 2)) := by
     intro w hpw
     induction hpw with
     | refl => exact Or.inl ⟨origin_mem_ball _, .refl⟩
     | @tail a b _ hstep ih =>
       rcases ih with ⟨ha_ball, hp_a⟩ | hdone
       · have hb_ball_k : b.1 ∈ ball k := by
-          rcases layerAdjacent_fst hstep.1 with heq | hnbr
+          rcases layerAdjacent_fst hstep.1 with heq | hnbr | ⟨c, hc1, hc2⟩
           · exact heq ▸ ball_mono (by omega) ha_ball
-          · have hk1 : k - 1 + 1 = k := by omega
-            exact hk1 ▸ neighbors_subset_ball_succ ha_ball hnbr
+          · exact ball_mono (by omega) (neighbors_subset_ball_succ ha_ball hnbr)
+          · have hk2 : k - 2 + 1 + 1 = k := by omega
+            exact hk2 ▸ neighbors_subset_ball_succ (neighbors_subset_ball_succ ha_ball hc1) hc2
         have hb_filt : b ∈ A.filter (fun z ↦ z.1 ∈ ball k) := Finset.mem_filter.mpr ⟨hstep.2, hb_ball_k⟩
-        by_cases hb_in : b.1 ∈ ball (k - 1)
+        by_cases hb_in : b.1 ∈ ball (k - 2)
         · exact Or.inl ⟨hb_in, hp_a.tail ⟨hstep.1, hb_filt⟩⟩
         · exact Or.inr ⟨((0, 0), 0), Finset.mem_singleton_self _, b.1,
             Finset.mem_sdiff.mpr ⟨hb_ball_k, hb_in⟩, b.2, hp_a.tail ⟨hstep.1, hb_filt⟩⟩
@@ -2839,14 +2881,14 @@ theorem layerPath_first_exit {k : ℕ} (hk : 1 ≤ k) {A : Finset LayerSite}
   · exact hreach
 
 theorem layerExitInBall_antitone (p : unitInterval) :
-    Antitone (fun k : ℕ ↦ layerExitInBall (k + 1) p) := by
+    Antitone (fun k : ℕ ↦ layerExitInBall (k + 2) p) := by
   refine antitone_nat_of_succ_le fun k ↦ ?_
   intro u ⟨h0, hreach⟩
   refine ⟨h0, ?_⟩
   obtain ⟨a, ha, z, hz, i, hp⟩ := hreach
   simp only [Finset.mem_singleton] at ha; subst ha
   have hz_out : z ∉ ball k := fun h ↦ (Finset.mem_sdiff.mp hz).2 (ball_mono (by omega) h)
-  have hexit := layerPath_first_exit (k := k + 1) (by omega) hp (by simpa using hz_out)
+  have hexit := layerPath_first_exit (k := k + 2) (by omega) hp (by simpa using hz_out)
   obtain ⟨a', ha', z', hz', i', hp'⟩ := hexit
   refine ⟨a', ha', z', hz', i', Relation.ReflTransGen.mono (fun _ _ hst ↦ ⟨hst.1, ?_⟩) _ _ hp'⟩
   have hf := Finset.mem_filter.mp hst.2
@@ -2854,14 +2896,14 @@ theorem layerExitInBall_antitone (p : unitInterval) :
   exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hf.2, Finset.mem_univ _⟩, hf2.2⟩
 
 theorem iInter_layerExitInBall_subset_percolates (p : unitInterval) :
-    (⋂ k : ℕ, layerExitInBall (k + 1) p) ⊆ graphPercolates layerAdjacent ((0, 0), 0) p := by
+    (⋂ k : ℕ, layerExitInBall (k + 2) p) ⊆ graphPercolates layerAdjacent ((0, 0), 0) p := by
   intro u hu
   simp only [mem_iInter] at hu
   change (Set.ofPred (openPath layerAdjacent (fun v ↦ u v ≤ p) ((0, 0), 0))).Infinite
-  have hpick : ∀ k : ℕ, ∃ v : LayerSite, v.1 ∈ ball (k + 1) \ ball k ∧
+  have hpick : ∀ k : ℕ, ∃ v : LayerSite, v.1 ∈ ball (2 * k + 2) \ ball (2 * k) ∧
       openPath layerAdjacent (fun w ↦ u w ≤ p) ((0, 0), 0) v := by
     intro k
-    obtain ⟨h0, a, ha, z, hz, i, hp⟩ := hu k
+    obtain ⟨h0, a, ha, z, hz, i, hp⟩ := hu (2 * k)
     simp only [Finset.mem_singleton] at ha; subst ha
     refine ⟨(z, i), by simpa using hz, h0, Relation.ReflTransGen.mono (fun _ _ hst ↦ ⟨hst.1, (Finset.mem_filter.mp hst.2).2⟩) _ _ hp⟩
   choose f hf using hpick
@@ -2870,21 +2912,21 @@ theorem iInter_layerExitInBall_subset_percolates (p : unitInterval) :
   by_contra hne
   wlog hlt : k1 < k2 generalizing k1 k2
   · exact this heq.symm (Ne.symm hne) (by omega)
-  have h1 : (f k1).1 ∈ ball (k1 + 1) := (Finset.mem_sdiff.mp (hf k1).1).1
-  have h2 : (f k2).1 ∉ ball k2 := (Finset.mem_sdiff.mp (hf k2).1).2
+  have h1 : (f k1).1 ∈ ball (2 * k1 + 2) := (Finset.mem_sdiff.mp (hf k1).1).1
+  have h2 : (f k2).1 ∉ ball (2 * k2) := (Finset.mem_sdiff.mp (hf k2).1).2
   rw [heq] at h1
   exact h2 (ball_mono (by omega) h1)
 
 theorem layerReachProb_le_layerExitInBall (N : ℕ) (hN : 3 ≤ N) :
     p0 ^ 2 * layerReachProb (ball N) p0 {(0, 0)} {((0, 0), 0), ((0, 0), 1)} (ball N \ ball (N - 2)) ≤
-      layerMarks.real (layerExitInBall (N - 1) p0I) := by
+      layerMarks.real (layerExitInBall N p0I) := by
   classical
   let S : Finset LayerSite := ball N ×ˢ Finset.univ
   let L0 : Finset LayerSite := {((0, 0), 0), ((0, 0), 1)}
   let fam := S.powerset.filter fun a ↦
     L0 ⊆ a ∧ layerReachable (a \ L0) L0 (ball N \ ball (N - 2))
   -- Every `u ∈ ⋃ a ∈ fam, layerPattern p0I S a` lies in `layerExitInBall (N - 1) p0I`
-  have hsub : (⋃ a ∈ fam, layerPattern p0I S a) ⊆ layerExitInBall (N - 1) p0I := by
+  have hsub : (⋃ a ∈ fam, layerPattern p0I S a) ⊆ layerExitInBall N p0I := by
     intro u hu
     simp only [mem_iUnion] at hu
     obtain ⟨a, ha, hua⟩ := hu
@@ -2906,10 +2948,8 @@ theorem layerReachProb_le_layerExitInBall (N : ℕ) (hN : 3 ≤ N) :
       rcases hx0 with rfl | rfl
       · exact hp'
       · exact .head ⟨layerAdj_same_col (0, 0) 0 1 (by decide), Finset.mem_filter.mpr ⟨h1_mem, h1⟩⟩ hp'
-    have hz_out : z ∉ ball ((N - 1) - 1) := by
-      have hsub2 : (N - 1) - 1 = N - 2 := by omega
-      rw [hsub2]; exact (Finset.mem_sdiff.mp hz).2
-    have hexit := layerPath_first_exit (k := N - 1) (by omega) hp_A hz_out
+    have hz_out : z ∉ ball (N - 2) := (Finset.mem_sdiff.mp hz).2
+    have hexit := layerPath_first_exit (k := N) (by omega) hp_A hz_out
     obtain ⟨a', ha', z', hz', i', hp'⟩ := hexit
     refine ⟨a', ha', z', hz', i', Relation.ReflTransGen.mono (fun _ _ hst ↦ ⟨hst.1, ?_⟩) _ _ hp'⟩
     have hf := Finset.mem_filter.mp hst.2
@@ -2975,47 +3015,46 @@ theorem layerReachProb_le_layerExitInBall (N : ℕ) (hN : 3 ≤ N) :
     rw [Finset.card_union_of_disjoint hdisj, hcardL0, hdiff, p0I_eq, pow_add]; ring
   calc p0 ^ 2 * layerReachProb (ball N) p0 {(0, 0)} L0 (ball N \ ball (N - 2))
       = layerMarks.real (⋃ a ∈ fam, layerPattern p0I S a) := hmeas.symm
-    _ ≤ layerMarks.real (layerExitInBall (N - 1) p0I) := measureReal_mono hsub (measure_ne_top _ _)
+    _ ≤ layerMarks.real (layerExitInBall N p0I) := measureReal_mono hsub (measure_ne_top _ _)
 
-theorem transfer_0564 : 0 < theta q0I → 0 < layerTheta p0I := by
+theorem transfer_05642 : 0 < theta q0I → 0 < layerTheta p0I := by
   intro hθ
-  have hbound : ∀ k : ℕ, 1 ≤ k → p0 ^ 2 * theta q0I ≤ layerMarks.real (layerExitInBall (k + 1) p0I) := by
+  have hbound : ∀ k : ℕ, 1 ≤ k → p0 ^ 2 * theta q0I ≤ layerMarks.real (layerExitInBall (k + 2) p0I) := by
     intro k hk
     have hN : 3 ≤ k + 2 := by omega
     have h1 := theta_le_siteReachProb (k + 2) (by omega)
     have h2 := origin_coupling (k + 2) hN
     have h3 := layerReachProb_le_layerExitInBall (k + 2) hN
-    have hNsub : (k + 2) - 1 = k + 1 := by omega
-    rw [hNsub] at h3
     calc p0 ^ 2 * theta q0I
         ≤ p0 ^ 2 * siteReachProb (ball (k + 2)) q0 {(0, 0)} {(0, 0)} (ball (k + 2) \ ball (k + 2 - 1)) :=
           mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
       _ ≤ p0 ^ 2 * layerReachProb (ball (k + 2)) p0 {(0, 0)} {((0, 0), 0), ((0, 0), 1)} (ball (k + 2) \ ball (k + 2 - 2)) :=
           mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
-      _ ≤ layerMarks.real (layerExitInBall (k + 1) p0I) := h3
-  have htend_enn : Tendsto (fun k : ℕ ↦ layerMarks (layerExitInBall (k + 1) p0I)) atTop
-      (𝓝 (layerMarks (⋂ k : ℕ, layerExitInBall (k + 1) p0I))) :=
-    tendsto_measure_iInter_atTop (fun k ↦ (layerExitInBall_measurable (k + 1) p0I).nullMeasurableSet)
+      _ ≤ layerMarks.real (layerExitInBall (k + 2) p0I) := h3
+  have htend_enn : Tendsto (fun k : ℕ ↦ layerMarks (layerExitInBall (k + 2) p0I)) atTop
+      (𝓝 (layerMarks (⋂ k : ℕ, layerExitInBall (k + 2) p0I))) :=
+    tendsto_measure_iInter_atTop (fun k ↦ (layerExitInBall_measurable (k + 2) p0I).nullMeasurableSet)
       (layerExitInBall_antitone p0I) ⟨0, measure_ne_top _ _⟩
-  have htend : Tendsto (fun k : ℕ ↦ layerMarks.real (layerExitInBall (k + 1) p0I)) atTop
-      (𝓝 (layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 1) p0I))) :=
+  have htend : Tendsto (fun k : ℕ ↦ layerMarks.real (layerExitInBall (k + 2) p0I)) atTop
+      (𝓝 (layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 2) p0I))) :=
     (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp htend_enn
-  have hle_inter : p0 ^ 2 * theta q0I ≤ layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 1) p0I) :=
+  have hle_inter : p0 ^ 2 * theta q0I ≤ layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 2) p0I) :=
     ge_of_tendsto htend (by filter_upwards [eventually_ge_atTop 1] with k hk; exact hbound k hk)
-  have hle_theta : layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 1) p0I) ≤ layerTheta p0I :=
+  have hle_theta : layerMarks.real (⋂ k : ℕ, layerExitInBall (k + 2) p0I) ≤ layerTheta p0I :=
     measureReal_mono (iInter_layerExitInBall_subset_percolates p0I) (measure_ne_top _ _)
   have hpos : 0 < p0 ^ 2 * theta q0I := mul_pos (sq_pos_of_pos p0_pos) hθ
   linarith
 
 /-- **Purely analytical 2-step 2-type `(F, L)` lower bound**:
-`564 / 1000 ≤ p_c(S)` (i.e. `0.564 ≤ p_c(S)`). -/
-public theorem threshold_lower_0564 :
-    (564 / 1000 : ℝ) ≤ (criticalProbability : ℝ) := by
+`2821 / 5000 ≤ p_c(S)` (i.e. `0.5642 ≤ p_c(S)`). -/
+public theorem threshold_lower_05642 :
+    (5642 / 10000 : ℝ) ≤ (criticalProbability : ℝ) := by
   have hpq : (q0I : ℝ) + (p0I : ℝ) = 1 := by rw [q0I_eq, p0I_eq]; exact qp_sum
   have hle : q0I ≤ criticalProbability :=
     Comparison.lower_of_layer_transfer_half q0I p0I hpq
-      Duality.one_le_critical_add_matching_of_uniqueness transfer_0564
+      Duality.one_le_critical_add_matching_of_uniqueness transfer_05642
   change (q0I : ℝ) ≤ (criticalProbability : ℝ) at hle
-  simpa [q0I] using hle
+  have hq : (q0I : ℝ) = 5642 / 10000 := by simp [q0I]; norm_num
+  linarith
 
 end SquareSite.Lower.TwoStepBound
