@@ -17,16 +17,16 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.IntervalCases
 
-/-! ### Purely analytical 2-step Fresh-A-Site exploration upper bound: `p_c(S) ≤ 6205/10000 = 0.6205`
+/-! ### Purely analytical 2-step Fresh-A-Site exploration upper bound: `p_c(S) ≤ 6199/10000 = 0.6199`
 
-Proves `criticalProbability ≤ 6205 / 10000` using:
+Proves `criticalProbability ≤ 6199 / 10000` using:
 1. The checkerboard–matching isomorphism `ψ(i, j) = (i - j, i + j)` embedding `S*` onto `B`.
 2. The Fresh-A-Site Lemma (`freshA_disjoint`) and 5-Site Containment Lemma (`freshF_subset_S5`).
 3. 1-step stochastic domination on all proper subsets `F ⊊ S₅` (via the 3 symmetry classes of
    4-element subsets, all valid down to the golden ratio `0.618034`).
 4. 4-way 2-step Fresh-A-Site exploration on full `F = S₅`, mutually exclusively expanding
    `{o₁, o₃, d₀, d₄}` with dead-end collapse on `N₂(v) = ∅` (certified in `TwoStepCert` +
-   `TwoStepBridge` at `u₀ = 1241 / 2000 = 0.6205`).
+   `TwoStepBridge` at `u₀ = 6199 / 10000 = 0.6199`).
 5. Finite-box exploration induction (`starReachProb_le_siteReachProb`) and planar duality
    contradiction (`crossProb_add_starCrossProb`, `crossProb_tendsto_zero`, `subcritical_scaled_tail`). -/
 
@@ -540,45 +540,96 @@ def A2_d4_rot (b : Site) (k : Fin 4) (i : Fin 3) : Site :=
 def N2_d4_rot (b : Site) (k : Fin 4) (j : Fin 4) : Site :=
   shiftRot b k (match j.val with | 0 => (-1, -3) | 1 => (0, -4) | 2 => (1, -3) | _ => (2, -2))
 
+def A2_d0o1_rot (b : Site) (k : Fin 4) (i : Fin 4) : Site :=
+  shiftRot b k (match i.val with | 0 => (-1, 2) | 1 => (0, 3) | 2 => (1, 2) | _ => (2, 1))
+
+def N2_d0o1_rot (b : Site) (k : Fin 4) (j : Fin 5) : Site :=
+  shiftRot b k (match j.val with | 0 => (-1, 3) | 1 => (0, 4) | 2 => (1, 3) | 3 => (2, 2) | _ => (3, 1))
+
+def A2_o3d4_rot (b : Site) (k : Fin 4) (i : Fin 4) : Site :=
+  shiftRot b k (match i.val with | 0 => (-1, -2) | 1 => (0, -3) | 2 => (1, -2) | _ => (2, -1))
+
+def N2_o3d4_rot (b : Site) (k : Fin 4) (j : Fin 5) : Site :=
+  shiftRot b k (match j.val with | 0 => (-1, -3) | 1 => (0, -4) | 2 => (1, -3) | 3 => (2, -2) | _ => (3, -1))
+
+private theorem shiftRot_inj (b : Site) (k : Fin 4) : Function.Injective (shiftRot b k) := by
+  intro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
+  fin_cases k <;> simp [shiftRot, rot90, Prod.mk.injEq] at h ⊢ <;> omega
+
+private theorem shiftRot_mem_neighbors (b : Site) (k : Fin 4) (p q : Site) :
+    shiftRot b k p ∈ neighbors (shiftRot b k q) ↔ shiftRot (0, 0) k p ∈ neighbors (shiftRot (0, 0) k q) := by
+  simp only [shiftRot, neighbors, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+  omega
+
+theorem A2_d0o1_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_d0o1_rot b k) := by
+  intro i j h; unfold A2_d0o1_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem N2_d0o1_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_d0o1_rot b k) := by
+  intro i j h; unfold N2_d0o1_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem A2_o3d4_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_o3d4_rot b k) := by
+  intro i j h; unfold A2_o3d4_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem N2_o3d4_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_o3d4_rot b k) := by
+  intro i j h; unfold N2_o3d4_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem A2_d0o1_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 4) :
+    A2_d0o1_rot b k i ∈ neighbors (S5_rot b k 0) ∪ neighbors (S5_rot b k 1) := by
+  rw [Finset.mem_union]
+  unfold A2_d0o1_rot S5_rot
+  rw [shiftRot_mem_neighbors b k, shiftRot_mem_neighbors b k]
+  clear b; revert k i; decide
+
+theorem A2_o3d4_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 4) :
+    A2_o3d4_rot b k i ∈ neighbors (S5_rot b k 4) ∪ neighbors (S5_rot b k 3) := by
+  rw [Finset.mem_union]
+  unfold A2_o3d4_rot S5_rot
+  rw [shiftRot_mem_neighbors b k, shiftRot_mem_neighbors b k]
+  clear b; revert k i; decide
+
 theorem S5_rot_inj (b : Site) (k : Fin 4) : Function.Injective (S5_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [S5_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold S5_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A3_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A3_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [A3_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold A3_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A2_o1_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_o1_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [A2_o1_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold A2_o1_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem N2_o1_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_o1_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [N2_o1_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold N2_o1_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A2_o3_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_o3_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [A2_o3_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold A2_o3_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem N2_o3_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_o3_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [N2_o3_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold N2_o3_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A2_d0_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_d0_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [A2_d0_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold A2_d0_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem N2_d0_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_d0_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [N2_d0_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold N2_d0_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A2_d4_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_d4_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [A2_d4_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold A2_d4_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem N2_d4_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_d4_rot b k) := by
-  intro i j h; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [N2_d4_rot, shiftRot, rot90, Prod.mk.injEq] at h ⊢
+  intro i j h; unfold N2_d4_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
 
 theorem A3_rot_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 3) : A3_rot b k i ∈ neighbors b := by
   fin_cases k <;> fin_cases i <;> simp [A3_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega
@@ -746,6 +797,12 @@ def availD (a : Fin 8) : Fin 16 :=
    (if (a.1 &&& 2) != 0 then 7 else 0) |||
    (if (a.1 &&& 4) != 0 then 12 else 0), by fin_cases a <;> decide⟩
 
+def availDO (a : Fin 16) : Fin 32 :=
+  ⟨(if (a.1 &&& 1) != 0 then 1 else 0) |||
+   (if (a.1 &&& 2) != 0 then 7 else 0) |||
+   (if (a.1 &&& 4) != 0 then 12 else 0) |||
+   (if (a.1 &&& 8) != 0 then 24 else 0), by fin_cases a <;> decide⟩
+
 private theorem avail_iff_generic {nA nB : ℕ} {b : Site} {k : Fin 4}
     (sA : Site → Fin 4 → Fin nA → Site) (sB : Site → Fin 4 → Fin nB → Site)
     (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
@@ -763,42 +820,32 @@ private theorem avail_iff_generic {nA nB : ℕ} {b : Site} {k : Fin 4}
 theorem availS5_iff (b : Site) (k : Fin 4) (mA : Fin 8) (j : Fin 5) :
     bitK (availS5 mA) j = true ↔ ∃ a ∈ decodeK (A3_rot b k) mA, a ∈ neighbors (S5_rot b k j) :=
   avail_iff_generic A3_rot S5_rot availS5
-    (fun i j ↦ by
-      obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-        simp [A3_rot, S5_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 theorem availO1_iff (b : Site) (k : Fin 4) (mA : Fin 4) (j : Fin 3) :
     bitK (availO mA) j = true ↔ ∃ a ∈ decodeK (A2_o1_rot b k) mA, a ∈ neighbors (N2_o1_rot b k j) :=
   avail_iff_generic A2_o1_rot N2_o1_rot availO
-    (fun i j ↦ by
-      obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-        simp [A2_o1_rot, N2_o1_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 theorem availO3_iff (b : Site) (k : Fin 4) (mA : Fin 4) (j : Fin 3) :
     bitK (availO mA) j = true ↔ ∃ a ∈ decodeK (A2_o3_rot b k) mA, a ∈ neighbors (N2_o3_rot b k j) :=
   avail_iff_generic A2_o3_rot N2_o3_rot availO
-    (fun i j ↦ by
-      obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-        simp [A2_o3_rot, N2_o3_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 theorem availD0_iff (b : Site) (k : Fin 4) (mA : Fin 8) (j : Fin 4) :
     bitK (availD mA) j = true ↔ ∃ a ∈ decodeK (A2_d0_rot b k) mA, a ∈ neighbors (N2_d0_rot b k j) :=
   avail_iff_generic A2_d0_rot N2_d0_rot availD
-    (fun i j ↦ by
-      obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-        simp [A2_d0_rot, N2_d0_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 theorem availD4_iff (b : Site) (k : Fin 4) (mA : Fin 8) (j : Fin 4) :
     bitK (availD mA) j = true ↔ ∃ a ∈ decodeK (A2_d4_rot b k) mA, a ∈ neighbors (N2_d4_rot b k j) :=
   avail_iff_generic A2_d4_rot N2_d4_rot availD
-    (fun i j ↦ by
-      obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
-        simp [A2_d4_rot, N2_d4_rot, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 /-! ### Part 3: Cast identities linking `maskMean_finK_reach` to `TwoStepCert.reachP5 / reachPo1 / reachPd0` -/
 
@@ -808,9 +855,11 @@ theorem reachP5_cast (x : Fin 32) :
         ∑ b : Fin 32, (u0 ^ (pop5 b.1) * (1 - u0) ^ (5 - pop5 b.1)) *
           (if (b.1 &&& (availS5 a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachP5 availS5
-  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)),
-    Rat.cast_one, Rat.cast_zero, q0Q_cast]
-  rfl
+  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
+  apply Finset.sum_congr rfl; intro a _
+  congr 1
+  apply Finset.sum_congr rfl; intro b _
+  unfold u0; split_ifs <;> ring
 
 theorem reachPo1_cast (x : Fin 8) :
     (reachPo1 x : ℝ) =
@@ -818,9 +867,35 @@ theorem reachPo1_cast (x : Fin 8) :
         ∑ b : Fin 8, (u0 ^ (pop5 b.1) * (1 - u0) ^ (3 - pop5 b.1)) *
           (if (b.1 &&& (availO a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachPo1 availO
-  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)),
-    Rat.cast_one, Rat.cast_zero, q0Q_cast]
-  rfl
+  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
+  apply Finset.sum_congr rfl; intro a _
+  congr 1
+  apply Finset.sum_congr rfl; intro b _
+  unfold u0; split_ifs <;> ring
+
+theorem availDO_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 5) :
+    bitK (availDO mA) j = true ↔ ∃ a ∈ decodeK (A2_d0o1_rot b k) mA, a ∈ neighbors (N2_d0o1_rot b k j) :=
+  avail_iff_generic A2_d0o1_rot N2_d0o1_rot availDO
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
+
+theorem availO3D4_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 5) :
+    bitK (availDO mA) j = true ↔ ∃ a ∈ decodeK (A2_o3d4_rot b k) mA, a ∈ neighbors (N2_o3d4_rot b k j) :=
+  avail_iff_generic A2_o3d4_rot N2_o3d4_rot availDO
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
+
+theorem reachPdo_cast (x : Fin 32) :
+    (reachPdo x : ℝ) =
+      ∑ a : Fin 16, (u0 ^ (pop5 a.1) * (1 - u0) ^ (4 - pop5 a.1)) *
+        ∑ b : Fin 32, (u0 ^ (pop5 b.1) * (1 - u0) ^ (5 - pop5 b.1)) *
+          (if (b.1 &&& (availDO a).1) = x.1 then (1 : ℝ) else 0) := by
+  unfold reachPdo availDO
+  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
+  apply Finset.sum_congr rfl; intro a _
+  congr 1
+  apply Finset.sum_congr rfl; intro b _
+  unfold u0; split_ifs <;> ring
 
 theorem reachPd0_cast (x : Fin 16) :
     (reachPd0 x : ℝ) =
@@ -828,9 +903,11 @@ theorem reachPd0_cast (x : Fin 16) :
         ∑ b : Fin 16, (u0 ^ (pop5 b.1) * (1 - u0) ^ (4 - pop5 b.1)) *
           (if (b.1 &&& (availD a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachPd0 availD
-  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)),
-    Rat.cast_one, Rat.cast_zero, q0Q_cast]
-  rfl
+  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
+  apply Finset.sum_congr rfl; intro a _
+  congr 1
+  apply Finset.sum_congr rfl; intro b _
+  unfold u0; split_ifs <;> ring
 
 /-! ### Part 4: Finite-box reachability and 2-step exploration induction -/
 
@@ -1001,6 +1078,190 @@ theorem starReachProb_dead_end_collapse {W_B V O T : Finset Site} {v : Site} {q 
     exact htrim o t hp ho ht
   · norm_num
   · exact le_refl _
+
+theorem starReachProb_nonneg (W_B : Finset Site) (q : unitInterval) (V O T : Finset Site) :
+    0 ≤ starReachProb W_B q V O T := by
+  unfold starReachProb
+  have h0 : (0 : ℝ) = maskMean (W_B \ V) q (fun _ ↦ 0) := by simp
+  rw [h0]
+  exact maskMean_mono (W_B \ V) q fun a _ ↦ by split_ifs <;> norm_num
+
+/-- Reusable `starReachProb` two-site peel identity. -/
+theorem starReachProb_peel_pair {W_B V O T : Finset Site} {b₁ b₂ : Site}
+    (hb₁O : b₁ ∈ O) (hb₂O : b₂ ∈ O) :
+    let F := ((starNbrs b₁ ∪ starNbrs b₂) ∩ W_B) \ V
+    starReachProb W_B (1 - u0) V O T =
+      maskMean F (1 - u0) (fun aF ↦ starReachProb W_B (1 - u0) (V ∪ F) (O ∪ aF) T) := by
+  intro F
+  have hsp : W_B \ V = F ∪ (W_B \ (V ∪ F)) := by
+    ext z; simp only [Finset.mem_union, Finset.mem_sdiff, F, Finset.mem_inter]; tauto
+  have hdj : Disjoint F (W_B \ (V ∪ F)) := by
+    rw [Finset.disjoint_left]; intro z hzF hzR
+    exact (Finset.mem_sdiff.mp hzR).2 (Finset.mem_union_right V hzF)
+  unfold starReachProb
+  conv_lhs => rw [hsp, maskMean_union hdj]
+  apply maskMean_congr; intro aF haF
+  apply maskMean_congr; intro aR _
+  have hiff : starConnected (O ∪ (aF ∪ aR)) O T ↔ starConnected ((O ∪ aF) ∪ aR) (O ∪ aF) T := by
+    rw [Finset.union_assoc]
+    constructor
+    · exact starConnected_mono (Finset.Subset.refl _) Finset.subset_union_left
+    · rintro ⟨o, ho, t, ht, hp⟩
+      rcases Finset.mem_union.mp ho with hoO | hoaF
+      · exact ⟨o, hoO, t, ht, hp⟩
+      · have hob := (Finset.mem_inter.mp (Finset.mem_sdiff.mp (haF hoaF)).1).1
+        have hoS : o ∈ O ∪ (aF ∪ aR) := Finset.mem_union_right _ (Finset.mem_union_left _ hoaF)
+        rcases Finset.mem_union.mp hob with hob1 | hob2
+        · exact ⟨b₁, hb₁O, t, ht, Relation.ReflTransGen.head ⟨hob1, hoS⟩ hp⟩
+        · exact ⟨b₂, hb₂O, t, ht, Relation.ReflTransGen.head ⟨hob2, hoS⟩ hp⟩
+  exact if_congr hiff rfl rfl
+
+/-- Reusable `siteReachProb` two-site peel lower bound. -/
+theorem siteReachProb_peel_pair {W_B W_A V O A_insp T F A_used : Finset Site} {b₁ b₂ : Site}
+    (hb₁O : b₁ ∈ O) (hb₂O : b₂ ∈ O) (hF_sub : F ⊆ W_B \ V) (hA_sub : A_used ⊆ W_A \ A_insp)
+    (hA_nbr : A_used ⊆ neighbors b₁ ∪ neighbors b₂) :
+    maskMean A_used u0 (fun aA ↦ maskMean F u0 (fun aF ↦
+      siteReachProb W_B W_A u0 (V ∪ F)
+        (O ∪ F.filter (fun b' ↦ b' ∈ aF ∧ ∃ a ∈ A_used, a ∈ aA ∧ a ∈ neighbors b'))
+        (A_insp ∪ A_used) T)) ≤
+    siteReachProb W_B W_A u0 V O A_insp T := by
+  have hWV_split : W_B \ V = F ∪ (W_B \ (V ∪ F)) := by
+    ext z; simp only [Finset.mem_union, Finset.mem_sdiff]
+    constructor
+    · rintro ⟨hzW, hzV⟩; by_cases hzF : z ∈ F
+      · exact Or.inl hzF
+      · exact Or.inr ⟨hzW, by simp [hzV, hzF]⟩
+    · rintro (hzF | ⟨hzW, hzVF⟩)
+      · exact Finset.mem_sdiff.mp (hF_sub hzF)
+      · exact ⟨hzW, fun h ↦ hzVF (Or.inl h)⟩
+  have hWV_disj : Disjoint F (W_B \ (V ∪ F)) := by
+    rw [Finset.disjoint_left]; intro z hzF hzR
+    exact (Finset.mem_sdiff.mp hzR).2 (Finset.mem_union_right V hzF)
+  have hWA_split : W_A \ A_insp = A_used ∪ (W_A \ (A_insp ∪ A_used)) := by
+    ext a; simp only [Finset.mem_union, Finset.mem_sdiff]
+    constructor
+    · rintro ⟨haW, haI⟩; by_cases haU : a ∈ A_used
+      · exact Or.inl haU
+      · exact Or.inr ⟨haW, by simp [haI, haU]⟩
+    · rintro (haU | ⟨haW, haIU⟩)
+      · exact Finset.mem_sdiff.mp (hA_sub haU)
+      · exact ⟨haW, fun h ↦ haIU (Or.inl h)⟩
+  have hWA_disj : Disjoint A_used (W_A \ (A_insp ∪ A_used)) := by
+    rw [Finset.disjoint_left]; intro a haU haR
+    exact (Finset.mem_sdiff.mp haR).2 (Finset.mem_union_right A_insp haU)
+  unfold siteReachProb
+  conv_rhs => rw [hWA_split, maskMean_union hWA_disj]
+  apply maskMean_mono (p := u0I); intro aA haA
+  have hswap :
+      maskMean (W_A \ (A_insp ∪ A_used)) u0 (fun aAR ↦
+        maskMean (W_B \ V) u0 (fun aB ↦
+          if siteConnected (O ∪ aB ∪ (aA ∪ aAR)) O T then (1 : ℝ) else 0)) =
+      maskMean F u0 (fun aF ↦
+        maskMean (W_A \ (A_insp ∪ A_used)) u0 (fun aAR ↦
+          maskMean (W_B \ (V ∪ F)) u0 (fun aBR ↦
+            if siteConnected (O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR)) O T then (1 : ℝ) else 0))) := by
+    have h1 : ∀ aAR ⊆ W_A \ (A_insp ∪ A_used),
+        maskMean (W_B \ V) u0 (fun aB ↦
+          if siteConnected (O ∪ aB ∪ (aA ∪ aAR)) O T then (1 : ℝ) else 0) =
+        maskMean F u0 (fun aF ↦ maskMean (W_B \ (V ∪ F)) u0 (fun aBR ↦
+          if siteConnected (O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR)) O T then (1 : ℝ) else 0)) := by
+      intro aAR _; rw [hWV_split, maskMean_union hWV_disj]
+    rw [maskMean_congr h1]
+    set g : Finset Site → Finset Site → ℝ := fun aAR aF ↦
+      maskMean (W_B \ (V ∪ F)) u0 (fun aBR ↦
+        if siteConnected (O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR)) O T then (1 : ℝ) else 0)
+    change maskMean (W_A \ (A_insp ∪ A_used)) u0 (fun aAR ↦ maskMean F u0 (fun aF ↦ g aAR aF)) =
+      maskMean F u0 (fun aF ↦ maskMean (W_A \ (A_insp ∪ A_used)) u0 (fun aAR ↦ g aAR aF))
+    unfold maskMean; simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl; intro aF _
+    apply Finset.sum_congr rfl; intro aAR _; ring
+  rw [hswap]
+  apply maskMean_mono (p := u0I); intro aF haF
+  apply maskMean_mono (p := u0I); intro aAR _
+  apply maskMean_mono (p := u0I); intro aBR _
+  set X := F.filter (fun b' ↦ b' ∈ aF ∧ ∃ a ∈ A_used, a ∈ aA ∧ a ∈ neighbors b')
+  have himp : siteConnected (O ∪ X ∪ aBR ∪ aAR) (O ∪ X) T →
+      siteConnected (O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR)) O T := by
+    rintro ⟨o, ho, t, ht, hp⟩
+    have hS : O ∪ X ∪ aBR ∪ aAR ⊆ O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR) := by
+      intro z hz; simp only [Finset.mem_union] at hz ⊢
+      rcases hz with ((hzO | hzX) | hzBR) | hzAR
+      · exact Or.inl (Or.inl hzO)
+      · exact Or.inl (Or.inr (Or.inl (Finset.mem_filter.mp hzX).2.1))
+      · exact Or.inl (Or.inr (Or.inr hzBR))
+      · exact Or.inr (Or.inr hzAR)
+    have hp' : Relation.ReflTransGen (fun x y ↦ y ∈ neighbors x ∧ y ∈ O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR)) o t :=
+      Relation.ReflTransGen.mono (fun _ _ hs ↦ ⟨hs.1, hS hs.2⟩) _ _ hp
+    rcases Finset.mem_union.mp ho with hoO | hoX
+    · exact ⟨o, hoO, t, ht, hp'⟩
+    · obtain ⟨_, hoaF, a, ha_used, ha_aA, ha_nbr⟩ := Finset.mem_filter.mp hoX
+      have ha_S : a ∈ O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR) :=
+        Finset.mem_union_right _ (Finset.mem_union_left _ ha_aA)
+      have ho_S : o ∈ O ∪ (aF ∪ aBR) ∪ (aA ∪ aAR) :=
+        Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_union_left _ hoaF))
+      rcases Finset.mem_union.mp (hA_nbr ha_used) with ha_b1 | ha_b2
+      · exact ⟨b₁, hb₁O, t, ht,
+          Relation.ReflTransGen.head ⟨ha_b1, ha_S⟩ (Relation.ReflTransGen.head ⟨neighbors_symm'.mp ha_nbr, ho_S⟩ hp')⟩
+      · exact ⟨b₂, hb₂O, t, ht,
+          Relation.ReflTransGen.head ⟨ha_b2, ha_S⟩ (Relation.ReflTransGen.head ⟨neighbors_symm'.mp ha_nbr, ho_S⟩ hp')⟩
+  split_ifs with h1 h2
+  · exact le_refl _
+  · exact False.elim (h2 (himp h1))
+  · norm_num
+  · exact le_refl _
+
+theorem siteReachProb_peel_pair_template {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB → Site}
+    (hsA : Function.Injective sA) (hsB : Function.Injective sB) (hnA : nA ≤ 5) (hnB : nB ≤ 5)
+    {W_B W_A V O A_insp T F : Finset Site} {b₁ b₂ : Site}
+    (hb₁O : b₁ ∈ O) (hb₂O : b₂ ∈ O) (hF_sub : F ⊆ W_B \ V) (hF_img : F ⊆ Finset.univ.image sB)
+    (hA_disj : Disjoint ((neighbors b₁ ∪ neighbors b₂).filter (fun a ↦ ∃ z ∈ F, a ∈ neighbors z)) A_insp)
+    (hWA1 : neighbors b₁ ⊆ W_A) (hWA2 : neighbors b₂ ⊆ W_A)
+    (hsA_nbr : ∀ i, sA i ∈ neighbors b₁ ∪ neighbors b₂)
+    (hA_img : ((neighbors b₁ ∪ neighbors b₂).filter (fun a ↦ ∃ z ∈ F, a ∈ neighbors z)) ⊆ Finset.univ.image sA)
+    (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
+    (havail : ∀ mA j, bitK (avail mA) j = true ↔ ∃ a ∈ decodeK sA mA, a ∈ neighbors (sB j))
+    (P : Fin (2 ^ nB) → ℚ)
+    (hP : ∀ x, (P x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop5 a.1) * (1 - u0) ^ (nA - pop5 a.1)) *
+      ∑ b' : Fin (2 ^ nB), (u0 ^ (pop5 b'.1) * (1 - u0) ^ (nB - pop5 b'.1)) *
+        (if (b'.1 &&& (avail a).1) = x.1 then (1 : ℝ) else 0)) :
+    ∑ x : Fin (2 ^ nB), (P x : ℝ) *
+      siteReachProb W_B W_A u0 (V ∪ F) (O ∪ (decodeK sB x ∩ F))
+        (A_insp ∪ ((neighbors b₁ ∪ neighbors b₂).filter (fun a ↦ ∃ z ∈ F, a ∈ neighbors z))) T ≤
+    siteReachProb W_B W_A u0 V O A_insp T := by
+  set A_used := (neighbors b₁ ∪ neighbors b₂).filter (fun a ↦ ∃ z ∈ F, a ∈ neighbors z)
+  have hA_sub : A_used ⊆ W_A \ A_insp := fun a ha ↦
+    Finset.mem_sdiff.mpr ⟨Finset.union_subset hWA1 hWA2 (Finset.mem_filter.mp ha).1,
+      Finset.disjoint_left.mp hA_disj ha⟩
+  have hA_nbr : A_used ⊆ neighbors b₁ ∪ neighbors b₂ := fun a ha ↦ (Finset.mem_filter.mp ha).1
+  refine le_trans ?_ (siteReachProb_peel_pair hb₁O hb₂O hF_sub hA_sub hA_nbr)
+  have hsum_eq :
+      (∑ x : Fin (2 ^ nB), (P x : ℝ) *
+        siteReachProb W_B W_A u0 (V ∪ F) (O ∪ (decodeK sB x ∩ F)) (A_insp ∪ A_used) T) =
+      maskMean (Finset.univ.image sA) u0 (fun aA ↦
+        maskMean (Finset.univ.image sB) u0 (fun aB ↦
+          siteReachProb W_B W_A u0 (V ∪ F)
+            (O ∪ (((Finset.univ.image sB).filter (fun b' ↦ b' ∈ aB ∧ ∃ a ∈ aA, a ∈ neighbors b')) ∩ F))
+            (A_insp ∪ A_used) T)) := by
+    have hreach := maskMean_finK_reach hsA hsB hnA hnB avail havail
+      (fun x ↦ siteReachProb W_B W_A u0 (V ∪ F) (O ∪ (decodeK sB x ∩ F)) (A_insp ∪ A_used) T)
+    simp_rw [← hP] at hreach
+    rw [← hreach]
+    apply maskMean_congr; intro aA _
+    apply maskMean_congr; intro aB _
+    congr 1; congr 1; congr 1
+    rw [decodeK_encodeK (Finset.filter_subset _ _)]
+  rw [hsum_eq, maskMean_sub_embed hA_img]
+  apply maskMean_mono (p := u0I); intro aA haA
+  rw [maskMean_sub_embed hF_img]
+  apply maskMean_mono (p := u0I); intro aB _
+  apply siteReachProb_mono_O (u := u0I)
+  apply Finset.union_subset_union_right
+  intro z hz
+  simp only [Finset.mem_inter, Finset.mem_filter] at hz ⊢
+  obtain ⟨⟨_, hzB, a, haA_mem, haz⟩, hzF⟩ := hz
+  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (haA haA_mem)
+  have ha_used : sA i ∈ A_used := Finset.mem_filter.mpr ⟨hsA_nbr i, z, hzF, haz⟩
+  exact ⟨hzF, ⟨hzB, hzF⟩, sA i, ha_used, ⟨haA_mem, ha_used⟩, haz⟩
 
 /-- Reusable `starReachProb` single-site peel identity. -/
 theorem starReachProb_peel {W_B V O T : Finset Site} {b : Site} (hbO : b ∈ O) :
@@ -1201,7 +1462,7 @@ private theorem decodeK_dropBit {s5 : Fin 5 → Site} (_hs5 : Function.Injective
       intro j' hj'
       have h1 : ∀ (d : Fin 3) (m : Fin 32) (i : Fin 4),
           bitK (dropBit d.1 m) i = bitK m (dropFin d i) := by
-        intro d m i; fin_cases d <;> fin_cases m <;> fin_cases i <;> decide
+        decide
       rw [h1, hj']; exact hj
     refine ⟨⟨⟨if j.1 < drop.1 then j.1 else j.1 - 1, by split_ifs <;> omega⟩, ?_, ?_⟩, hzF⟩
     · apply hbit; apply Fin.ext; simp only [dropFin]; split_ifs <;> omega
@@ -1209,7 +1470,7 @@ private theorem decodeK_dropBit {s5 : Fin 5 → Site} (_hs5 : Function.Injective
   · rintro ⟨⟨i, hi, rfl⟩, hzF⟩
     have h1 : ∀ (d : Fin 3) (m : Fin 32) (i : Fin 4),
         bitK (dropBit d.1 m) i = bitK m (dropFin d i) := by
-      intro d m i; fin_cases d <;> fin_cases m <;> fin_cases i <;> decide
+      decide
     rw [h1] at hi
     exact ⟨⟨dropFin drop i, hi, rfl⟩, hzF⟩
 
@@ -1219,7 +1480,9 @@ private theorem step4_dom_core {sA : Fin 3 → Site} {s5 : Fin 5 → Site}
     (_havail : ∀ mA j, bitK (availS5 mA) j = true ↔ ∃ a ∈ decodeK sA mA, a ∈ neighbors (s5 j))
     (drop : Fin 3) (F : Finset Site)
     (hF_sub : F ⊆ Finset.univ.image s5) (hnd : s5 ⟨drop.1, by omega⟩ ∉ F)
-    (g h : Finset Site → ℝ) (hgh : ∀ Y X, Y ⊆ X → X ⊆ F → g Y ≤ h X) :
+    (g h : Finset Site → ℝ) (hg_nn : ∀ Y, Y ⊆ F → 0 ≤ g Y)
+    (hg_mono : ∀ Y₁ Y₂, Y₁ ⊆ Y₂ → Y₂ ⊆ F → g Y₁ ≤ g Y₂)
+    (hgh : ∀ Y X, Y ⊆ X → X ⊆ F → g Y ≤ h X) :
     maskMean F (1 - u0) g ≤
       ∑ x : Fin 32, (reachP5 x : ℝ) * h (decodeK s5 x ∩ F) := by
   have hF4 : F ⊆ Finset.univ.image (s5 ∘ dropFin drop) := by
@@ -1250,13 +1513,17 @@ private theorem step4_dom_core {sA : Fin 3 → Site} {s5 : Fin 5 → Site}
           simp only [Rat.cast_sum, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, Finset.sum_mul]
           apply Finset.sum_congr rfl; intro x _; split_ifs <;> ring
   rw [hR_eq]
-  have hmono : ∀ x y : Fin 16, bitSub y x = true →
-      g (decodeK (s5 ∘ dropFin drop) y ∩ F) ≤ h (decodeK (s5 ∘ dropFin drop) x ∩ F) := fun x y hxy ↦
-    hgh _ _ (Finset.inter_subset_inter_right ((decodeK_subset_iff hs4 y x).mpr hxy)) Finset.inter_subset_right
+  have hgnn : ∀ y : Fin 16, 0 ≤ g (decodeK (s5 ∘ dropFin drop) y ∩ F) := fun y ↦
+    hg_nn _ Finset.inter_subset_right
+  have hgmo : ∀ x y : Fin 16, bitSub y x = true →
+      g (decodeK (s5 ∘ dropFin drop) y ∩ F) ≤ g (decodeK (s5 ∘ dropFin drop) x ∩ F) := fun x y hxy ↦
+    hg_mono _ _ (Finset.inter_subset_inter_right ((decodeK_subset_iff hs4 y x).mpr hxy)) Finset.inter_subset_right
+  have hle : ∀ x : Fin 16, g (decodeK (s5 ∘ dropFin drop) x ∩ F) ≤ h (decodeK (s5 ∘ dropFin drop) x ∩ F) := fun x ↦
+    hgh _ _ Finset.Subset.rfl Finset.inter_subset_right
   fin_cases drop
-  · exact dom4_d0 _ _ hmono
-  · exact dom4_d1 _ _ hmono
-  · exact dom4_d2 _ _ hmono
+  · exact dom4_d0 _ _ hgnn hgmo hle
+  · exact dom4_d1 _ _ hgnn hgmo hle
+  · exact dom4_d2 _ _ hgnn hgmo hle
 
 /-- Mirror reversal on `Fin 5` and `Fin 3` (swapping `0 ↔ 4` and `1 ↔ 3` in `S5_rot`). -/
 private def rev5F (j : Fin 5) : Fin 5 := ⟨4 - j.1, by omega⟩
@@ -1275,7 +1542,7 @@ private theorem availS5_rev_iff (b : Site) (k : Fin 4) (mA : Fin 8) (j : Fin 5) 
     (fun i j ↦ by
       obtain ⟨bx, by_⟩ := b; fin_cases k <;> fin_cases i <;> fin_cases j <;>
         simp [A3_rot, S5_rot, rev3F, rev5F, shiftRot, rot90, neighbors, Prod.mk.injEq] <;> omega)
-    (by intro mA j; fin_cases k <;> fin_cases mA <;> fin_cases j <;> decide) mA j
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
 /-- Neighbor containment for `S5_rot`, `N2_o1_rot`, `N2_o3_rot`, `N2_d0_rot`, `N2_d4_rot`. -/
 private theorem S5_rot_nbr_in_A3 (b : Site) (k : Fin 4) (j : Fin 5) {a : Site}
@@ -1329,175 +1596,194 @@ private theorem shift_N2_nbr_in_A2 {b : Site} {k : Fin 4} {idx : Fin 5} {nA nB :
   obtain ⟨bx, by_⟩ := b; obtain ⟨ax, ay⟩ := a
   simp only [Prod.mk.injEq]; omega
 
-/-- Bitmask partition identity for `Fin 32` into `isUnexp` + 4 expanded buckets (`o1, o3, d0, d4`). -/
-private theorem sum_fin32_partition (f : Fin 32 → ℝ) :
-    ∑ y : Fin 32, f y =
-      (∑ y : Fin 32, if isUnexp y then f y else 0) +
-      (∑ yp : Fin 8, f (unprojO1 yp)) +
-      (∑ yp : Fin 8, f (unprojO3 yp)) +
-      (∑ yp : Fin 2, f (unprojD0 yp)) +
-      (∑ yp : Fin 2, f (unprojD4 yp)) := by
-  have hdisj : ∀ y : Fin 32,
-      f y = (if isUnexp y then f y else 0) +
-        (∑ yp : Fin 8, if unprojO1 yp = y then f y else 0) +
-        (∑ yp : Fin 8, if unprojO3 yp = y then f y else 0) +
-        (∑ yp : Fin 2, if unprojD0 yp = y then f y else 0) +
-        (∑ yp : Fin 2, if unprojD4 yp = y then f y else 0) := by
-    intro y
-    have hcnt : (if isUnexp y then (1 : ℝ) else 0) +
-        (∑ yp : Fin 8, if unprojO1 yp = y then (1 : ℝ) else 0) +
-        (∑ yp : Fin 8, if unprojO3 yp = y then (1 : ℝ) else 0) +
-        (∑ yp : Fin 2, if unprojD0 yp = y then (1 : ℝ) else 0) +
-        (∑ yp : Fin 2, if unprojD4 yp = y then (1 : ℝ) else 0) = 1 := by
-      have hnat : (if isUnexp y then 1 else 0) +
-          (∑ yp : Fin 8, if unprojO1 yp = y then 1 else 0) +
-          (∑ yp : Fin 8, if unprojO3 yp = y then 1 else 0) +
-          (∑ yp : Fin 2, if unprojD0 yp = y then 1 else 0) +
-          (∑ yp : Fin 2, if unprojD4 yp = y then 1 else 0) = 1 := by
-        fin_cases y <;> decide
-      have := congrArg (Nat.cast (R := ℝ)) hnat
-      simp only [Nat.cast_add, Nat.cast_sum, apply_ite (Nat.cast (R := ℝ)),
-        Nat.cast_one, Nat.cast_zero] at this
-      exact this
-    have hmul :
-        ((if isUnexp y then (1 : ℝ) else 0) +
-         (∑ yp : Fin 8, if unprojO1 yp = y then (1 : ℝ) else 0) +
-         (∑ yp : Fin 8, if unprojO3 yp = y then (1 : ℝ) else 0) +
-         (∑ yp : Fin 2, if unprojD0 yp = y then (1 : ℝ) else 0) +
-         (∑ yp : Fin 2, if unprojD4 yp = y then (1 : ℝ) else 0)) * f y =
-        (if isUnexp y then f y else 0) +
-        (∑ yp : Fin 8, if unprojO1 yp = y then f y else 0) +
-        (∑ yp : Fin 8, if unprojO3 yp = y then f y else 0) +
-        (∑ yp : Fin 2, if unprojD0 yp = y then f y else 0) +
-        (∑ yp : Fin 2, if unprojD4 yp = y then f y else 0) := by
-      simp only [add_mul, Finset.sum_mul]
-      congr 1; congr 1; congr 1; congr 1
-      · split_ifs <;> ring
-      · apply Finset.sum_congr rfl; intro yp _; split_ifs <;> ring
-      · apply Finset.sum_congr rfl; intro yp _; split_ifs <;> ring
-      · apply Finset.sum_congr rfl; intro yp _; split_ifs <;> ring
-      · apply Finset.sum_congr rfl; intro yp _; split_ifs <;> ring
-    rw [← hmul, hcnt, one_mul]
-  conv_lhs =>
-    arg 2; ext y; rw [hdisj y]
-  simp only [Finset.sum_add_distrib]
-  congr 1; congr 1; congr 1; congr 1
-  · rw [Finset.sum_comm]; apply Finset.sum_congr rfl; intro yp _; simp
-  · rw [Finset.sum_comm]; apply Finset.sum_congr rfl; intro yp _; simp
-  · rw [Finset.sum_comm]; apply Finset.sum_congr rfl; intro yp _; simp
-  · rw [Finset.sum_comm]; apply Finset.sum_congr rfl; intro yp _; simp
+/-- Pair second-step containment and A-neighbor containment at the origin for `(d0, o1)` and `(o3, d4)`. -/
+private theorem N2_pair_contain_origin :
+    ∀ k : Fin 4,
+      let w0 := shiftRot (0, 0) k (-2, 0)
+      let base := insert (0, 0) (starNbrs (0, 0)) ∪ insert w0 (starNbrs w0)
+      ((starNbrs (S5_rot (0, 0) k 0) ∪ starNbrs (S5_rot (0, 0) k 1)) \ base ⊆ Finset.univ.image (N2_d0o1_rot (0, 0) k)) ∧
+      ((starNbrs (S5_rot (0, 0) k 4) ∪ starNbrs (S5_rot (0, 0) k 3)) \ base ⊆ Finset.univ.image (N2_o3d4_rot (0, 0) k)) := by
+  decide +kernel
 
-/-- Subset relationships between `unproj*`, `unproj*_base`, `proj*`, and `decodeK (S5_rot b k)`. -/
-private theorem decode_unprojO1_mem (b : Site) (k : Fin 4) (yp : Fin 8) :
-    S5_rot b k 1 ∈ decodeK (S5_rot b k) (unprojO1 yp) := by
-  refine Finset.mem_image.mpr ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-  fin_cases yp <;> decide
+private theorem N2_pair_nbr_in_A2_origin :
+    ∀ k : Fin 4,
+      (∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) k 0) ∪ neighbors (S5_rot (0, 0) k 1),
+        a ∈ neighbors (N2_d0o1_rot (0, 0) k j) → a ∈ Finset.univ.image (A2_d0o1_rot (0, 0) k)) ∧
+      (∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) k 4) ∪ neighbors (S5_rot (0, 0) k 3),
+        a ∈ neighbors (N2_o3d4_rot (0, 0) k j) → a ∈ Finset.univ.image (A2_o3d4_rot (0, 0) k)) := by
+  decide +kernel
 
-private theorem decode_unprojO3_mem (b : Site) (k : Fin 4) (yp : Fin 8) :
-    S5_rot b k 3 ∈ decodeK (S5_rot b k) (unprojO3 yp) := by
-  refine Finset.mem_image.mpr ⟨3, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-  fin_cases yp <;> decide
+private theorem shift_N2_pair_contain {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5}
+    {N2 : Site → Fin 4 → Fin 5 → Site}
+    (hshift : ∀ j, N2 b k j = (b.1 + (N2 (0, 0) k j).1, b.2 + (N2 (0, 0) k j).2))
+    (horig : (starNbrs (S5_rot (0, 0) k idx₁) ∪ starNbrs (S5_rot (0, 0) k idx₂)) \
+      (insert (0, 0) (starNbrs (0, 0)) ∪
+        insert (shiftRot (0, 0) k (-2, 0)) (starNbrs (shiftRot (0, 0) k (-2, 0)))) ⊆
+      Finset.univ.image (N2 (0, 0) k)) :
+    (starNbrs (S5_rot b k idx₁) ∪ starNbrs (S5_rot b k idx₂)) \
+      (insert b (starNbrs b) ∪ insert (shiftRot b k (-2, 0)) (starNbrs (shiftRot b k (-2, 0)))) ⊆
+      Finset.univ.image (N2 b k) := by
+  intro z hz
+  rw [Finset.mem_sdiff] at hz
+  have hz1 : (z.1 - b.1, z.2 - b.2) ∈ starNbrs (S5_rot (0, 0) k idx₁) ∪ starNbrs (S5_rot (0, 0) k idx₂) := by
+    rcases Finset.mem_union.mp hz.1 with h1 | h2
+    · apply Finset.mem_union_left; rw [starNbrs_shift]
+      have hsub : (z.1 - b.1 - (S5_rot (0, 0) k idx₁).1, z.2 - b.2 - (S5_rot (0, 0) k idx₁).2) =
+          (z.1 - (S5_rot b k idx₁).1, z.2 - (S5_rot b k idx₁).2) := by simp [S5_rot, shiftRot]; omega
+      rw [hsub]; exact (starNbrs_shift _ _).mp h1
+    · apply Finset.mem_union_right; rw [starNbrs_shift]
+      have hsub : (z.1 - b.1 - (S5_rot (0, 0) k idx₂).1, z.2 - b.2 - (S5_rot (0, 0) k idx₂).2) =
+          (z.1 - (S5_rot b k idx₂).1, z.2 - (S5_rot b k idx₂).2) := by simp [S5_rot, shiftRot]; omega
+      rw [hsub]; exact (starNbrs_shift _ _).mp h2
+  have hz2 : (z.1 - b.1, z.2 - b.2) ∉
+      insert (0, 0) (starNbrs (0, 0)) ∪
+      insert (shiftRot (0, 0) k (-2, 0)) (starNbrs (shiftRot (0, 0) k (-2, 0))) := by
+    intro hm; apply hz.2
+    rcases Finset.mem_union.mp hm with h1 | h2
+    · apply Finset.mem_union_left
+      rcases Finset.mem_insert.mp h1 with hEq | hSt
+      · apply Finset.mem_insert.mpr; left; obtain ⟨bx, by_⟩ := b; obtain ⟨zx, zy⟩ := z
+        simp only [Prod.mk.injEq] at hEq ⊢; omega
+      · exact Finset.mem_insert_of_mem ((starNbrs_shift b z).mpr hSt)
+    · apply Finset.mem_union_right
+      rcases Finset.mem_insert.mp h2 with hEq | hSt
+      · apply Finset.mem_insert.mpr; left; obtain ⟨bx, by_⟩ := b; obtain ⟨zx, zy⟩ := z
+        simp only [shiftRot, Prod.mk.injEq] at hEq ⊢; omega
+      · apply Finset.mem_insert_of_mem; rw [starNbrs_shift]
+        have hsub : (z.1 - (shiftRot b k (-2, 0)).1, z.2 - (shiftRot b k (-2, 0)).2) =
+            (z.1 - b.1 - (shiftRot (0, 0) k (-2, 0)).1, z.2 - b.2 - (shiftRot (0, 0) k (-2, 0)).2) := by
+          simp [shiftRot]; omega
+        rw [hsub]; exact (starNbrs_shift _ _).mp hSt
+  obtain ⟨j, _, hj⟩ := Finset.mem_image.mp (horig (Finset.mem_sdiff.mpr ⟨hz1, hz2⟩))
+  refine Finset.mem_image.mpr ⟨j, Finset.mem_univ _, ?_⟩
+  rw [hshift j, hj]; obtain ⟨bx, by_⟩ := b; obtain ⟨zx, zy⟩ := z; simp only [Prod.mk.injEq]; omega
 
-private theorem decode_unprojD0_mem (b : Site) (k : Fin 4) (yp : Fin 2) :
-    S5_rot b k 0 ∈ decodeK (S5_rot b k) (unprojD0 yp) := by
-  refine Finset.mem_image.mpr ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-  fin_cases yp <;> decide
+private theorem shift_N2_pair_nbr_in_A2 {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5}
+    {sA : Site → Fin 4 → Fin 4 → Site} {sB : Site → Fin 4 → Fin 5 → Site}
+    (hA : ∀ i, sA b k i = (b.1 + (sA (0, 0) k i).1, b.2 + (sA (0, 0) k i).2))
+    (hB : ∀ j, sB b k j = (b.1 + (sB (0, 0) k j).1, b.2 + (sB (0, 0) k j).2))
+    (horig : ∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) k idx₁) ∪ neighbors (S5_rot (0, 0) k idx₂),
+      a ∈ neighbors (sB (0, 0) k j) → a ∈ Finset.univ.image (sA (0, 0) k))
+    (j : Fin 5) {a : Site}
+    (ha1 : a ∈ neighbors (S5_rot b k idx₁) ∪ neighbors (S5_rot b k idx₂)) (ha2 : a ∈ neighbors (sB b k j)) :
+    a ∈ Finset.univ.image (sA b k) := by
+  have ha1' : (a.1 - b.1, a.2 - b.2) ∈ neighbors (S5_rot (0, 0) k idx₁) ∪ neighbors (S5_rot (0, 0) k idx₂) := by
+    obtain ⟨bx, by_⟩ := b; obtain ⟨ax, ay⟩ := a
+    rcases Finset.mem_union.mp ha1 with h1 | h2
+    · apply Finset.mem_union_left
+      simp only [S5_rot, shiftRot, neighbors, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at h1 ⊢; omega
+    · apply Finset.mem_union_right
+      simp only [S5_rot, shiftRot, neighbors, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at h2 ⊢; omega
+  have ha2' : (a.1 - b.1, a.2 - b.2) ∈ neighbors (sB (0, 0) k j) := by
+    rw [hB j] at ha2; obtain ⟨bx, by_⟩ := b; obtain ⟨ax, ay⟩ := a
+    simp only [neighbors, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at ha2 ⊢; omega
+  obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (horig j _ ha1' ha2')
+  refine Finset.mem_image.mpr ⟨i, Finset.mem_univ _, ?_⟩
+  rw [hA i, hi]; obtain ⟨bx, by_⟩ := b; obtain ⟨ax, ay⟩ := a; simp only [Prod.mk.injEq]; omega
 
-private theorem decode_unprojD4_mem (b : Site) (k : Fin 4) (yp : Fin 2) :
-    S5_rot b k 4 ∈ decodeK (S5_rot b k) (unprojD4 yp) := by
-  refine Finset.mem_image.mpr ⟨4, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-  fin_cases yp <;> decide
+/-- Bitmask membership and `clearMask` erase helpers for `decodeK (S5_rot b rot)`. -/
+private theorem decodeK_mem_of_bit {b : Site} {k : Fin 4} {y : Fin 32} (j : Fin 5)
+    (hj : bitK y j = true) : S5_rot b k j ∈ decodeK (S5_rot b k) y :=
+  Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩, rfl⟩
 
-private theorem decode_unprojO1_erase (b : Site) (k : Fin 4) (yp : Fin 8) :
-    (decodeK (S5_rot b k) (unprojO1 yp)).erase (S5_rot b k 1) =
-      decodeK (S5_rot b k) (unprojO_base yp) := by
+private theorem decodeK_clearMask_single {b : Site} {k : Fin 4} (y : Fin 32) (j : Fin 5) :
+    (decodeK (S5_rot b k) y).erase (S5_rot b k j) = decodeK (S5_rot b k) (clearMask y (1 <<< j.1)) := by
+  ext z; simp only [Finset.mem_erase, decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+  have hbit : ∀ i : Fin 5, bitK (clearMask y (1 <<< j.1)) i = true ↔ i ≠ j ∧ bitK y i = true := by
+    intro i; revert y j i; decide
+  constructor
+  · rintro ⟨hne, i, hi, rfl⟩
+    refine ⟨i, (hbit i).mpr ⟨fun h ↦ hne (congrArg (S5_rot b k) h), hi⟩, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    obtain ⟨hne, hyi⟩ := (hbit i).mp hi
+    exact ⟨fun h ↦ hne (S5_rot_inj b k h), i, hyi, rfl⟩
+
+private theorem decodeK_clearMask_pair {b : Site} {k : Fin 4} (y : Fin 32) (j₁ j₂ : Fin 5) (m : ℕ)
+    (hm : ∀ i : Fin 5, bitK (clearMask y m) i = true ↔ i ≠ j₁ ∧ i ≠ j₂ ∧ bitK y i = true) :
+    ((decodeK (S5_rot b k) y).erase (S5_rot b k j₁)).erase (S5_rot b k j₂) =
+      decodeK (S5_rot b k) (clearMask y m) := by
   ext z; simp only [Finset.mem_erase, decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
-  · rintro ⟨hne, j, hj, rfl⟩
-    refine ⟨j, ?_, rfl⟩
-    have hj1 : j ≠ 1 := fun h ↦ hne (congrArg _ h)
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO1, unprojO_base]
-  · rintro ⟨j, hj, rfl⟩
-    have hj1 : j ≠ 1 := by fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO_base]
-    refine ⟨fun h ↦ hj1 (S5_rot_inj b k h), j, ?_, rfl⟩
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO1, unprojO_base]
+  · rintro ⟨hne2, hne1, i, hi, rfl⟩
+    exact ⟨i, (hm i).mpr ⟨fun h ↦ hne1 (congrArg (S5_rot b k) h), fun h ↦ hne2 (congrArg (S5_rot b k) h), hi⟩, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    obtain ⟨hne1, hne2, hyi⟩ := (hm i).mp hi
+    exact ⟨fun h ↦ hne2 (S5_rot_inj b k h), fun h ↦ hne1 (S5_rot_inj b k h), i, hyi, rfl⟩
 
-private theorem decode_unprojO3_erase (b : Site) (k : Fin 4) (yp : Fin 8) :
-    (decodeK (S5_rot b k) (unprojO3 yp)).erase (S5_rot b k 3) =
-      decodeK (S5_rot b k) (unprojO_base yp) := by
-  ext z; simp only [Finset.mem_erase, decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+private theorem decodeK_pair_partial_16 (b : Site) (k : Fin 4) :
+    decodeK (N2_d0o1_rot b k) ⟨16, by decide⟩ = decodeK (N2_o1_rot b k) ⟨4, by decide⟩ ∧
+    decodeK (N2_o3d4_rot b k) ⟨16, by decide⟩ = decodeK (N2_o3_rot b k) ⟨4, by decide⟩ := by
   constructor
-  · rintro ⟨hne, j, hj, rfl⟩
-    refine ⟨j, ?_, rfl⟩
-    have hj3 : j ≠ 3 := fun h ↦ hne (congrArg _ h)
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO3, unprojO_base]
-  · rintro ⟨j, hj, rfl⟩
-    have hj3 : j ≠ 3 := by fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO_base]
-    refine ⟨fun h ↦ hj3 (S5_rot_inj b k h), j, ?_, rfl⟩
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojO3, unprojO_base]
+  · ext z; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+      exact ⟨⟨2, by decide⟩, by decide, by simp [N2_d0o1_rot, N2_o1_rot]⟩
+    · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+      exact ⟨⟨4, by decide⟩, by decide, by simp [N2_d0o1_rot, N2_o1_rot]⟩
+  · ext z; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+      exact ⟨⟨2, by decide⟩, by decide, by simp [N2_o3d4_rot, N2_o3_rot]⟩
+    · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+      exact ⟨⟨4, by decide⟩, by decide, by simp [N2_o3d4_rot, N2_o3_rot]⟩
 
-private theorem decode_unprojD0_erase (b : Site) (k : Fin 4) (yp : Fin 2) :
-    (decodeK (S5_rot b k) (unprojD0 yp)).erase (S5_rot b k 0) =
-      decodeK (S5_rot b k) (unprojD_base yp) := by
-  ext z; simp only [Finset.mem_erase, decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨hne, j, hj, rfl⟩
-    refine ⟨j, ?_, rfl⟩
-    have hj0 : j ≠ 0 := fun h ↦ hne (congrArg _ h)
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD0, unprojD_base]
-  · rintro ⟨j, hj, rfl⟩
-    have hj0 : j ≠ 0 := by fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD_base]
-    refine ⟨fun h ↦ hj0 (S5_rot_inj b k h), j, ?_, rfl⟩
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD0, unprojD_base]
+private theorem decodeK_pair_partial_123 (b : Site) (k : Fin 4) (z : Fin 32) (hz : z.1 = 1 ∨ z.1 = 2 ∨ z.1 = 3) :
+    decodeK (N2_d0o1_rot b k) z = decodeK (N2_d0_rot b k) ⟨z.1, by omega⟩ ∧
+    decodeK (N2_o3d4_rot b k) z = decodeK (N2_d4_rot b k) ⟨z.1, by omega⟩ := by
+  rcases hz with h1 | h2 | h3
+  · have hz' : z = ⟨1, by decide⟩ := Fin.ext h1; subst hz'
+    constructor
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+  · have hz' : z = ⟨2, by decide⟩ := Fin.ext h2; subst hz'
+    constructor
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+  · have hz' : z = ⟨3, by decide⟩ := Fin.ext h3; subst hz'
+    constructor
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        · exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+        · exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        · exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+        · exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_d0o1_rot, N2_d0_rot]⟩
+    · ext w; simp only [decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        · exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+        · exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+      · rintro ⟨j, hj, rfl⟩; fin_cases j <;> simp [bitK] at hj
+        · exact ⟨⟨0, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
+        · exact ⟨⟨1, by decide⟩, by simp [bitK], by simp [N2_o3d4_rot, N2_d4_rot]⟩
 
-private theorem decode_unprojD4_erase (b : Site) (k : Fin 4) (yp : Fin 2) :
-    (decodeK (S5_rot b k) (unprojD4 yp)).erase (S5_rot b k 4) =
-      decodeK (S5_rot b k) (unprojD_base yp) := by
-  ext z; simp only [Finset.mem_erase, decodeK, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨hne, j, hj, rfl⟩
-    refine ⟨j, ?_, rfl⟩
-    have hj4 : j ≠ 4 := fun h ↦ hne (congrArg _ h)
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD4, unprojD_base]
-  · rintro ⟨j, hj, rfl⟩
-    have hj4 : j ≠ 4 := by fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD_base]
-    refine ⟨fun h ↦ hj4 (S5_rot_inj b k h), j, ?_, rfl⟩
-    fin_cases yp <;> fin_cases j <;> simp_all [bitK, unprojD4, unprojD_base]
+private theorem union_sdiff_pair (V' A B W : Finset Site) :
+    V' ∪ (((A ∪ B) ∩ W) \ V') = (V' ∪ ((B ∩ W) \ V')) ∪ ((A ∩ W) \ (V' ∪ ((B ∩ W) \ V'))) := by
+  ext z; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]; tauto
 
-private theorem bitSub_unprojO1 {yp xp : Fin 8} (h : bitSub yp xp = true) :
-    bitSub (unprojO1 yp) (unprojO1 xp) = true := by
-  revert yp xp h; decide
-
-private theorem bitSub_unprojO3 {yp xp : Fin 8} (h : bitSub yp xp = true) :
-    bitSub (unprojO3 yp) (unprojO3 xp) = true := by
-  revert yp xp h; decide
-
-private theorem bitSub_unprojD0 {yp xp : Fin 2} (h : bitSub yp xp = true) :
-    bitSub (unprojD0 yp) (unprojD0 xp) = true := by
-  revert yp xp h; decide
-
-private theorem bitSub_unprojD4 {yp xp : Fin 2} (h : bitSub yp xp = true) :
-    bitSub (unprojD4 yp) (unprojD4 xp) = true := by
-  revert yp xp h; decide
-
-private theorem bitSub_unprojO1_projO {x : Fin 32} (hx : (x.1 >>> 1) &&& 1 = 1) :
-    bitSub (unprojO1 (projO x)) x = true := by
-  revert x hx; decide
-
-private theorem bitSub_unprojO3_projO {x : Fin 32} (hx : (x.1 >>> 3) &&& 1 = 1) :
-    bitSub (unprojO3 (projO x)) x = true := by
-  revert x hx; decide
-
-private theorem bitSub_unprojD0_projD {x : Fin 32} (hx : x.1 &&& 1 = 1) :
-    bitSub (unprojD0 (projD x)) x = true := by
-  revert x hx; decide
-
-private theorem bitSub_unprojD4_projD {x : Fin 32} (hx : (x.1 >>> 4) &&& 1 = 1) :
-    bitSub (unprojD4 (projD x)) x = true := by
-  revert x hx; decide
-
-set_option maxHeartbeats 800000 in
-/-- **Core 2-Step Exploration Induction** at `u₀ = 1241 / 2000 = 0.6205`:
+set_option maxHeartbeats 1000000 in
+/-- **Core 2-Step Exploration Induction** at `u₀ = 6199 / 10000 = 0.6199`:
 for any valid exploration state `(U, V, O, A_insp)` with `T_star ⊆ T_site` buffered by 1 step,
 `starReachProb W_B (1 - u0) V O T_star ≤ siteReachProb W_B W_A u0 V O A_insp T_site`. -/
 theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
@@ -1805,114 +2091,452 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (A2_d4_mem_neighbors b rot)
             (fun j ↦ by simp [A2_d4_rot, shiftRot]) (fun j ↦ by simp [N2_d4_rot, shiftRot])
             (N2_contain_origin rot).2.2.2 (N2_nbr_in_A2_origin rot).2.2.2 (availD4_iff b rot) reachPd0_cast
-          -- Assemble LHS via sum_fin32_partition + apply twoStep_dom + hRHS_S5!
+          -- Pair expansion helper for `(idx₁, idx₂) ∈ {(0, 1), (4, 3)}`
+          have hexpand_pair_helper :
+              ∀ (idx₁ idx₂ : Fin 5)
+                (sA : Site → Fin 4 → Fin 4 → Site) (sB : Site → Fin 4 → Fin 5 → Site)
+                (Pv : Fin (2 ^ 5) → ℚ),
+                Function.Injective (sA b rot) → Function.Injective (sB b rot) →
+                (∀ i, sA b rot i ∈ neighbors (S5_rot b rot idx₁) ∪ neighbors (S5_rot b rot idx₂)) →
+                (∀ i, sA b rot i = (b.1 + (sA (0, 0) rot i).1, b.2 + (sA (0, 0) rot i).2)) →
+                (∀ j, sB b rot j = (b.1 + (sB (0, 0) rot j).1, b.2 + (sB (0, 0) rot j).2)) →
+                ((starNbrs (S5_rot (0, 0) rot idx₁) ∪ starNbrs (S5_rot (0, 0) rot idx₂)) \
+                  (insert (0, 0) (starNbrs (0, 0)) ∪
+                    insert (shiftRot (0, 0) rot (-2, 0)) (starNbrs (shiftRot (0, 0) rot (-2, 0)))) ⊆
+                  Finset.univ.image (sB (0, 0) rot)) →
+                (∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) rot idx₁) ∪ neighbors (S5_rot (0, 0) rot idx₂),
+                  a ∈ neighbors (sB (0, 0) rot j) → a ∈ Finset.univ.image (sA (0, 0) rot)) →
+                (∀ mA j, bitK (availDO mA) j = true ↔ ∃ a ∈ decodeK (sA b rot) mA, a ∈ neighbors (sB b rot j)) →
+                (∀ x, (Pv x : ℝ) = ∑ a : Fin (2 ^ 4), (u0 ^ (pop5 a.1) * (1 - u0) ^ (4 - pop5 a.1)) *
+                  ∑ m : Fin (2 ^ 5), (u0 ^ (pop5 m.1) * (1 - u0) ^ (5 - pop5 m.1)) *
+                    (if (m.1 &&& (availDO a).1) = x.1 then (1 : ℝ) else 0)) →
+                let v₁ := S5_rot b rot idx₁
+                let v₂ := S5_rot b rot idx₂
+                let F₁ := (starNbrs v₁ ∩ W_B) \ V'
+                let F₂ := (starNbrs v₂ ∩ W_B) \ V'
+                let Fp := ((starNbrs v₁ ∪ starNbrs v₂) ∩ W_B) \ V'
+                let Ap := (neighbors v₁ ∪ neighbors v₂).filter (fun a ↦ ∃ z ∈ Fp, a ∈ neighbors z)
+                (∀ O₁, v₁ ∈ O₁ → v₂ ∈ O₁ →
+                  starReachProb W_B (1 - u0) V' O₁ T_star =
+                    ∑ z : Fin (2 ^ 5), (targetQ 5 z : ℝ) *
+                      starReachProb W_B (1 - u0) (V' ∪ Fp) (O₁ ∪ (decodeK (sB b rot) z ∩ Fp)) T_star) ∧
+                (∀ O₁, v₁ ∈ O₁ → v₂ ∈ O₁ →
+                  ∑ zs : Fin (2 ^ 5), (Pv zs : ℝ) *
+                    siteReachProb W_B W_A u0 (V' ∪ Fp) (O₁ ∪ (decodeK (sB b rot) zs ∩ Fp)) (A_insp' ∪ Ap) T_site ≤
+                  siteReachProb W_B W_A u0 V' O₁ A_insp' T_site) ∧
+                (∀ Y X, v₁ ∈ Y → v₂ ∈ Y → Y ⊆ X → X ⊆ F → ∀ z zs : Fin 32, bitSub z zs = true →
+                  starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ (decodeK (sB b rot) z ∩ Fp)) T_star ≤
+                    siteReachProb W_B W_A u0 (V' ∪ Fp) (O ∪ X ∪ (decodeK (sB b rot) zs ∩ Fp)) (A_insp' ∪ Ap) T_site) ∧
+                (∀ Y, v₁ ∈ Y → v₂ ∈ Y →
+                  starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ (decodeK (sB b rot) 0 ∩ Fp)) T_star ≤
+                    starReachProb W_B (1 - u0) V' (O ∪ (Y.erase v₁).erase v₂) T_star) ∧
+                (∀ Y Z, Z ⊆ F₂ →
+                  starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ Z) T_star ≤
+                    starReachProb W_B (1 - u0) (V' ∪ F₂) (O ∪ Y.erase v₁ ∪ Z) T_star) ∧
+                (∀ Y Z, Z ⊆ F₁ →
+                  starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ Z) T_star ≤
+                    starReachProb W_B (1 - u0) (V' ∪ F₁) (O ∪ Y.erase v₂ ∪ Z) T_star) := by
+            intro idx₁ idx₂ sA sB Pv hsA_i hsB_i hsA_n hA_sh hB_sh horig_N horig_A hav hPv
+            set v₁ := S5_rot b rot idx₁
+            set v₂ := S5_rot b rot idx₂
+            set F₁ := (starNbrs v₁ ∩ W_B) \ V'
+            set F₂ := (starNbrs v₂ ∩ W_B) \ V'
+            set Fp := ((starNbrs v₁ ∪ starNbrs v₂) ∩ W_B) \ V'
+            set Ap := (neighbors v₁ ∪ neighbors v₂).filter (fun a ↦ ∃ z ∈ Fp, a ∈ neighbors z)
+            have hv₁F : v₁ ∈ F := hfull idx₁
+            have hv₂F : v₂ ∈ F := hfull idx₂
+            have hv₁W : v₁ ∈ W_B := (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv₁F).1).2
+            have hv₂W : v₂ ∈ W_B := (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv₂F).1).2
+            have hv₁nT : v₁ ∉ T_star := hT_buf b hbW hbnT v₁ (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv₁F).1).1
+            have hv₂nT : v₂ ∉ T_star := hT_buf b hbW hbnT v₂ (Finset.mem_inter.mp (Finset.mem_sdiff.mp hv₂F).1).1
+            have hFp_sub : Fp ⊆ W_B \ V' := fun z hz ↦
+              Finset.mem_sdiff.mpr ⟨(Finset.mem_inter.mp (Finset.mem_sdiff.mp hz).1).2, (Finset.mem_sdiff.mp hz).2⟩
+            have hFp_img : Fp ⊆ Finset.univ.image (sB b rot) := by
+              have hcont := shift_N2_pair_contain hB_sh horig_N
+              intro z hz; apply hcont; rw [Finset.mem_sdiff]
+              refine ⟨(Finset.mem_inter.mp (Finset.mem_sdiff.mp hz).1).1, ?_⟩
+              intro hm
+              have hzW : z ∈ W_B := (Finset.mem_inter.mp (Finset.mem_sdiff.mp hz).1).2
+              apply (Finset.mem_sdiff.mp hz).2
+              rcases Finset.mem_union.mp hm with h1 | h2
+              · rcases Finset.mem_insert.mp h1 with rfl | hsb
+                · exact Finset.mem_union_left F (hOV hbO)
+                · exact hV'_inv b (Finset.mem_insert_self b U) (Finset.mem_inter.mpr ⟨hsb, hzW⟩)
+              · rw [← hdiag] at h2
+                rcases Finset.mem_insert.mp h2 with rfl | hsw
+                · exact Finset.mem_union_left F (hOV (hUO hwU))
+                · exact Finset.mem_union_left F (hV w hwU (Finset.mem_inter.mpr ⟨hsw, hzW⟩))
+            have hAp_disj : Disjoint Ap A_insp' := by
+              rw [Finset.disjoint_left]; intro a haAp haI
+              obtain ⟨_, z, hzFp, haz⟩ := Finset.mem_filter.mp haAp
+              have hzW : z ∈ W_B := (Finset.mem_inter.mp (Finset.mem_sdiff.mp hzFp).1).2
+              have hznV' : z ∉ V' := (Finset.mem_sdiff.mp hzFp).2
+              obtain ⟨u, huU', hau⟩ := Finset.mem_biUnion.mp (hA'_inv haI)
+              by_cases hzu : z = u
+              · subst hzu
+                have huV' : z ∈ V' :=
+                  (Finset.insert_subset_iff.mp (Finset.insert_subset_iff.mpr
+                    ⟨Finset.mem_union_left F (hOV hbO), (hUO.trans hOV).trans Finset.subset_union_left⟩)) |>
+                    fun h ↦ Finset.mem_insert.mp huU' |>.elim (fun h1 ↦ h1 ▸ h.1) (fun h2 ↦ h.2 h2)
+                exact hznV' huV'
+              · exact hznV' (hV'_inv u huU' (Finset.mem_inter.mpr
+                  ⟨mem_starNbrs_iff.mpr ⟨hzu, a, hau, neighbors_symm'.mp haz⟩, hzW⟩))
+            have hAp_img : Ap ⊆ Finset.univ.image (sA b rot) := by
+              intro a ha
+              obtain ⟨hav, z, hzFp, haz⟩ := Finset.mem_filter.mp ha
+              obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (hFp_img hzFp)
+              exact shift_N2_pair_nbr_in_A2 hA_sh hB_sh horig_A j hav haz
+            have hV_eq1 : V' ∪ Fp = (V' ∪ F₂) ∪ ((starNbrs v₁ ∩ W_B) \ (V' ∪ F₂)) :=
+              union_sdiff_pair V' (starNbrs v₁) (starNbrs v₂) W_B
+            have hV_eq2 : V' ∪ Fp = (V' ∪ F₁) ∪ ((starNbrs v₂ ∩ W_B) \ (V' ∪ F₁)) := by
+              have hc : starNbrs v₁ ∪ starNbrs v₂ = starNbrs v₂ ∪ starNbrs v₁ := Finset.union_comm _ _
+              simpa only [Fp, hc] using union_sdiff_pair V' (starNbrs v₂) (starNbrs v₁) W_B
+            have hv₁nO : v₁ ∉ O := fun h ↦ (Finset.mem_sdiff.mp hv₁F).2 (hOV h)
+            have hv₂nO : v₂ ∉ O := fun h ↦ (Finset.mem_sdiff.mp hv₂F).2 (hOV h)
+            refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+            · intro O₁ hv₁O₁ hv₂O₁
+              rw [starReachProb_peel_pair hv₁O₁ hv₂O₁, maskMean_sub_embed hFp_img, maskMean_finK_targetQ hsB_i (by omega)]
+            · intro O₁ hv₁O₁ hv₂O₁
+              exact siteReachProb_peel_pair_template hsA_i hsB_i (by omega) (by omega) hv₁O₁ hv₂O₁
+                hFp_sub hFp_img hAp_disj (hWA v₁ hv₁W) (hWA v₂ hv₂W) hsA_n hAp_img
+                availDO hav Pv hPv
+            · intro Y X hv₁Y hv₂Y hYX hXF z zs hzzs
+              set U'' := insert v₁ (insert v₂ U')
+              set V'' := V' ∪ Fp
+              set O'' := O ∪ X ∪ (decodeK (sB b rot) zs ∩ Fp)
+              set A'' := A_insp' ∪ Ap
+              refine le_trans (starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+                (Finset.union_subset_union_right hYX)
+                (Finset.inter_subset_inter_right ((decodeK_subset_iff hsB_i z zs).mpr hzzs)))) ?_
+              apply ih U'' V'' O'' A''
+              · exact le_trans (Finset.card_le_card (Finset.sdiff_subset_sdiff Finset.Subset.rfl
+                  (Finset.subset_insert v₂ U' |>.trans (Finset.subset_insert v₁ _)))) hk'
+              · intro u hu
+                rcases Finset.mem_insert.mp hu with rfl | hu2
+                · exact Finset.mem_union_left _ (Finset.mem_union_right _ (hYX hv₁Y))
+                · rcases Finset.mem_insert.mp hu2 with rfl | hu'
+                  · exact Finset.mem_union_left _ (Finset.mem_union_right _ (hYX hv₂Y))
+                  · rcases Finset.mem_insert.mp hu' with rfl | huU
+                    · exact Finset.mem_union_left _ (Finset.mem_union_left _ hbO)
+                    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (hUO huU))
+              · exact Finset.union_subset
+                  (Finset.union_subset (hOV.trans Finset.subset_union_left) (hXF.trans Finset.subset_union_right)
+                    |>.trans Finset.subset_union_left)
+                  (Finset.inter_subset_right.trans Finset.subset_union_right)
+              · exact Finset.union_subset hV'_W (hFp_sub.trans Finset.sdiff_subset)
+              · intro u hu z' hz'
+                rcases Finset.mem_insert.mp hu with rfl | hu2
+                · by_cases hz'V' : z' ∈ V'
+                  · exact Finset.mem_union_left _ hz'V'
+                  · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr
+                      ⟨Finset.mem_inter.mpr ⟨Finset.mem_union_left _ (Finset.mem_inter.mp hz').1, (Finset.mem_inter.mp hz').2⟩, hz'V'⟩)
+                · rcases Finset.mem_insert.mp hu2 with rfl | hu'
+                  · by_cases hz'V' : z' ∈ V'
+                    · exact Finset.mem_union_left _ hz'V'
+                    · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr
+                        ⟨Finset.mem_inter.mpr ⟨Finset.mem_union_right _ (Finset.mem_inter.mp hz').1, (Finset.mem_inter.mp hz').2⟩, hz'V'⟩)
+                  · exact Finset.mem_union_left _ (hV'_inv u hu' hz')
+              · exact Finset.union_subset
+                  (hA'_inv.trans (Finset.biUnion_subset_biUnion_of_subset_left _
+                    (Finset.subset_insert v₂ U' |>.trans (Finset.subset_insert v₁ _))))
+                  (fun a ha ↦ by
+                    rcases Finset.mem_union.mp (Finset.mem_filter.mp ha).1 with ha1 | ha2
+                    · exact Finset.mem_biUnion.mpr ⟨v₁, Finset.mem_insert_self v₁ _, ha1⟩
+                    · exact Finset.mem_biUnion.mpr ⟨v₂, Finset.mem_insert_of_mem (Finset.mem_insert_self v₂ _), ha2⟩)
+              · intro c hc
+                obtain ⟨hcO'', hcnU''⟩ := Finset.mem_sdiff.mp hc
+                rcases Finset.mem_union.mp hcO'' with hcOX | hcZ
+                · rcases Finset.mem_union.mp hcOX with hcO | hcX
+                  · have hcnU : c ∉ U := fun h ↦ hcnU'' (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h)))
+                    obtain ⟨w', hw'U, hw'c⟩ := hpar c (Finset.mem_sdiff.mpr ⟨hcO, hcnU⟩)
+                    exact ⟨w', Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hw'U)), hw'c⟩
+                  · exact ⟨b, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self b U)),
+                      starNbrs_symm (Finset.mem_inter.mp (Finset.mem_sdiff.mp (hXF hcX)).1).1⟩
+                · have hcFp := (Finset.mem_inter.mp hcZ).2
+                  rcases Finset.mem_union.mp (Finset.mem_inter.mp (Finset.mem_sdiff.mp hcFp).1).1 with hc1 | hc2
+                  · exact ⟨v₁, Finset.mem_insert_self v₁ _, starNbrs_symm hc1⟩
+                  · exact ⟨v₂, Finset.mem_insert_of_mem (Finset.mem_insert_self v₂ _), starNbrs_symm hc2⟩
+            · intro Y _ _
+              have h0 : decodeK (sB b rot) 0 = ∅ := by
+                ext z; simp [decodeK, bitK]
+              rw [h0, Finset.empty_inter, Finset.union_empty, hV_eq1]
+              refine le_trans (starReachProb_dead_end_collapse (q := σ u0I) (v := v₁) hv₁nT) ?_
+              have hsub1 : (O ∪ Y).erase v₁ ⊆ O ∪ Y.erase v₁ := by
+                intro z hz; obtain ⟨hne, hOY⟩ := Finset.mem_erase.mp hz
+                rcases Finset.mem_union.mp hOY with hO | hY
+                · exact Finset.mem_union_left _ hO
+                · exact Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hne, hY⟩)
+              refine le_trans (starReachProb_mono_O (q := σ u0I) hsub1) ?_
+              refine le_trans (starReachProb_dead_end_collapse (q := σ u0I) (v := v₂) hv₂nT) ?_
+              apply starReachProb_mono_O (q := σ u0I)
+              intro z hz; obtain ⟨hne, hOY⟩ := Finset.mem_erase.mp hz
+              rcases Finset.mem_union.mp hOY with hO | hY
+              · exact Finset.mem_union_left _ hO
+              · exact Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hne, hY⟩)
+            · intro Y Z hZF2
+              rw [hV_eq1]
+              refine le_trans (starReachProb_dead_end_collapse (q := σ u0I) (v := v₁) hv₁nT) ?_
+              apply starReachProb_mono_O (q := σ u0I)
+              intro z hz; obtain ⟨hne, hOYZ⟩ := Finset.mem_erase.mp hz
+              rcases Finset.mem_union.mp hOYZ with hOY | hZ
+              · rcases Finset.mem_union.mp hOY with hO | hY
+                · exact Finset.mem_union_left _ (Finset.mem_union_left _ hO)
+                · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hne, hY⟩))
+              · exact Finset.mem_union_right _ hZ
+            · intro Y Z hZF1
+              rw [hV_eq2]
+              refine le_trans (starReachProb_dead_end_collapse (q := σ u0I) (v := v₂) hv₂nT) ?_
+              apply starReachProb_mono_O (q := σ u0I)
+              intro z hz; obtain ⟨hne, hOYZ⟩ := Finset.mem_erase.mp hz
+              rcases Finset.mem_union.mp hOYZ with hOY | hZ
+              · rcases Finset.mem_union.mp hOY with hO | hY
+                · exact Finset.mem_union_left _ (Finset.mem_union_left _ hO)
+                · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hne, hY⟩))
+              · exact Finset.mem_union_right _ hZ
+          have hdo := hexpand_pair_helper 0 1 A2_d0o1_rot N2_d0o1_rot reachPdo
+            (A2_d0o1_rot_inj b rot) (N2_d0o1_rot_inj b rot)
+            (A2_d0o1_mem_neighbors b rot)
+            (fun i ↦ by simp [A2_d0o1_rot, shiftRot]) (fun j ↦ by simp [N2_d0o1_rot, shiftRot])
+            (N2_pair_contain_origin rot).1 (N2_pair_nbr_in_A2_origin rot).1 (availDO_iff b rot) reachPdo_cast
+          have ho3d4 := hexpand_pair_helper 4 3 A2_o3d4_rot N2_o3d4_rot reachPdo
+            (A2_o3d4_rot_inj b rot) (N2_o3d4_rot_inj b rot)
+            (A2_o3d4_mem_neighbors b rot)
+            (fun i ↦ by simp [A2_o3d4_rot, shiftRot]) (fun j ↦ by simp [N2_o3d4_rot, shiftRot])
+            (N2_pair_contain_origin rot).2 (N2_pair_nbr_in_A2_origin rot).2 (availO3D4_iff b rot) reachPdo_cast
+          -- Assemble LHS and apply 6-bucket `twoStep_dom` + `hRHS_S5`!
           rw [hLHS]
           change maskMean F (1 - u0) (fun aF ↦ starReachProb W_B (1 - u0) V' (O ∪ aF) T_star) ≤ _
           rw [hFeq, maskMean_finK_targetQ (S5_rot_inj b rot) (by omega)]
-          change (∑ y : Fin 32, (targetQ 5 y : ℝ) * starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) y) T_star) ≤ _
-          rw [sum_fin32_partition]
           have hdec_sub : ∀ m : Fin 32, decodeK (S5_rot b rot) m ⊆ F := fun m z hz ↦ by
             rw [hFeq]; obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hz
             exact Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩
           have hdec_inter : ∀ m : Fin 32, decodeK (S5_rot b rot) m ∩ F = decodeK (S5_rot b rot) m :=
             fun m ↦ Finset.inter_eq_left.mpr (hdec_sub m)
-          -- Rewrite each of the 4 expanded sums on LHS using ho1.1, ho3.1, hd0.1, hd4.1
-          have hL_o1 : (∑ yp : Fin 8, (targetQ 5 (unprojO1 yp) : ℝ) *
-              starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) (unprojO1 yp)) T_star) =
-              ∑ yp : Fin 8, ∑ z : Fin 8, (targetQ 5 (unprojO1 yp) : ℝ) * (targetQ 3 z : ℝ) *
-                starReachProb W_B (1 - u0) (V' ∪ ((starNbrs (S5_rot b rot 1) ∩ W_B) \ V'))
-                  (O ∪ decodeK (S5_rot b rot) (unprojO1 yp) ∪
-                    (decodeK (N2_o1_rot b rot) z ∩ ((starNbrs (S5_rot b rot 1) ∩ W_B) \ V'))) T_star := by
-            apply Finset.sum_congr rfl; intro yp _
-            rw [ho1.1 _ (Finset.mem_union_right O (decode_unprojO1_mem b rot yp))
-              (Finset.union_subset (hOV.trans Finset.subset_union_left)
-                ((hdec_sub _).trans Finset.subset_union_right)), Finset.mul_sum]
-            apply Finset.sum_congr rfl; intro z _; ring
-          have hL_o3 : (∑ yp : Fin 8, (targetQ 5 (unprojO3 yp) : ℝ) *
-              starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) (unprojO3 yp)) T_star) =
-              ∑ yp : Fin 8, ∑ z : Fin 8, (targetQ 5 (unprojO3 yp) : ℝ) * (targetQ 3 z : ℝ) *
-                starReachProb W_B (1 - u0) (V' ∪ ((starNbrs (S5_rot b rot 3) ∩ W_B) \ V'))
-                  (O ∪ decodeK (S5_rot b rot) (unprojO3 yp) ∪
-                    (decodeK (N2_o3_rot b rot) z ∩ ((starNbrs (S5_rot b rot 3) ∩ W_B) \ V'))) T_star := by
-            apply Finset.sum_congr rfl; intro yp _
-            rw [ho3.1 _ (Finset.mem_union_right O (decode_unprojO3_mem b rot yp))
-              (Finset.union_subset (hOV.trans Finset.subset_union_left)
-                ((hdec_sub _).trans Finset.subset_union_right)), Finset.mul_sum]
-            apply Finset.sum_congr rfl; intro z _; ring
-          have hL_d0 : (∑ yp : Fin 2, (targetQ 5 (unprojD0 yp) : ℝ) *
-              starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) (unprojD0 yp)) T_star) =
-              ∑ yp : Fin 2, ∑ z : Fin 16, (targetQ 5 (unprojD0 yp) : ℝ) * (targetQ 4 z : ℝ) *
-                starReachProb W_B (1 - u0) (V' ∪ ((starNbrs (S5_rot b rot 0) ∩ W_B) \ V'))
-                  (O ∪ decodeK (S5_rot b rot) (unprojD0 yp) ∪
-                    (decodeK (N2_d0_rot b rot) z ∩ ((starNbrs (S5_rot b rot 0) ∩ W_B) \ V'))) T_star := by
-            apply Finset.sum_congr rfl; intro yp _
-            rw [hd0.1 _ (Finset.mem_union_right O (decode_unprojD0_mem b rot yp))
-              (Finset.union_subset (hOV.trans Finset.subset_union_left)
-                ((hdec_sub _).trans Finset.subset_union_right)), Finset.mul_sum]
-            apply Finset.sum_congr rfl; intro z _; ring
-          have hL_d4 : (∑ yp : Fin 2, (targetQ 5 (unprojD4 yp) : ℝ) *
-              starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) (unprojD4 yp)) T_star) =
-              ∑ yp : Fin 2, ∑ z : Fin 16, (targetQ 5 (unprojD4 yp) : ℝ) * (targetQ 4 z : ℝ) *
-                starReachProb W_B (1 - u0) (V' ∪ ((starNbrs (S5_rot b rot 4) ∩ W_B) \ V'))
-                  (O ∪ decodeK (S5_rot b rot) (unprojD4 yp) ∪
-                    (decodeK (N2_d4_rot b rot) z ∩ ((starNbrs (S5_rot b rot 4) ∩ W_B) \ V'))) T_star := by
-            apply Finset.sum_congr rfl; intro yp _
-            rw [hd4.1 _ (Finset.mem_union_right O (decode_unprojD4_mem b rot yp))
-              (Finset.union_subset (hOV.trans Finset.subset_union_left)
-                ((hdec_sub _).trans Finset.subset_union_right)), Finset.mul_sum]
-            apply Finset.sum_congr rfl; intro z _; ring
-          rw [hL_o1, hL_o3, hL_d0, hL_d4]
           refine le_trans ?_ (by simpa only [hdec_inter] using hRHS_S5)
-          apply twoStep_dom
-          · intro x y hxy
-            exact hIH_un _ _ ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy) (hdec_sub x)
-          · intro xp zs yp z h1 h2
-            exact ho1.2.2.1 _ _ (decode_unprojO1_mem b rot yp)
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojO1 h1)) (hdec_sub _) z zs h2
-          · intro xp zs yp z h1 h2
-            exact ho3.2.2.1 _ _ (decode_unprojO3_mem b rot yp)
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojO3 h1)) (hdec_sub _) z zs h2
-          · intro xp zs yp z h1 h2
-            exact hd0.2.2.1 _ _ (decode_unprojD0_mem b rot yp)
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojD0 h1)) (hdec_sub _) z zs h2
-          · intro xp zs yp z h1 h2
-            exact hd4.2.2.1 _ _ (decode_unprojD4_mem b rot yp)
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojD4 h1)) (hdec_sub _) z zs h2
-          · intro yp; rw [← decode_unprojO1_erase b rot yp]
-            exact ho1.2.2.2 _ (decode_unprojO1_mem b rot yp)
-          · intro yp; rw [← decode_unprojO3_erase b rot yp]
-            exact ho3.2.2.2 _ (decode_unprojO3_mem b rot yp)
-          · intro yp; rw [← decode_unprojD0_erase b rot yp]
-            exact hd0.2.2.2 _ (decode_unprojD0_mem b rot yp)
-          · intro yp; rw [← decode_unprojD4_erase b rot yp]
-            exact hd4.2.2.2 _ (decode_unprojD4_mem b rot yp)
-          · intro x hx
-            refine le_trans (ho1.2.1 _ (Finset.mem_union_right O (decode_unprojO1_mem b rot (projO x)))) ?_
-            exact siteReachProb_mono_O (u := u0I) (Finset.union_subset_union_right
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojO1_projO hx)))
-          · intro x hx
-            refine le_trans (ho3.2.1 _ (Finset.mem_union_right O (decode_unprojO3_mem b rot (projO x)))) ?_
-            exact siteReachProb_mono_O (u := u0I) (Finset.union_subset_union_right
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojO3_projO hx)))
-          · intro x hx
-            refine le_trans (hd0.2.1 _ (Finset.mem_union_right O (decode_unprojD0_mem b rot (projD x)))) ?_
-            exact siteReachProb_mono_O (u := u0I) (Finset.union_subset_union_right
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojD0_projD hx)))
-          · intro x hx
-            refine le_trans (hd4.2.1 _ (Finset.mem_union_right O (decode_unprojD4_mem b rot (projD x)))) ?_
-            exact siteReachProb_mono_O (u := u0I) (Finset.union_subset_union_right
-              ((decodeK_subset_iff (S5_rot_inj b rot) _ _).mpr (bitSub_unprojD4_projD hx)))
+          -- Bit-membership helpers
+          have hmem_o1 : ∀ y : Fin 32, (y.1 &&& 2) = 2 → S5_rot b rot 1 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ decodeK_mem_of_bit 1 (by revert y hy; decide)
+          have hmem_o3 : ∀ y : Fin 32, (y.1 &&& 8) = 8 → S5_rot b rot 3 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ decodeK_mem_of_bit 3 (by revert y hy; decide)
+          have hmem_d0 : ∀ y : Fin 32, (y.1 &&& 1) = 1 → S5_rot b rot 0 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ decodeK_mem_of_bit 0 (by revert y hy; decide)
+          have hmem_d4 : ∀ y : Fin 32, (y.1 &&& 16) = 16 → S5_rot b rot 4 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ decodeK_mem_of_bit 4 (by revert y hy; decide)
+          have hmem_do : ∀ y : Fin 32, (y.1 &&& 3) = 3 →
+              S5_rot b rot 0 ∈ decodeK (S5_rot b rot) y ∧ S5_rot b rot 1 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ ⟨decodeK_mem_of_bit 0 (by revert y hy; decide), decodeK_mem_of_bit 1 (by revert y hy; decide)⟩
+          have hmem_o3d4 : ∀ y : Fin 32, (y.1 &&& 24) = 24 →
+              S5_rot b rot 4 ∈ decodeK (S5_rot b rot) y ∧ S5_rot b rot 3 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ ⟨decodeK_mem_of_bit 4 (by revert y hy; decide), decodeK_mem_of_bit 3 (by revert y hy; decide)⟩
+          -- Define the 7 pairs of LHS/RHS functions on Fin 32 (and Fin 32 × Fin M)
+          let Fo1 := (starNbrs (S5_rot b rot 1) ∩ W_B) \ V'
+          let Fo3 := (starNbrs (S5_rot b rot 3) ∩ W_B) \ V'
+          let Fd0 := (starNbrs (S5_rot b rot 0) ∩ W_B) \ V'
+          let Fd4 := (starNbrs (S5_rot b rot 4) ∩ W_B) \ V'
+          let Fdo := ((starNbrs (S5_rot b rot 0) ∪ starNbrs (S5_rot b rot 1)) ∩ W_B) \ V'
+          let Fo3d4 := ((starNbrs (S5_rot b rot 4) ∪ starNbrs (S5_rot b rot 3)) ∩ W_B) \ V'
+          let Ao1 := (neighbors (S5_rot b rot 1)).filter (fun a ↦ ∃ z ∈ Fo1, a ∈ neighbors z)
+          let Ao3 := (neighbors (S5_rot b rot 3)).filter (fun a ↦ ∃ z ∈ Fo3, a ∈ neighbors z)
+          let Ad0 := (neighbors (S5_rot b rot 0)).filter (fun a ↦ ∃ z ∈ Fd0, a ∈ neighbors z)
+          let Ad4 := (neighbors (S5_rot b rot 4)).filter (fun a ↦ ∃ z ∈ Fd4, a ∈ neighbors z)
+          let Ado := (neighbors (S5_rot b rot 0) ∪ neighbors (S5_rot b rot 1)).filter (fun a ↦ ∃ z ∈ Fdo, a ∈ neighbors z)
+          let Ao3d4 := (neighbors (S5_rot b rot 4) ∪ neighbors (S5_rot b rot 3)).filter (fun a ↦ ∃ z ∈ Fo3d4, a ∈ neighbors z)
+          exact twoStep_dom
+            (fun y ↦ starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) y) T_star)
+            (fun x ↦ siteReachProb W_B W_A u0 V' (O ∪ decodeK (S5_rot b rot) x) A_insp' T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo1) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o1_rot b rot) z ∩ Fo1)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo1) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o1_rot b rot) z ∩ Fo1)) (A_insp' ∪ Ao1) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo3) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o3_rot b rot) z ∩ Fo3)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo3) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o3_rot b rot) z ∩ Fo3)) (A_insp' ∪ Ao3) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fd0) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_d0_rot b rot) z ∩ Fd0)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fd0) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_d0_rot b rot) z ∩ Fd0)) (A_insp' ∪ Ad0) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fd4) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_d4_rot b rot) z ∩ Fd4)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fd4) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_d4_rot b rot) z ∩ Fd4)) (A_insp' ∪ Ad4) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fdo) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_d0o1_rot b rot) z ∩ Fdo)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fdo) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_d0o1_rot b rot) z ∩ Fdo)) (A_insp' ∪ Ado) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo3d4) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o3d4_rot b rot) z ∩ Fo3d4)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo3d4) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o3d4_rot b rot) z ∩ Fo3d4)) (A_insp' ∪ Ao3d4) T_site)
+            -- Nonnegativity (7)
+            (fun _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            -- Monotonicity of g* (7)
+            (fun x y hxy ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy)))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o1_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o3_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_d0_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_d4_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_d0o1_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o3d4_rot_inj b rot) zy zx).mpr hz))))
+            -- Pointwise g* ≤ h* (7)
+            (fun x ↦ hIH_un _ _ Finset.Subset.rfl (hdec_sub x))
+            (fun x z hx ↦ ho1.2.2.1 _ _ (hmem_o1 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ ho3.2.2.1 _ _ (hmem_o3 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ hd0.2.2.1 _ _ (hmem_d0 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ hd4.2.2.1 _ _ (hmem_d4 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ hdo.2.2.1 _ _ (hmem_do x hx).1 (hmem_do x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ ho3d4.2.2.1 _ _ (hmem_o3d4 x hx).1 (hmem_o3d4 x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            -- LHS peel equalities (6)
+            (fun y hy ↦ ho1.1 _ (Finset.mem_union_right O (hmem_o1 y hy))
+              (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
+            (fun y hy ↦ ho3.1 _ (Finset.mem_union_right O (hmem_o3 y hy))
+              (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
+            (fun y hy ↦ hd0.1 _ (Finset.mem_union_right O (hmem_d0 y hy))
+              (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
+            (fun y hy ↦ hd4.1 _ (Finset.mem_union_right O (hmem_d4 y hy))
+              (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
+            (fun y hy ↦ hdo.1 _ (Finset.mem_union_right O (hmem_do y hy).1) (Finset.mem_union_right O (hmem_do y hy).2))
+            (fun y hy ↦ ho3d4.1 _ (Finset.mem_union_right O (hmem_o3d4 y hy).1) (Finset.mem_union_right O (hmem_o3d4 y hy).2))
+            -- RHS peel inequalities (6)
+            (fun x hx ↦ ho1.2.1 _ (Finset.mem_union_right O (hmem_o1 x hx)))
+            (fun x hx ↦ ho3.2.1 _ (Finset.mem_union_right O (hmem_o3 x hx)))
+            (fun x hx ↦ hd0.2.1 _ (Finset.mem_union_right O (hmem_d0 x hx)))
+            (fun x hx ↦ hd4.2.1 _ (Finset.mem_union_right O (hmem_d4 x hx)))
+            (fun x hx ↦ hdo.2.1 _ (Finset.mem_union_right O (hmem_do x hx).1) (Finset.mem_union_right O (hmem_do x hx).2))
+            (fun x hx ↦ ho3d4.2.1 _ (Finset.mem_union_right O (hmem_o3d4 x hx).1) (Finset.mem_union_right O (hmem_o3d4 x hx).2))
+            -- Full dead-end collapses z = 0 (6)
+            (fun y hy ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 1) = decodeK (S5_rot b rot) (clearMask y 2) := decodeK_clearMask_single (b := b) (k := rot) y 1
+              rw [← hcl]; exact ho1.2.2.2 _ (hmem_o1 y hy))
+            (fun y hy ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 3) = decodeK (S5_rot b rot) (clearMask y 8) := decodeK_clearMask_single (b := b) (k := rot) y 3
+              rw [← hcl]; exact ho3.2.2.2 _ (hmem_o3 y hy))
+            (fun y hy ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 0) = decodeK (S5_rot b rot) (clearMask y 1) := decodeK_clearMask_single (b := b) (k := rot) y 0
+              rw [← hcl]; exact hd0.2.2.2 _ (hmem_d0 y hy))
+            (fun y hy ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 4) = decodeK (S5_rot b rot) (clearMask y 16) := decodeK_clearMask_single (b := b) (k := rot) y 4
+              rw [← hcl]; exact hd4.2.2.2 _ (hmem_d4 y hy))
+            (fun y hy ↦ by
+              have hcl := decodeK_clearMask_pair (b := b) (k := rot) y 0 1 3 (fun i ↦ by revert y i; decide)
+              rw [← hcl]; exact hdo.2.2.2.1 _ (hmem_do y hy).1 (hmem_do y hy).2)
+            (fun y hy ↦ by
+              have hcl := decodeK_clearMask_pair (b := b) (k := rot) y 4 3 24 (fun i ↦ by revert y i; decide)
+              rw [← hcl]; exact ho3d4.2.2.2.1 _ (hmem_o3d4 y hy).1 (hmem_o3d4 y hy).2)
+            -- Partial dead-end collapses (4)
+            (fun y _ ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 0) = decodeK (S5_rot b rot) (clearMask y 1) := decodeK_clearMask_single (b := b) (k := rot) y 0
+              have hzeq := (decodeK_pair_partial_16 b rot).1
+              have hsubZ : decodeK (N2_d0o1_rot b rot) ⟨16, by decide⟩ ∩ Fdo =
+                  decodeK (N2_o1_rot b rot) ⟨4, by decide⟩ ∩ Fo1 := by
+                rw [hzeq]; ext z; simp only [Finset.mem_inter, Fdo, Fo1, Finset.mem_sdiff, Finset.mem_union]
+                constructor
+                · rintro ⟨hz, ⟨_, hzW⟩, hznV'⟩
+                  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hz
+                  have hj2 : j = ⟨2, by decide⟩ := by fin_cases j <;> simp [bitK] at hj ⊢
+                  subst hj2
+                  have hst : N2_o1_rot b rot ⟨2, by decide⟩ ∈ starNbrs (S5_rot b rot 1) := by
+                    rw [starNbrs_shift]
+                    have hsh : ((N2_o1_rot b rot ⟨2, by decide⟩).1 - (S5_rot b rot 1).1,
+                        (N2_o1_rot b rot ⟨2, by decide⟩).2 - (S5_rot b rot 1).2) =
+                        ((N2_o1_rot (0, 0) rot ⟨2, by decide⟩).1 - (S5_rot (0, 0) rot 1).1,
+                         (N2_o1_rot (0, 0) rot ⟨2, by decide⟩).2 - (S5_rot (0, 0) rot 1).2) := by
+                      simp [N2_o1_rot, S5_rot, shiftRot]
+                    rw [hsh]
+                    exact (by decide : ∀ r : Fin 4, ((N2_o1_rot (0, 0) r ⟨2, by decide⟩).1 - (S5_rot (0, 0) r 1).1, (N2_o1_rot (0, 0) r ⟨2, by decide⟩).2 - (S5_rot (0, 0) r 1).2) ∈ starNbrs (0, 0)) rot
+                  exact ⟨hz, ⟨hst, hzW⟩, hznV'⟩
+                · rintro ⟨hz, ⟨hst, hzW⟩, hznV'⟩
+                  exact ⟨hz, ⟨Or.inr hst, hzW⟩, hznV'⟩
+              rw [← hcl, hsubZ]
+              exact hdo.2.2.2.2.1 _ _ Finset.inter_subset_right)
+            (fun y _ z hz ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 1) = decodeK (S5_rot b rot) (clearMask y 2) := decodeK_clearMask_single (b := b) (k := rot) y 1
+              have hzeq := (decodeK_pair_partial_123 b rot z hz).1
+              have hsubZ : decodeK (N2_d0o1_rot b rot) z ∩ Fdo =
+                  decodeK (N2_d0_rot b rot) ⟨z.1, by omega⟩ ∩ Fd0 := by
+                rw [hzeq]; ext w; simp only [Finset.mem_inter, Fdo, Fd0, Finset.mem_sdiff, Finset.mem_union]
+                constructor
+                · rintro ⟨hw, ⟨_, hwW⟩, hwnV'⟩
+                  obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hw
+                  have hst : N2_d0_rot b rot j ∈ starNbrs (S5_rot b rot 0) := by
+                    rw [starNbrs_shift]
+                    have hsh : ((N2_d0_rot b rot j).1 - (S5_rot b rot 0).1,
+                        (N2_d0_rot b rot j).2 - (S5_rot b rot 0).2) =
+                        ((N2_d0_rot (0, 0) rot j).1 - (S5_rot (0, 0) rot 0).1,
+                         (N2_d0_rot (0, 0) rot j).2 - (S5_rot (0, 0) rot 0).2) := by
+                      simp [N2_d0_rot, S5_rot, shiftRot]
+                    rw [hsh]
+                    exact (by decide : ∀ (r : Fin 4) (j : Fin 4), ((N2_d0_rot (0, 0) r j).1 - (S5_rot (0, 0) r 0).1, (N2_d0_rot (0, 0) r j).2 - (S5_rot (0, 0) r 0).2) ∈ starNbrs (0, 0)) rot j
+                  exact ⟨hw, ⟨hst, hwW⟩, hwnV'⟩
+                · rintro ⟨hw, ⟨hst, hwW⟩, hwnV'⟩
+                  exact ⟨hw, ⟨Or.inl hst, hwW⟩, hwnV'⟩
+              rw [← hcl, hsubZ]
+              exact hdo.2.2.2.2.2 _ _ Finset.inter_subset_right)
+            (fun y _ ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 4) = decodeK (S5_rot b rot) (clearMask y 16) := decodeK_clearMask_single (b := b) (k := rot) y 4
+              have hzeq := (decodeK_pair_partial_16 b rot).2
+              have hsubZ : decodeK (N2_o3d4_rot b rot) ⟨16, by decide⟩ ∩ Fo3d4 =
+                  decodeK (N2_o3_rot b rot) ⟨4, by decide⟩ ∩ Fo3 := by
+                rw [hzeq]; ext z; simp only [Finset.mem_inter, Fo3d4, Fo3, Finset.mem_sdiff, Finset.mem_union]
+                constructor
+                · rintro ⟨hz, ⟨_, hzW⟩, hznV'⟩
+                  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hz
+                  have hj2 : j = ⟨2, by decide⟩ := by fin_cases j <;> simp [bitK] at hj ⊢
+                  subst hj2
+                  have hst : N2_o3_rot b rot ⟨2, by decide⟩ ∈ starNbrs (S5_rot b rot 3) := by
+                    rw [starNbrs_shift]
+                    have hsh : ((N2_o3_rot b rot ⟨2, by decide⟩).1 - (S5_rot b rot 3).1,
+                        (N2_o3_rot b rot ⟨2, by decide⟩).2 - (S5_rot b rot 3).2) =
+                        ((N2_o3_rot (0, 0) rot ⟨2, by decide⟩).1 - (S5_rot (0, 0) rot 3).1,
+                         (N2_o3_rot (0, 0) rot ⟨2, by decide⟩).2 - (S5_rot (0, 0) rot 3).2) := by
+                      simp [N2_o3_rot, S5_rot, shiftRot]
+                    rw [hsh]
+                    exact (by decide : ∀ r : Fin 4, ((N2_o3_rot (0, 0) r ⟨2, by decide⟩).1 - (S5_rot (0, 0) r 3).1, (N2_o3_rot (0, 0) r ⟨2, by decide⟩).2 - (S5_rot (0, 0) r 3).2) ∈ starNbrs (0, 0)) rot
+                  exact ⟨hz, ⟨hst, hzW⟩, hznV'⟩
+                · rintro ⟨hz, ⟨hst, hzW⟩, hznV'⟩
+                  exact ⟨hz, ⟨Or.inr hst, hzW⟩, hznV'⟩
+              rw [← hcl, hsubZ]
+              exact ho3d4.2.2.2.2.1 _ _ Finset.inter_subset_right)
+            (fun y _ z hz ↦ by
+              have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 3) = decodeK (S5_rot b rot) (clearMask y 8) := decodeK_clearMask_single (b := b) (k := rot) y 3
+              have hzeq := (decodeK_pair_partial_123 b rot z hz).2
+              have hsubZ : decodeK (N2_o3d4_rot b rot) z ∩ Fo3d4 =
+                  decodeK (N2_d4_rot b rot) ⟨z.1, by omega⟩ ∩ Fd4 := by
+                rw [hzeq]; ext w; simp only [Finset.mem_inter, Fo3d4, Fd4, Finset.mem_sdiff, Finset.mem_union]
+                constructor
+                · rintro ⟨hw, ⟨_, hwW⟩, hwnV'⟩
+                  obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hw
+                  have hst : N2_d4_rot b rot j ∈ starNbrs (S5_rot b rot 4) := by
+                    rw [starNbrs_shift]
+                    have hsh : ((N2_d4_rot b rot j).1 - (S5_rot b rot 4).1,
+                        (N2_d4_rot b rot j).2 - (S5_rot b rot 4).2) =
+                        ((N2_d4_rot (0, 0) rot j).1 - (S5_rot (0, 0) rot 4).1,
+                         (N2_d4_rot (0, 0) rot j).2 - (S5_rot (0, 0) rot 4).2) := by
+                      simp [N2_d4_rot, S5_rot, shiftRot]
+                    rw [hsh]
+                    exact (by decide : ∀ (r : Fin 4) (j : Fin 4), ((N2_d4_rot (0, 0) r j).1 - (S5_rot (0, 0) r 4).1, (N2_d4_rot (0, 0) r j).2 - (S5_rot (0, 0) r 4).2) ∈ starNbrs (0, 0)) rot j
+                  exact ⟨hw, ⟨hst, hwW⟩, hwnV'⟩
+                · rintro ⟨hw, ⟨hst, hwW⟩, hwnV'⟩
+                  exact ⟨hw, ⟨Or.inl hst, hwW⟩, hwnV'⟩
+              rw [← hcl, hsubZ]
+              exact ho3d4.2.2.2.2.2 _ _ Finset.inter_subset_right)
         · -- CASE 1: F ⊊ S5 — some `j : Fin 5` is missing from `F`, apply 1-step `step4_dom_core`!
           push Not at hfull
           obtain ⟨j, hj⟩ := hfull
           rw [hLHS]
           fin_cases j
           · exact le_trans (step4_dom_core (A3_rot_inj b rot) (S5_rot_inj b rot) (availS5_iff b rot)
-              0 F hF_rot hj _ _ hIH_un) hRHS_S5
+              0 F hF_rot hj _ _ (fun _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _) (fun _ _ h12 _ ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right h12)) hIH_un) hRHS_S5
           · exact le_trans (step4_dom_core (A3_rot_inj b rot) (S5_rot_inj b rot) (availS5_iff b rot)
-              1 F hF_rot hj _ _ hIH_un) hRHS_S5
+              1 F hF_rot hj _ _ (fun _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _) (fun _ _ h12 _ ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right h12)) hIH_un) hRHS_S5
           · exact le_trans (step4_dom_core (A3_rot_inj b rot) (S5_rot_inj b rot) (availS5_iff b rot)
-              2 F hF_rot hj _ _ hIH_un) hRHS_S5
+              2 F hF_rot hj _ _ (fun _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _) (fun _ _ h12 _ ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right h12)) hIH_un) hRHS_S5
           · -- j = 3: mirror reverse (3 ↦ 1)!
             have hF_rev : F ⊆ Finset.univ.image (S5_rot b rot ∘ rev5F) := fun z hz ↦ by
               obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hF_rot hz)
@@ -1931,7 +2555,7 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 (fun i ↦ A3_rot_mem_neighbors b rot (rev3F i)) hA_rev
                 availS5 (availS5_rev_iff b rot) reachP5 reachP5_cast
             exact le_trans (step4_dom_core ((A3_rot_inj b rot).comp rev3F_inj) ((S5_rot_inj b rot).comp rev5F_inj)
-              (availS5_rev_iff b rot) 1 F hF_rev hj _ _ hIH_un) hRHS_rev
+              (availS5_rev_iff b rot) 1 F hF_rev hj _ _ (fun _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _) (fun _ _ h12 _ ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right h12)) hIH_un) hRHS_rev
           · -- j = 4: mirror reverse (4 ↦ 0)!
             have hF_rev : F ⊆ Finset.univ.image (S5_rot b rot ∘ rev5F) := fun z hz ↦ by
               obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hF_rot hz)
@@ -1950,7 +2574,7 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 (fun i ↦ A3_rot_mem_neighbors b rot (rev3F i)) hA_rev
                 availS5 (availS5_rev_iff b rot) reachP5 reachP5_cast
             exact le_trans (step4_dom_core ((A3_rot_inj b rot).comp rev3F_inj) ((S5_rot_inj b rot).comp rev5F_inj)
-              (availS5_rev_iff b rot) 0 F hF_rev hj _ _ hIH_un) hRHS_rev
+              (availS5_rev_iff b rot) 0 F hF_rev hj _ _ (fun _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _) (fun _ _ h12 _ ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right h12)) hIH_un) hRHS_rev
       · -- O \ U = ∅: no unexpanded open frontier sites remain
         have hOeqU : O = U :=
           Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp (Finset.not_nonempty_iff_eq_empty.mp hOU)) hUO
@@ -2318,9 +2942,9 @@ theorem starCrossProb_le_scaled_tail (n : ℕ) (hn : 1 ≤ n) :
         ring
 
 /-- **Purely analytical 2-step Fresh-A-Site exploration upper bound**:
-`p_c(S) ≤ 6205 / 10000 = 0.6205`. -/
+`p_c(S) ≤ 6199 / 10000 = 0.6199`. -/
 public theorem threshold_upper_freshA :
-    (criticalProbability : ℝ) ≤ 6205 / 10000 := by
+    (criticalProbability : ℝ) ≤ 6199 / 10000 := by
   by_contra hlt
   push Not at hlt
   have hu0_lt : u0I < criticalProbability := by
