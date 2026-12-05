@@ -17,16 +17,16 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.IntervalCases
 
-/-! ### Purely analytical 2-step Fresh-A-Site exploration upper bound: `p_c(S) ≤ 6199/10000 = 0.6199`
+/-! ### Purely analytical 2-step Fresh-A-Site exploration upper bound: `p_c(S) ≤ 6198/10000 = 0.6198`
 
-Proves `criticalProbability ≤ 6199 / 10000` using:
+Proves `criticalProbability ≤ 6198 / 10000` using:
 1. The checkerboard–matching isomorphism `ψ(i, j) = (i - j, i + j)` embedding `S*` onto `B`.
 2. The Fresh-A-Site Lemma (`freshA_disjoint`) and 5-Site Containment Lemma (`freshF_subset_S5`).
 3. 1-step stochastic domination on all proper subsets `F ⊊ S₅` (via the 3 symmetry classes of
    4-element subsets, all valid down to the golden ratio `0.618034`).
 4. 4-way 2-step Fresh-A-Site exploration on full `F = S₅`, mutually exclusively expanding
    `{o₁, o₃, d₀, d₄}` with dead-end collapse on `N₂(v) = ∅` (certified in `TwoStepCert` +
-   `TwoStepBridge` at `u₀ = 6199 / 10000 = 0.6199`).
+   `TwoStepBridge` at `u₀ = 6198 / 10000 = 0.6198`).
 5. Finite-box exploration induction (`starReachProb_le_siteReachProb`) and planar duality
    contradiction (`crossProb_add_starCrossProb`, `crossProb_tendsto_zero`, `subcritical_scaled_tail`). -/
 
@@ -229,13 +229,17 @@ theorem encodeK_decodeK {k : ℕ} {s : Fin k → Site} (hs : Function.Injective 
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ if (m.1 / 2 ^ i) % 2 = 1 then 2 ^ i else 0) k]
   exact hsum k m.1 m.2
 
+theorem pop5_eq_pop6 {n : ℕ} (hn : n < 32) : pop5 n = pop6 n := by
+  unfold pop6
+  have : n >>> 5 = 0 := by rw [Nat.shiftRight_eq_div_pow]; omega
+  simp [this]
+
 theorem card_decodeK {k : ℕ} {s : Fin k → Site} (hs : Function.Injective s)
-    (hk : k ≤ 5) (m : Fin (2 ^ k)) : (decodeK s m).card = pop5 m.1 := by
+    (hk : k ≤ 6) (m : Fin (2 ^ k)) : (decodeK s m).card = pop6 m.1 := by
   unfold decodeK
   rw [Finset.card_image_of_injective _ hs]
-  have hm := m.2
-  have h2 : 2 ^ k ≤ 32 := Nat.pow_le_pow_right (by norm_num) hk
-  interval_cases k <;> fin_cases m <;> decide
+  revert m
+  interval_cases k <;> decide
 
 theorem decodeK_subset_iff {k : ℕ} {s : Fin k → Site} (hs : Function.Injective s)
     (m₁ m₂ : Fin (2 ^ k)) : decodeK s m₁ ⊆ decodeK s m₂ ↔ bitSub m₁ m₂ = true := by
@@ -276,9 +280,9 @@ theorem decodeK_subset_iff {k : ℕ} {s : Fin k → Site} (hs : Function.Injecti
     simpa using htb.symm
 
 theorem maskMean_finK_eq_sum {k : ℕ} {s : Fin k → Site} (hs : Function.Injective s)
-    (hk : k ≤ 5) (p : ℝ) (f : Finset Site → ℝ) :
+    (hk : k ≤ 6) (p : ℝ) (f : Finset Site → ℝ) :
     maskMean (Finset.univ.image s) p f =
-      ∑ m : Fin (2 ^ k), p ^ (pop5 m.1) * (1 - p) ^ (k - pop5 m.1) * f (decodeK s m) := by
+      ∑ m : Fin (2 ^ k), p ^ (pop6 m.1) * (1 - p) ^ (k - pop6 m.1) * f (decodeK s m) := by
   unfold maskMean
   have hbij : ∑ a ∈ (Finset.univ.image s).powerset,
         p ^ a.card * (1 - p) ^ ((Finset.univ.image s) \ a).card * f a =
@@ -306,18 +310,18 @@ theorem maskMean_finK_eq_sum {k : ℕ} {s : Fin k → Site} (hs : Function.Injec
   rw [Finset.card_sdiff_of_subset hsub, hcard, card_decodeK hs hk]
 
 theorem maskMean_finK_targetQ {k : ℕ} {s : Fin k → Site} (hs : Function.Injective s)
-    (hk : k ≤ 5) (f : Finset Site → ℝ) :
+    (hk : k ≤ 6) (f : Finset Site → ℝ) :
     maskMean (Finset.univ.image s) (1 - u0) f =
       ∑ y : Fin (2 ^ k), (targetQ k y : ℝ) * f (decodeK s y) := by
   rw [maskMean_finK_eq_sum hs hk]
   apply Finset.sum_congr rfl; intro y _
-  have hq : (targetQ k y : ℝ) = (1 - u0) ^ (pop5 y.1) * (1 - (1 - u0)) ^ (k - pop5 y.1) := by
+  have hq : (targetQ k y : ℝ) = (1 - u0) ^ (pop6 y.1) * (1 - (1 - u0)) ^ (k - pop6 y.1) := by
     unfold targetQ; push_cast; rw [q0Q_cast]; unfold u0; ring
   rw [hq]
 
 theorem maskMean_finK_reach {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB → Site}
     (hsA : Function.Injective sA) (hsB : Function.Injective sB)
-    (hnA : nA ≤ 5) (hnB : nB ≤ 5)
+    (hnA : nA ≤ 6) (hnB : nB ≤ 6)
     (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
     (havail : ∀ mA j, bitK (avail mA) j = true ↔
       ∃ a ∈ decodeK sA mA, a ∈ neighbors (sB j))
@@ -326,15 +330,15 @@ theorem maskMean_finK_reach {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB �
       maskMean (Finset.univ.image sB) u0 (fun aB ↦
         h (encodeK sB ((Finset.univ.image sB).filter (fun b' ↦ b' ∈ aB ∧ ∃ a ∈ aA, a ∈ neighbors b'))))) =
     ∑ x : Fin (2 ^ nB),
-      (∑ a : Fin (2 ^ nA), (u0 ^ (pop5 a.1) * (1 - u0) ^ (nA - pop5 a.1)) *
-        ∑ b : Fin (2 ^ nB), (u0 ^ (pop5 b.1) * (1 - u0) ^ (nB - pop5 b.1)) *
+      (∑ a : Fin (2 ^ nA), (u0 ^ (pop6 a.1) * (1 - u0) ^ (nA - pop6 a.1)) *
+        ∑ b : Fin (2 ^ nB), (u0 ^ (pop6 b.1) * (1 - u0) ^ (nB - pop6 b.1)) *
           (if (b.1 &&& (avail a).1) = x.1 then (1 : ℝ) else 0)) * h x := by
   rw [maskMean_finK_eq_sum hsA hnA]
   have hinner : ∀ mA : Fin (2 ^ nA),
       maskMean (Finset.univ.image sB) u0 (fun aB ↦
         h (encodeK sB ((Finset.univ.image sB).filter
           (fun b' ↦ b' ∈ aB ∧ ∃ a ∈ decodeK sA mA, a ∈ neighbors b')))) =
-      ∑ mB : Fin (2 ^ nB), u0 ^ (pop5 mB.1) * (1 - u0) ^ (nB - pop5 mB.1) *
+      ∑ mB : Fin (2 ^ nB), u0 ^ (pop6 mB.1) * (1 - u0) ^ (nB - pop6 mB.1) *
         ∑ x : Fin (2 ^ nB), (if (mB.1 &&& (avail mA).1) = x.1 then (1 : ℝ) else 0) * h x := by
     intro mA
     rw [maskMean_finK_eq_sum hsB hnB]
@@ -396,12 +400,12 @@ theorem maskMean_finK_reach {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB �
       simp_rw [hite]; simp
     exact hsum1
   simp_rw [hinner]
-  calc ∑ mA : Fin (2 ^ nA), u0 ^ (pop5 mA.1) * (1 - u0) ^ (nA - pop5 mA.1) *
-        ∑ mB : Fin (2 ^ nB), u0 ^ (pop5 mB.1) * (1 - u0) ^ (nB - pop5 mB.1) *
+  calc ∑ mA : Fin (2 ^ nA), u0 ^ (pop6 mA.1) * (1 - u0) ^ (nA - pop6 mA.1) *
+        ∑ mB : Fin (2 ^ nB), u0 ^ (pop6 mB.1) * (1 - u0) ^ (nB - pop6 mB.1) *
           ∑ x : Fin (2 ^ nB), (if (mB.1 &&& (avail mA).1) = x.1 then (1 : ℝ) else 0) * h x
       = ∑ mA : Fin (2 ^ nA), ∑ mB : Fin (2 ^ nB), ∑ x : Fin (2 ^ nB),
-          (u0 ^ (pop5 mA.1) * (1 - u0) ^ (nA - pop5 mA.1)) *
-          ((u0 ^ (pop5 mB.1) * (1 - u0) ^ (nB - pop5 mB.1)) *
+          (u0 ^ (pop6 mA.1) * (1 - u0) ^ (nA - pop6 mA.1)) *
+          ((u0 ^ (pop6 mB.1) * (1 - u0) ^ (nB - pop6 mB.1)) *
             (if (mB.1 &&& (avail mA).1) = x.1 then (1 : ℝ) else 0)) * h x := by
         apply Finset.sum_congr rfl; intro mA _
         rw [Finset.mul_sum]
@@ -409,13 +413,13 @@ theorem maskMean_finK_reach {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB �
         rw [Finset.mul_sum, Finset.mul_sum]
         apply Finset.sum_congr rfl; intro x _; ring
     _ = ∑ mA : Fin (2 ^ nA), ∑ x : Fin (2 ^ nB), ∑ mB : Fin (2 ^ nB),
-          (u0 ^ (pop5 mA.1) * (1 - u0) ^ (nA - pop5 mA.1)) *
-          ((u0 ^ (pop5 mB.1) * (1 - u0) ^ (nB - pop5 mB.1)) *
+          (u0 ^ (pop6 mA.1) * (1 - u0) ^ (nA - pop6 mA.1)) *
+          ((u0 ^ (pop6 mB.1) * (1 - u0) ^ (nB - pop6 mB.1)) *
             (if (mB.1 &&& (avail mA).1) = x.1 then (1 : ℝ) else 0)) * h x := by
         apply Finset.sum_congr rfl; intro mA _; rw [Finset.sum_comm]
     _ = ∑ x : Fin (2 ^ nB), ∑ mA : Fin (2 ^ nA), ∑ mB : Fin (2 ^ nB),
-          (u0 ^ (pop5 mA.1) * (1 - u0) ^ (nA - pop5 mA.1)) *
-          ((u0 ^ (pop5 mB.1) * (1 - u0) ^ (nB - pop5 mB.1)) *
+          (u0 ^ (pop6 mA.1) * (1 - u0) ^ (nA - pop6 mA.1)) *
+          ((u0 ^ (pop6 mB.1) * (1 - u0) ^ (nB - pop6 mB.1)) *
             (if (mB.1 &&& (avail mA).1) = x.1 then (1 : ℝ) else 0)) * h x := by
         rw [Finset.sum_comm]
     _ = _ := by
@@ -552,6 +556,18 @@ def A2_o3d4_rot (b : Site) (k : Fin 4) (i : Fin 4) : Site :=
 def N2_o3d4_rot (b : Site) (k : Fin 4) (j : Fin 5) : Site :=
   shiftRot b k (match j.val with | 0 => (-1, -3) | 1 => (0, -4) | 2 => (1, -3) | 3 => (2, -2) | _ => (3, -1))
 
+def A2_o1o2_rot (b : Site) (k : Fin 4) (i : Fin 4) : Site :=
+  shiftRot b k (match i.val with | 0 => (1, 2) | 1 => (2, 1) | 2 => (3, 0) | _ => (2, -1))
+
+def N2_o1o2_rot (b : Site) (k : Fin 4) (j : Fin 6) : Site :=
+  shiftRot b k (match j.val with | 0 => (1, 3) | 1 => (2, 2) | 2 => (3, 1) | 3 => (4, 0) | 4 => (3, -1) | _ => (2, -2))
+
+def A2_o2o3_rot (b : Site) (k : Fin 4) (i : Fin 4) : Site :=
+  shiftRot b k (match i.val with | 0 => (1, -2) | 1 => (2, -1) | 2 => (3, 0) | _ => (2, 1))
+
+def N2_o2o3_rot (b : Site) (k : Fin 4) (j : Fin 6) : Site :=
+  shiftRot b k (match j.val with | 0 => (1, -3) | 1 => (2, -2) | 2 => (3, -1) | 3 => (4, 0) | 4 => (3, 1) | _ => (2, 2))
+
 private theorem shiftRot_inj (b : Site) (k : Fin 4) : Function.Injective (shiftRot b k) := by
   intro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
   fin_cases k <;> simp [shiftRot, rot90, Prod.mk.injEq] at h ⊢ <;> omega
@@ -588,6 +604,36 @@ theorem A2_o3d4_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 4) :
     A2_o3d4_rot b k i ∈ neighbors (S5_rot b k 4) ∪ neighbors (S5_rot b k 3) := by
   rw [Finset.mem_union]
   unfold A2_o3d4_rot S5_rot
+  rw [shiftRot_mem_neighbors b k, shiftRot_mem_neighbors b k]
+  clear b; revert k i; decide
+
+theorem A2_o1o2_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_o1o2_rot b k) := by
+  intro i j h; unfold A2_o1o2_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem N2_o1o2_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_o1o2_rot b k) := by
+  intro i j h; unfold N2_o1o2_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem A2_o2o3_rot_inj (b : Site) (k : Fin 4) : Function.Injective (A2_o2o3_rot b k) := by
+  intro i j h; unfold A2_o2o3_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem N2_o2o3_rot_inj (b : Site) (k : Fin 4) : Function.Injective (N2_o2o3_rot b k) := by
+  intro i j h; unfold N2_o2o3_rot at h; have h0 := shiftRot_inj b k h
+  fin_cases i <;> fin_cases j <;> simp at h0 ⊢
+
+theorem A2_o1o2_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 4) :
+    A2_o1o2_rot b k i ∈ neighbors (S5_rot b k 1) ∪ neighbors (S5_rot b k 2) := by
+  rw [Finset.mem_union]
+  unfold A2_o1o2_rot S5_rot
+  rw [shiftRot_mem_neighbors b k, shiftRot_mem_neighbors b k]
+  clear b; revert k i; decide
+
+theorem A2_o2o3_mem_neighbors (b : Site) (k : Fin 4) (i : Fin 4) :
+    A2_o2o3_rot b k i ∈ neighbors (S5_rot b k 3) ∪ neighbors (S5_rot b k 2) := by
+  rw [Finset.mem_union]
+  unfold A2_o2o3_rot S5_rot
   rw [shiftRot_mem_neighbors b k, shiftRot_mem_neighbors b k]
   clear b; revert k i; decide
 
@@ -803,6 +849,12 @@ def availDO (a : Fin 16) : Fin 32 :=
    (if (a.1 &&& 4) != 0 then 12 else 0) |||
    (if (a.1 &&& 8) != 0 then 24 else 0), by fin_cases a <;> decide⟩
 
+def availO12 (a : Fin 16) : Fin 64 :=
+  ⟨(if (a.1 &&& 1) != 0 then 3 else 0) |||
+   (if (a.1 &&& 2) != 0 then 6 else 0) |||
+   (if (a.1 &&& 4) != 0 then 28 else 0) |||
+   (if (a.1 &&& 8) != 0 then 48 else 0), by fin_cases a <;> decide⟩
+
 private theorem avail_iff_generic {nA nB : ℕ} {b : Site} {k : Fin 4}
     (sA : Site → Fin 4 → Fin nA → Site) (sB : Site → Fin 4 → Fin nB → Site)
     (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
@@ -851,26 +903,30 @@ theorem availD4_iff (b : Site) (k : Fin 4) (mA : Fin 8) (j : Fin 4) :
 
 theorem reachP5_cast (x : Fin 32) :
     (reachP5 x : ℝ) =
-      ∑ a : Fin 8, (u0 ^ (pop5 a.1) * (1 - u0) ^ (3 - pop5 a.1)) *
-        ∑ b : Fin 32, (u0 ^ (pop5 b.1) * (1 - u0) ^ (5 - pop5 b.1)) *
+      ∑ a : Fin 8, (u0 ^ (pop6 a.1) * (1 - u0) ^ (3 - pop6 a.1)) *
+        ∑ b : Fin 32, (u0 ^ (pop6 b.1) * (1 - u0) ^ (5 - pop6 b.1)) *
           (if (b.1 &&& (availS5 a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachP5 availS5
   simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
   apply Finset.sum_congr rfl; intro a _
+  rw [pop5_eq_pop6 (by omega)]
   congr 1
   apply Finset.sum_congr rfl; intro b _
+  rw [pop5_eq_pop6 b.2]
   unfold u0; split_ifs <;> ring
 
 theorem reachPo1_cast (x : Fin 8) :
     (reachPo1 x : ℝ) =
-      ∑ a : Fin 4, (u0 ^ (pop5 a.1) * (1 - u0) ^ (2 - pop5 a.1)) *
-        ∑ b : Fin 8, (u0 ^ (pop5 b.1) * (1 - u0) ^ (3 - pop5 b.1)) *
+      ∑ a : Fin 4, (u0 ^ (pop6 a.1) * (1 - u0) ^ (2 - pop6 a.1)) *
+        ∑ b : Fin 8, (u0 ^ (pop6 b.1) * (1 - u0) ^ (3 - pop6 b.1)) *
           (if (b.1 &&& (availO a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachPo1 availO
   simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
   apply Finset.sum_congr rfl; intro a _
+  rw [pop5_eq_pop6 (by omega)]
   congr 1
   apply Finset.sum_congr rfl; intro b _
+  rw [pop5_eq_pop6 (by omega)]
   unfold u0; split_ifs <;> ring
 
 theorem availDO_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 5) :
@@ -885,28 +941,57 @@ theorem availO3D4_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 5) :
     (fun i j ↦ shiftRot_mem_neighbors b k _ _)
     (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
 
+theorem availO12_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 6) :
+    bitK (availO12 mA) j = true ↔ ∃ a ∈ decodeK (A2_o1o2_rot b k) mA, a ∈ neighbors (N2_o1o2_rot b k j) :=
+  avail_iff_generic A2_o1o2_rot N2_o1o2_rot availO12
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
+
+theorem availO23_iff (b : Site) (k : Fin 4) (mA : Fin 16) (j : Fin 6) :
+    bitK (availO12 mA) j = true ↔ ∃ a ∈ decodeK (A2_o2o3_rot b k) mA, a ∈ neighbors (N2_o2o3_rot b k j) :=
+  avail_iff_generic A2_o2o3_rot N2_o2o3_rot availO12
+    (fun i j ↦ shiftRot_mem_neighbors b k _ _)
+    (fun mA j ↦ by clear b; revert k mA j; decide +kernel) mA j
+
 theorem reachPdo_cast (x : Fin 32) :
     (reachPdo x : ℝ) =
-      ∑ a : Fin 16, (u0 ^ (pop5 a.1) * (1 - u0) ^ (4 - pop5 a.1)) *
-        ∑ b : Fin 32, (u0 ^ (pop5 b.1) * (1 - u0) ^ (5 - pop5 b.1)) *
+      ∑ a : Fin 16, (u0 ^ (pop6 a.1) * (1 - u0) ^ (4 - pop6 a.1)) *
+        ∑ b : Fin 32, (u0 ^ (pop6 b.1) * (1 - u0) ^ (5 - pop6 b.1)) *
           (if (b.1 &&& (availDO a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachPdo availDO
   simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
   apply Finset.sum_congr rfl; intro a _
+  rw [pop5_eq_pop6 (by omega)]
+  congr 1
+  apply Finset.sum_congr rfl; intro b _
+  rw [pop5_eq_pop6 b.2]
+  unfold u0; split_ifs <;> ring
+
+theorem reachPo12_cast (x : Fin 64) :
+    (reachPo12 x : ℝ) =
+      ∑ a : Fin 16, (u0 ^ (pop6 a.1) * (1 - u0) ^ (4 - pop6 a.1)) *
+        ∑ b : Fin 64, (u0 ^ (pop6 b.1) * (1 - u0) ^ (6 - pop6 b.1)) *
+          (if (b.1 &&& (availO12 a).1) = x.1 then (1 : ℝ) else 0) := by
+  unfold reachPo12 availO12
+  simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
+  apply Finset.sum_congr rfl; intro a _
+  rw [pop5_eq_pop6 (by omega)]
   congr 1
   apply Finset.sum_congr rfl; intro b _
   unfold u0; split_ifs <;> ring
 
 theorem reachPd0_cast (x : Fin 16) :
     (reachPd0 x : ℝ) =
-      ∑ a : Fin 8, (u0 ^ (pop5 a.1) * (1 - u0) ^ (3 - pop5 a.1)) *
-        ∑ b : Fin 16, (u0 ^ (pop5 b.1) * (1 - u0) ^ (4 - pop5 b.1)) *
+      ∑ a : Fin 8, (u0 ^ (pop6 a.1) * (1 - u0) ^ (3 - pop6 a.1)) *
+        ∑ b : Fin 16, (u0 ^ (pop6 b.1) * (1 - u0) ^ (4 - pop6 b.1)) *
           (if (b.1 &&& (availD a).1) = x.1 then (1 : ℝ) else 0) := by
   unfold reachPd0 availD
   simp only [Rat.cast_sum, Rat.cast_mul, Rat.cast_pow, apply_ite (Rat.cast (K := ℝ)), Rat.cast_zero, q0Q_cast]
   apply Finset.sum_congr rfl; intro a _
+  rw [pop5_eq_pop6 (by omega)]
   congr 1
   apply Finset.sum_congr rfl; intro b _
+  rw [pop5_eq_pop6 (by omega)]
   unfold u0; split_ifs <;> ring
 
 /-! ### Part 4: Finite-box reachability and 2-step exploration induction -/
@@ -1211,7 +1296,7 @@ theorem siteReachProb_peel_pair {W_B W_A V O A_insp T F A_used : Finset Site} {b
   · exact le_refl _
 
 theorem siteReachProb_peel_pair_template {nA nB : ℕ} {sA : Fin nA → Site} {sB : Fin nB → Site}
-    (hsA : Function.Injective sA) (hsB : Function.Injective sB) (hnA : nA ≤ 5) (hnB : nB ≤ 5)
+    (hsA : Function.Injective sA) (hsB : Function.Injective sB) (hnA : nA ≤ 6) (hnB : nB ≤ 6)
     {W_B W_A V O A_insp T F : Finset Site} {b₁ b₂ : Site}
     (hb₁O : b₁ ∈ O) (hb₂O : b₂ ∈ O) (hF_sub : F ⊆ W_B \ V) (hF_img : F ⊆ Finset.univ.image sB)
     (hA_disj : Disjoint ((neighbors b₁ ∪ neighbors b₂).filter (fun a ↦ ∃ z ∈ F, a ∈ neighbors z)) A_insp)
@@ -1221,8 +1306,8 @@ theorem siteReachProb_peel_pair_template {nA nB : ℕ} {sA : Fin nA → Site} {s
     (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
     (havail : ∀ mA j, bitK (avail mA) j = true ↔ ∃ a ∈ decodeK sA mA, a ∈ neighbors (sB j))
     (P : Fin (2 ^ nB) → ℚ)
-    (hP : ∀ x, (P x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop5 a.1) * (1 - u0) ^ (nA - pop5 a.1)) *
-      ∑ b' : Fin (2 ^ nB), (u0 ^ (pop5 b'.1) * (1 - u0) ^ (nB - pop5 b'.1)) *
+    (hP : ∀ x, (P x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop6 a.1) * (1 - u0) ^ (nA - pop6 a.1)) *
+      ∑ b' : Fin (2 ^ nB), (u0 ^ (pop6 b'.1) * (1 - u0) ^ (nB - pop6 b'.1)) *
         (if (b'.1 &&& (avail a).1) = x.1 then (1 : ℝ) else 0)) :
     ∑ x : Fin (2 ^ nB), (P x : ℝ) *
       siteReachProb W_B W_A u0 (V ∪ F) (O ∪ (decodeK sB x ∩ F))
@@ -1388,7 +1473,7 @@ theorem siteReachProb_peel_template {nA nB : ℕ}
     {W_B W_A V O A_insp T F : Finset Site} {b : Site}
     {sA : Fin nA → Site} {sB : Fin nB → Site}
     (hsA : Function.Injective sA) (hsB : Function.Injective sB)
-    (hnA : nA ≤ 5) (hnB : nB ≤ 5)
+    (hnA : nA ≤ 6) (hnB : nB ≤ 6)
     (hbO : b ∈ O) (hF_sub : F ⊆ W_B \ V) (hF_img : F ⊆ Finset.univ.image sB)
     (hA_disj : Disjoint ((neighbors b).filter (fun a ↦ ∃ b' ∈ F, a ∈ neighbors b')) A_insp)
     (hA_WA : ∀ a ∈ neighbors b, a ∈ W_A)
@@ -1397,8 +1482,8 @@ theorem siteReachProb_peel_template {nA nB : ℕ}
     (avail : Fin (2 ^ nA) → Fin (2 ^ nB))
     (havail : ∀ mA j, bitK (avail mA) j = true ↔ ∃ a ∈ decodeK sA mA, a ∈ neighbors (sB j))
     (P : Fin (2 ^ nB) → ℚ)
-    (hP : ∀ x, (P x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop5 a.1) * (1 - u0) ^ (nA - pop5 a.1)) *
-      ∑ m : Fin (2 ^ nB), (u0 ^ (pop5 m.1) * (1 - u0) ^ (nB - pop5 m.1)) *
+    (hP : ∀ x, (P x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop6 a.1) * (1 - u0) ^ (nA - pop6 a.1)) *
+      ∑ m : Fin (2 ^ nB), (u0 ^ (pop6 m.1) * (1 - u0) ^ (nB - pop6 m.1)) *
         (if (m.1 &&& (avail a).1) = x.1 then (1 : ℝ) else 0)) :
     ∑ x : Fin (2 ^ nB), (P x : ℝ) *
       siteReachProb W_B W_A u0 (V ∪ F) (O ∪ (decodeK sB x ∩ F))
@@ -1613,8 +1698,24 @@ private theorem N2_pair_nbr_in_A2_origin :
         a ∈ neighbors (N2_o3d4_rot (0, 0) k j) → a ∈ Finset.univ.image (A2_o3d4_rot (0, 0) k)) := by
   decide +kernel
 
-private theorem shift_N2_pair_contain {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5}
-    {N2 : Site → Fin 4 → Fin 5 → Site}
+private theorem N2_o12_contain_origin :
+    ∀ k : Fin 4,
+      let w0 := shiftRot (0, 0) k (-2, 0)
+      let base := insert (0, 0) (starNbrs (0, 0)) ∪ insert w0 (starNbrs w0)
+      ((starNbrs (S5_rot (0, 0) k 1) ∪ starNbrs (S5_rot (0, 0) k 2)) \ base ⊆ Finset.univ.image (N2_o1o2_rot (0, 0) k)) ∧
+      ((starNbrs (S5_rot (0, 0) k 3) ∪ starNbrs (S5_rot (0, 0) k 2)) \ base ⊆ Finset.univ.image (N2_o2o3_rot (0, 0) k)) := by
+  decide +kernel
+
+private theorem N2_o12_nbr_in_A2_origin :
+    ∀ k : Fin 4,
+      (∀ j : Fin 6, ∀ a ∈ neighbors (S5_rot (0, 0) k 1) ∪ neighbors (S5_rot (0, 0) k 2),
+        a ∈ neighbors (N2_o1o2_rot (0, 0) k j) → a ∈ Finset.univ.image (A2_o1o2_rot (0, 0) k)) ∧
+      (∀ j : Fin 6, ∀ a ∈ neighbors (S5_rot (0, 0) k 3) ∪ neighbors (S5_rot (0, 0) k 2),
+        a ∈ neighbors (N2_o2o3_rot (0, 0) k j) → a ∈ Finset.univ.image (A2_o2o3_rot (0, 0) k)) := by
+  decide +kernel
+
+private theorem shift_N2_pair_contain {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5} {nB : ℕ}
+    {N2 : Site → Fin 4 → Fin nB → Site}
     (hshift : ∀ j, N2 b k j = (b.1 + (N2 (0, 0) k j).1, b.2 + (N2 (0, 0) k j).2))
     (horig : (starNbrs (S5_rot (0, 0) k idx₁) ∪ starNbrs (S5_rot (0, 0) k idx₂)) \
       (insert (0, 0) (starNbrs (0, 0)) ∪
@@ -1658,13 +1759,13 @@ private theorem shift_N2_pair_contain {b : Site} {k : Fin 4} {idx₁ idx₂ : Fi
   refine Finset.mem_image.mpr ⟨j, Finset.mem_univ _, ?_⟩
   rw [hshift j, hj]; obtain ⟨bx, by_⟩ := b; obtain ⟨zx, zy⟩ := z; simp only [Prod.mk.injEq]; omega
 
-private theorem shift_N2_pair_nbr_in_A2 {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5}
-    {sA : Site → Fin 4 → Fin 4 → Site} {sB : Site → Fin 4 → Fin 5 → Site}
+private theorem shift_N2_pair_nbr_in_A2 {b : Site} {k : Fin 4} {idx₁ idx₂ : Fin 5} {nB : ℕ}
+    {sA : Site → Fin 4 → Fin 4 → Site} {sB : Site → Fin 4 → Fin nB → Site}
     (hA : ∀ i, sA b k i = (b.1 + (sA (0, 0) k i).1, b.2 + (sA (0, 0) k i).2))
     (hB : ∀ j, sB b k j = (b.1 + (sB (0, 0) k j).1, b.2 + (sB (0, 0) k j).2))
-    (horig : ∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) k idx₁) ∪ neighbors (S5_rot (0, 0) k idx₂),
+    (horig : ∀ j : Fin nB, ∀ a ∈ neighbors (S5_rot (0, 0) k idx₁) ∪ neighbors (S5_rot (0, 0) k idx₂),
       a ∈ neighbors (sB (0, 0) k j) → a ∈ Finset.univ.image (sA (0, 0) k))
-    (j : Fin 5) {a : Site}
+    (j : Fin nB) {a : Site}
     (ha1 : a ∈ neighbors (S5_rot b k idx₁) ∪ neighbors (S5_rot b k idx₂)) (ha2 : a ∈ neighbors (sB b k j)) :
     a ∈ Finset.univ.image (sA b k) := by
   have ha1' : (a.1 - b.1, a.2 - b.2) ∈ neighbors (S5_rot (0, 0) k idx₁) ∪ neighbors (S5_rot (0, 0) k idx₂) := by
@@ -1783,7 +1884,7 @@ private theorem union_sdiff_pair (V' A B W : Finset Site) :
   ext z; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]; tauto
 
 set_option maxHeartbeats 1000000 in
-/-- **Core 2-Step Exploration Induction** at `u₀ = 6199 / 10000 = 0.6199`:
+/-- **Core 2-Step Exploration Induction** at `u₀ = 6198 / 10000 = 0.6198`:
 for any valid exploration state `(U, V, O, A_insp)` with `T_star ⊆ T_site` buffered by 1 step,
 `starReachProb W_B (1 - u0) V O T_star ≤ siteReachProb W_B W_A u0 V O A_insp T_site`. -/
 theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
@@ -1954,8 +2055,8 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 (∀ j : Fin nB, ∀ a ∈ neighbors (S5_rot (0, 0) rot idx), a ∈ neighbors (sB (0, 0) rot j) →
                   a ∈ Finset.univ.image (sA (0, 0) rot)) →
                 (∀ mA j, bitK (avail mA) j = true ↔ ∃ a ∈ decodeK (sA b rot) mA, a ∈ neighbors (sB b rot j)) →
-                (∀ x, (Pv x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop5 a.1) * (1 - u0) ^ (nA - pop5 a.1)) *
-                  ∑ m : Fin (2 ^ nB), (u0 ^ (pop5 m.1) * (1 - u0) ^ (nB - pop5 m.1)) *
+                (∀ x, (Pv x : ℝ) = ∑ a : Fin (2 ^ nA), (u0 ^ (pop6 a.1) * (1 - u0) ^ (nA - pop6 a.1)) *
+                  ∑ m : Fin (2 ^ nB), (u0 ^ (pop6 m.1) * (1 - u0) ^ (nB - pop6 m.1)) *
                     (if (m.1 &&& (avail a).1) = x.1 then (1 : ℝ) else 0)) →
                 let v := S5_rot b rot idx
                 let Fv := (starNbrs v ∩ W_B) \ V'
@@ -2016,9 +2117,9 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
               exact shift_N2_nbr_in_A2 hA_sh hB_sh horig_A j hav haz
             refine ⟨?_, ?_, ?_, ?_⟩
             · intro O₁ hvO₁ _
-              rw [starReachProb_peel hvO₁, maskMean_sub_embed hFv_img, maskMean_finK_targetQ hsB_i hnB]
+              rw [starReachProb_peel hvO₁, maskMean_sub_embed hFv_img, maskMean_finK_targetQ hsB_i (by omega)]
             · intro O₁ hvO₁
-              exact siteReachProb_peel_template hsA_i hsB_i hnA hnB hvO₁ hFv_sub hFv_img
+              exact siteReachProb_peel_template hsA_i hsB_i (by omega) (by omega) hvO₁ hFv_sub hFv_img
                 hAv_disj (hWA v hvW) hsA_n hAv_img avail hav Pv hPv
             · intro Y X hvY hYX hXF z zs hzzs
               have hsubZ : decodeK (sB b rot) z ∩ Fv ⊆ decodeK (sB b rot) zs ∩ Fv :=
@@ -2091,11 +2192,11 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (A2_d4_mem_neighbors b rot)
             (fun j ↦ by simp [A2_d4_rot, shiftRot]) (fun j ↦ by simp [N2_d4_rot, shiftRot])
             (N2_contain_origin rot).2.2.2 (N2_nbr_in_A2_origin rot).2.2.2 (availD4_iff b rot) reachPd0_cast
-          -- Pair expansion helper for `(idx₁, idx₂) ∈ {(0, 1), (4, 3)}`
+          -- Pair expansion helper for `(idx₁, idx₂) ∈ {(0, 1), (4, 3), (1, 2), (3, 2)}`
           have hexpand_pair_helper :
-              ∀ (idx₁ idx₂ : Fin 5)
-                (sA : Site → Fin 4 → Fin 4 → Site) (sB : Site → Fin 4 → Fin 5 → Site)
-                (Pv : Fin (2 ^ 5) → ℚ),
+              ∀ (idx₁ idx₂ : Fin 5) (nB : ℕ) (hnB : nB ≤ 6)
+                (sA : Site → Fin 4 → Fin 4 → Site) (sB : Site → Fin 4 → Fin nB → Site)
+                (availP : Fin (2 ^ 4) → Fin (2 ^ nB)) (Pv : Fin (2 ^ nB) → ℚ),
                 Function.Injective (sA b rot) → Function.Injective (sB b rot) →
                 (∀ i, sA b rot i ∈ neighbors (S5_rot b rot idx₁) ∪ neighbors (S5_rot b rot idx₂)) →
                 (∀ i, sA b rot i = (b.1 + (sA (0, 0) rot i).1, b.2 + (sA (0, 0) rot i).2)) →
@@ -2104,12 +2205,12 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                   (insert (0, 0) (starNbrs (0, 0)) ∪
                     insert (shiftRot (0, 0) rot (-2, 0)) (starNbrs (shiftRot (0, 0) rot (-2, 0)))) ⊆
                   Finset.univ.image (sB (0, 0) rot)) →
-                (∀ j : Fin 5, ∀ a ∈ neighbors (S5_rot (0, 0) rot idx₁) ∪ neighbors (S5_rot (0, 0) rot idx₂),
+                (∀ j : Fin nB, ∀ a ∈ neighbors (S5_rot (0, 0) rot idx₁) ∪ neighbors (S5_rot (0, 0) rot idx₂),
                   a ∈ neighbors (sB (0, 0) rot j) → a ∈ Finset.univ.image (sA (0, 0) rot)) →
-                (∀ mA j, bitK (availDO mA) j = true ↔ ∃ a ∈ decodeK (sA b rot) mA, a ∈ neighbors (sB b rot j)) →
-                (∀ x, (Pv x : ℝ) = ∑ a : Fin (2 ^ 4), (u0 ^ (pop5 a.1) * (1 - u0) ^ (4 - pop5 a.1)) *
-                  ∑ m : Fin (2 ^ 5), (u0 ^ (pop5 m.1) * (1 - u0) ^ (5 - pop5 m.1)) *
-                    (if (m.1 &&& (availDO a).1) = x.1 then (1 : ℝ) else 0)) →
+                (∀ mA j, bitK (availP mA) j = true ↔ ∃ a ∈ decodeK (sA b rot) mA, a ∈ neighbors (sB b rot j)) →
+                (∀ x, (Pv x : ℝ) = ∑ a : Fin (2 ^ 4), (u0 ^ (pop6 a.1) * (1 - u0) ^ (4 - pop6 a.1)) *
+                  ∑ m : Fin (2 ^ nB), (u0 ^ (pop6 m.1) * (1 - u0) ^ (nB - pop6 m.1)) *
+                    (if (m.1 &&& (availP a).1) = x.1 then (1 : ℝ) else 0)) →
                 let v₁ := S5_rot b rot idx₁
                 let v₂ := S5_rot b rot idx₂
                 let F₁ := (starNbrs v₁ ∩ W_B) \ V'
@@ -2118,13 +2219,13 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 let Ap := (neighbors v₁ ∪ neighbors v₂).filter (fun a ↦ ∃ z ∈ Fp, a ∈ neighbors z)
                 (∀ O₁, v₁ ∈ O₁ → v₂ ∈ O₁ →
                   starReachProb W_B (1 - u0) V' O₁ T_star =
-                    ∑ z : Fin (2 ^ 5), (targetQ 5 z : ℝ) *
+                    ∑ z : Fin (2 ^ nB), (targetQ nB z : ℝ) *
                       starReachProb W_B (1 - u0) (V' ∪ Fp) (O₁ ∪ (decodeK (sB b rot) z ∩ Fp)) T_star) ∧
                 (∀ O₁, v₁ ∈ O₁ → v₂ ∈ O₁ →
-                  ∑ zs : Fin (2 ^ 5), (Pv zs : ℝ) *
+                  ∑ zs : Fin (2 ^ nB), (Pv zs : ℝ) *
                     siteReachProb W_B W_A u0 (V' ∪ Fp) (O₁ ∪ (decodeK (sB b rot) zs ∩ Fp)) (A_insp' ∪ Ap) T_site ≤
                   siteReachProb W_B W_A u0 V' O₁ A_insp' T_site) ∧
-                (∀ Y X, v₁ ∈ Y → v₂ ∈ Y → Y ⊆ X → X ⊆ F → ∀ z zs : Fin 32, bitSub z zs = true →
+                (∀ Y X, v₁ ∈ Y → v₂ ∈ Y → Y ⊆ X → X ⊆ F → ∀ z zs : Fin (2 ^ nB), bitSub z zs = true →
                   starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ (decodeK (sB b rot) z ∩ Fp)) T_star ≤
                     siteReachProb W_B W_A u0 (V' ∪ Fp) (O ∪ X ∪ (decodeK (sB b rot) zs ∩ Fp)) (A_insp' ∪ Ap) T_site) ∧
                 (∀ Y, v₁ ∈ Y → v₂ ∈ Y →
@@ -2136,7 +2237,7 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 (∀ Y Z, Z ⊆ F₁ →
                   starReachProb W_B (1 - u0) (V' ∪ Fp) (O ∪ Y ∪ Z) T_star ≤
                     starReachProb W_B (1 - u0) (V' ∪ F₁) (O ∪ Y.erase v₂ ∪ Z) T_star) := by
-            intro idx₁ idx₂ sA sB Pv hsA_i hsB_i hsA_n hA_sh hB_sh horig_N horig_A hav hPv
+            intro idx₁ idx₂ nB hnB sA sB availP Pv hsA_i hsB_i hsA_n hA_sh hB_sh horig_N horig_A hav hPv
             set v₁ := S5_rot b rot idx₁
             set v₂ := S5_rot b rot idx₂
             set F₁ := (starNbrs v₁ ∩ W_B) \ V'
@@ -2195,11 +2296,11 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             have hv₂nO : v₂ ∉ O := fun h ↦ (Finset.mem_sdiff.mp hv₂F).2 (hOV h)
             refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
             · intro O₁ hv₁O₁ hv₂O₁
-              rw [starReachProb_peel_pair hv₁O₁ hv₂O₁, maskMean_sub_embed hFp_img, maskMean_finK_targetQ hsB_i (by omega)]
+              rw [starReachProb_peel_pair hv₁O₁ hv₂O₁, maskMean_sub_embed hFp_img, maskMean_finK_targetQ hsB_i hnB]
             · intro O₁ hv₁O₁ hv₂O₁
-              exact siteReachProb_peel_pair_template hsA_i hsB_i (by omega) (by omega) hv₁O₁ hv₂O₁
+              exact siteReachProb_peel_pair_template hsA_i hsB_i (by omega) hnB hv₁O₁ hv₂O₁
                 hFp_sub hFp_img hAp_disj (hWA v₁ hv₁W) (hWA v₂ hv₂W) hsA_n hAp_img
-                availDO hav Pv hPv
+                availP hav Pv hPv
             · intro Y X hv₁Y hv₂Y hYX hXF z zs hzzs
               set U'' := insert v₁ (insert v₂ U')
               set V'' := V' ∪ Fp
@@ -2293,16 +2394,26 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
                 · exact Finset.mem_union_left _ (Finset.mem_union_left _ hO)
                 · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hne, hY⟩))
               · exact Finset.mem_union_right _ hZ
-          have hdo := hexpand_pair_helper 0 1 A2_d0o1_rot N2_d0o1_rot reachPdo
+          have hdo := hexpand_pair_helper 0 1 5 (by omega) A2_d0o1_rot N2_d0o1_rot availDO reachPdo
             (A2_d0o1_rot_inj b rot) (N2_d0o1_rot_inj b rot)
             (A2_d0o1_mem_neighbors b rot)
             (fun i ↦ by simp [A2_d0o1_rot, shiftRot]) (fun j ↦ by simp [N2_d0o1_rot, shiftRot])
             (N2_pair_contain_origin rot).1 (N2_pair_nbr_in_A2_origin rot).1 (availDO_iff b rot) reachPdo_cast
-          have ho3d4 := hexpand_pair_helper 4 3 A2_o3d4_rot N2_o3d4_rot reachPdo
+          have ho3d4 := hexpand_pair_helper 4 3 5 (by omega) A2_o3d4_rot N2_o3d4_rot availDO reachPdo
             (A2_o3d4_rot_inj b rot) (N2_o3d4_rot_inj b rot)
             (A2_o3d4_mem_neighbors b rot)
             (fun i ↦ by simp [A2_o3d4_rot, shiftRot]) (fun j ↦ by simp [N2_o3d4_rot, shiftRot])
             (N2_pair_contain_origin rot).2 (N2_pair_nbr_in_A2_origin rot).2 (availO3D4_iff b rot) reachPdo_cast
+          have ho12 := hexpand_pair_helper 1 2 6 (by omega) A2_o1o2_rot N2_o1o2_rot availO12 reachPo12
+            (A2_o1o2_rot_inj b rot) (N2_o1o2_rot_inj b rot)
+            (A2_o1o2_mem_neighbors b rot)
+            (fun i ↦ by simp [A2_o1o2_rot, shiftRot]) (fun j ↦ by simp [N2_o1o2_rot, shiftRot])
+            (N2_o12_contain_origin rot).1 (N2_o12_nbr_in_A2_origin rot).1 (availO12_iff b rot) reachPo12_cast
+          have ho23 := hexpand_pair_helper 3 2 6 (by omega) A2_o2o3_rot N2_o2o3_rot availO12 reachPo12
+            (A2_o2o3_rot_inj b rot) (N2_o2o3_rot_inj b rot)
+            (A2_o2o3_mem_neighbors b rot)
+            (fun i ↦ by simp [A2_o2o3_rot, shiftRot]) (fun j ↦ by simp [N2_o2o3_rot, shiftRot])
+            (N2_o12_contain_origin rot).2 (N2_o12_nbr_in_A2_origin rot).2 (availO23_iff b rot) reachPo12_cast
           -- Assemble LHS and apply 6-bucket `twoStep_dom` + `hRHS_S5`!
           rw [hLHS]
           change maskMean F (1 - u0) (fun aF ↦ starReachProb W_B (1 - u0) V' (O ∪ aF) T_star) ≤ _
@@ -2328,6 +2439,12 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
           have hmem_o3d4 : ∀ y : Fin 32, (y.1 &&& 24) = 24 →
               S5_rot b rot 4 ∈ decodeK (S5_rot b rot) y ∧ S5_rot b rot 3 ∈ decodeK (S5_rot b rot) y :=
             fun y hy ↦ ⟨decodeK_mem_of_bit 4 (by revert y hy; decide), decodeK_mem_of_bit 3 (by revert y hy; decide)⟩
+          have hmem_o12 : ∀ y : Fin 32, (y.1 &&& 6) = 6 →
+              S5_rot b rot 1 ∈ decodeK (S5_rot b rot) y ∧ S5_rot b rot 2 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ ⟨decodeK_mem_of_bit 1 (by revert y hy; decide), decodeK_mem_of_bit 2 (by revert y hy; decide)⟩
+          have hmem_o23 : ∀ y : Fin 32, (y.1 &&& 12) = 12 →
+              S5_rot b rot 3 ∈ decodeK (S5_rot b rot) y ∧ S5_rot b rot 2 ∈ decodeK (S5_rot b rot) y :=
+            fun y hy ↦ ⟨decodeK_mem_of_bit 3 (by revert y hy; decide), decodeK_mem_of_bit 2 (by revert y hy; decide)⟩
           -- Define the 7 pairs of LHS/RHS functions on Fin 32 (and Fin 32 × Fin M)
           let Fo1 := (starNbrs (S5_rot b rot 1) ∩ W_B) \ V'
           let Fo3 := (starNbrs (S5_rot b rot 3) ∩ W_B) \ V'
@@ -2335,12 +2452,16 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
           let Fd4 := (starNbrs (S5_rot b rot 4) ∩ W_B) \ V'
           let Fdo := ((starNbrs (S5_rot b rot 0) ∪ starNbrs (S5_rot b rot 1)) ∩ W_B) \ V'
           let Fo3d4 := ((starNbrs (S5_rot b rot 4) ∪ starNbrs (S5_rot b rot 3)) ∩ W_B) \ V'
+          let Fo12 := ((starNbrs (S5_rot b rot 1) ∪ starNbrs (S5_rot b rot 2)) ∩ W_B) \ V'
+          let Fo23 := ((starNbrs (S5_rot b rot 3) ∪ starNbrs (S5_rot b rot 2)) ∩ W_B) \ V'
           let Ao1 := (neighbors (S5_rot b rot 1)).filter (fun a ↦ ∃ z ∈ Fo1, a ∈ neighbors z)
           let Ao3 := (neighbors (S5_rot b rot 3)).filter (fun a ↦ ∃ z ∈ Fo3, a ∈ neighbors z)
           let Ad0 := (neighbors (S5_rot b rot 0)).filter (fun a ↦ ∃ z ∈ Fd0, a ∈ neighbors z)
           let Ad4 := (neighbors (S5_rot b rot 4)).filter (fun a ↦ ∃ z ∈ Fd4, a ∈ neighbors z)
           let Ado := (neighbors (S5_rot b rot 0) ∪ neighbors (S5_rot b rot 1)).filter (fun a ↦ ∃ z ∈ Fdo, a ∈ neighbors z)
           let Ao3d4 := (neighbors (S5_rot b rot 4) ∪ neighbors (S5_rot b rot 3)).filter (fun a ↦ ∃ z ∈ Fo3d4, a ∈ neighbors z)
+          let Ao12 := (neighbors (S5_rot b rot 1) ∪ neighbors (S5_rot b rot 2)).filter (fun a ↦ ∃ z ∈ Fo12, a ∈ neighbors z)
+          let Ao23 := (neighbors (S5_rot b rot 3) ∪ neighbors (S5_rot b rot 2)).filter (fun a ↦ ∃ z ∈ Fo23, a ∈ neighbors z)
           exact twoStep_dom
             (fun y ↦ starReachProb W_B (1 - u0) V' (O ∪ decodeK (S5_rot b rot) y) T_star)
             (fun x ↦ siteReachProb W_B W_A u0 V' (O ∪ decodeK (S5_rot b rot) x) A_insp' T_site)
@@ -2356,7 +2477,11 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fdo) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_d0o1_rot b rot) z ∩ Fdo)) (A_insp' ∪ Ado) T_site)
             (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo3d4) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o3d4_rot b rot) z ∩ Fo3d4)) T_star)
             (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo3d4) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o3d4_rot b rot) z ∩ Fo3d4)) (A_insp' ∪ Ao3d4) T_site)
-            -- Nonnegativity (7)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo12) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o1o2_rot b rot) z ∩ Fo12)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo12) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o1o2_rot b rot) z ∩ Fo12)) (A_insp' ∪ Ao12) T_site)
+            (fun y z ↦ starReachProb W_B (1 - u0) (V' ∪ Fo23) (O ∪ decodeK (S5_rot b rot) y ∪ (decodeK (N2_o2o3_rot b rot) z ∩ Fo23)) T_star)
+            (fun x z ↦ siteReachProb W_B W_A u0 (V' ∪ Fo23) (O ∪ decodeK (S5_rot b rot) x ∪ (decodeK (N2_o2o3_rot b rot) z ∩ Fo23)) (A_insp' ∪ Ao23) T_site)
+            -- Nonnegativity (9)
             (fun _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
             (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
             (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
@@ -2364,7 +2489,9 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
             (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
             (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
-            -- Monotonicity of g* (7)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            (fun _ _ _ ↦ starReachProb_nonneg W_B (σ u0I) _ _ _)
+            -- Monotonicity of g* (9)
             (fun x y hxy ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy)))
             (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
               (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
@@ -2384,7 +2511,13 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
               (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
               (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o3d4_rot_inj b rot) zy zx).mpr hz))))
-            -- Pointwise g* ≤ h* (7)
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o1o2_rot_inj b rot) zy zx).mpr hz))))
+            (fun x y zx zy _ _ hxy hz ↦ starReachProb_mono_O (q := σ u0I) (Finset.union_subset_union
+              (Finset.union_subset_union_right ((decodeK_subset_iff (S5_rot_inj b rot) y x).mpr hxy))
+              (Finset.inter_subset_inter_right ((decodeK_subset_iff (N2_o2o3_rot_inj b rot) zy zx).mpr hz))))
+            -- Pointwise g* ≤ h* (9)
             (fun x ↦ hIH_un _ _ Finset.Subset.rfl (hdec_sub x))
             (fun x z hx ↦ ho1.2.2.1 _ _ (hmem_o1 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
             (fun x z hx ↦ ho3.2.2.1 _ _ (hmem_o3 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
@@ -2392,7 +2525,9 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (fun x z hx ↦ hd4.2.2.1 _ _ (hmem_d4 x hx) Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
             (fun x z hx ↦ hdo.2.2.1 _ _ (hmem_do x hx).1 (hmem_do x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
             (fun x z hx ↦ ho3d4.2.2.1 _ _ (hmem_o3d4 x hx).1 (hmem_o3d4 x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
-            -- LHS peel equalities (6)
+            (fun x z hx ↦ ho12.2.2.1 _ _ (hmem_o12 x hx).1 (hmem_o12 x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            (fun x z hx ↦ ho23.2.2.1 _ _ (hmem_o23 x hx).1 (hmem_o23 x hx).2 Finset.Subset.rfl (hdec_sub x) z z (by revert z; decide))
+            -- LHS peel equalities (8)
             (fun y hy ↦ ho1.1 _ (Finset.mem_union_right O (hmem_o1 y hy))
               (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
             (fun y hy ↦ ho3.1 _ (Finset.mem_union_right O (hmem_o3 y hy))
@@ -2403,14 +2538,18 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
               (Finset.union_subset (hOV.trans Finset.subset_union_left) ((hdec_sub y).trans Finset.subset_union_right)))
             (fun y hy ↦ hdo.1 _ (Finset.mem_union_right O (hmem_do y hy).1) (Finset.mem_union_right O (hmem_do y hy).2))
             (fun y hy ↦ ho3d4.1 _ (Finset.mem_union_right O (hmem_o3d4 y hy).1) (Finset.mem_union_right O (hmem_o3d4 y hy).2))
-            -- RHS peel inequalities (6)
+            (fun y hy ↦ ho12.1 _ (Finset.mem_union_right O (hmem_o12 y hy).1) (Finset.mem_union_right O (hmem_o12 y hy).2))
+            (fun y hy ↦ ho23.1 _ (Finset.mem_union_right O (hmem_o23 y hy).1) (Finset.mem_union_right O (hmem_o23 y hy).2))
+            -- RHS peel inequalities (8)
             (fun x hx ↦ ho1.2.1 _ (Finset.mem_union_right O (hmem_o1 x hx)))
             (fun x hx ↦ ho3.2.1 _ (Finset.mem_union_right O (hmem_o3 x hx)))
             (fun x hx ↦ hd0.2.1 _ (Finset.mem_union_right O (hmem_d0 x hx)))
             (fun x hx ↦ hd4.2.1 _ (Finset.mem_union_right O (hmem_d4 x hx)))
             (fun x hx ↦ hdo.2.1 _ (Finset.mem_union_right O (hmem_do x hx).1) (Finset.mem_union_right O (hmem_do x hx).2))
             (fun x hx ↦ ho3d4.2.1 _ (Finset.mem_union_right O (hmem_o3d4 x hx).1) (Finset.mem_union_right O (hmem_o3d4 x hx).2))
-            -- Full dead-end collapses z = 0 (6)
+            (fun x hx ↦ ho12.2.1 _ (Finset.mem_union_right O (hmem_o12 x hx).1) (Finset.mem_union_right O (hmem_o12 x hx).2))
+            (fun x hx ↦ ho23.2.1 _ (Finset.mem_union_right O (hmem_o23 x hx).1) (Finset.mem_union_right O (hmem_o23 x hx).2))
+            -- Full dead-end collapses z = 0 (8)
             (fun y hy ↦ by
               have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 1) = decodeK (S5_rot b rot) (clearMask y 2) := decodeK_clearMask_single (b := b) (k := rot) y 1
               rw [← hcl]; exact ho1.2.2.2 _ (hmem_o1 y hy))
@@ -2429,6 +2568,12 @@ theorem starReachProb_le_siteReachProb (W_B W_A T_star T_site : Finset Site)
             (fun y hy ↦ by
               have hcl := decodeK_clearMask_pair (b := b) (k := rot) y 4 3 24 (fun i ↦ by revert y i; decide)
               rw [← hcl]; exact ho3d4.2.2.2.1 _ (hmem_o3d4 y hy).1 (hmem_o3d4 y hy).2)
+            (fun y hy ↦ by
+              have hcl := decodeK_clearMask_pair (b := b) (k := rot) y 1 2 6 (fun i ↦ by revert y i; decide)
+              rw [← hcl]; exact ho12.2.2.2.1 _ (hmem_o12 y hy).1 (hmem_o12 y hy).2)
+            (fun y hy ↦ by
+              have hcl := decodeK_clearMask_pair (b := b) (k := rot) y 3 2 12 (fun i ↦ by revert y i; decide)
+              rw [← hcl]; exact ho23.2.2.2.1 _ (hmem_o23 y hy).1 (hmem_o23 y hy).2)
             -- Partial dead-end collapses (4)
             (fun y _ ↦ by
               have hcl : (decodeK (S5_rot b rot) y).erase (S5_rot b rot 0) = decodeK (S5_rot b rot) (clearMask y 1) := decodeK_clearMask_single (b := b) (k := rot) y 0
@@ -2942,9 +3087,9 @@ theorem starCrossProb_le_scaled_tail (n : ℕ) (hn : 1 ≤ n) :
         ring
 
 /-- **Purely analytical 2-step Fresh-A-Site exploration upper bound**:
-`p_c(S) ≤ 6199 / 10000 = 0.6199`. -/
+`p_c(S) ≤ 6198 / 10000 = 0.6198`. -/
 public theorem threshold_upper_freshA :
-    (criticalProbability : ℝ) ≤ 6199 / 10000 := by
+    (criticalProbability : ℝ) ≤ 6198 / 10000 := by
   by_contra hlt
   push Not at hlt
   have hu0_lt : u0I < criticalProbability := by
