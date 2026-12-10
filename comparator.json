@@ -2,8 +2,8 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "SquareSite.critical_lower_bound",
-    "SquareSite.critical_upper_bound"
+    "OpenProblems.QEDE038.critical_lower_bound",
+    "OpenProblems.QEDE038.critical_upper_bound"
   ],
   "permitted_axioms": [
     "propext",
