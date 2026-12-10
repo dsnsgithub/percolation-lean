@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Verify the solution with `lake comparator` and refresh verification.txt.
-#
-# verification.txt is only rewritten after the comparator succeeds, so a failed
-# run leaves the previous record untouched.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -15,12 +11,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 1. Run the comparator. Both stdout and stderr belong in the record, and
-#    `tee` keeps the output visible in CI logs.
 lake env lake comparator 2>&1 | tee "$comparator_log"
 
-# 2. Audit the axioms of the targets named in comparator.json. Reading the
-#    configuration here keeps the audit in sync with what was compared.
 python3 - "$axioms_file" <<'PY'
 import json
 import sys
@@ -35,8 +27,6 @@ with open(sys.argv[1], "w", encoding="utf-8") as lean_file:
 PY
 axioms=$(lake env lean "$axioms_file")
 
-# 3. Assemble the new record in a temporary file and move it into place only
-#    once every section has been produced.
 {
   echo "=== 1. COMPARATOR ==="
   cat "$comparator_log"
