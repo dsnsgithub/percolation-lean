@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -51,6 +53,12 @@ jobs:
 
       - name: Verify with Lean comparator
         run: .github/scripts/update-verification.sh
+
+      - name: Attest verification.txt
+        if: github.ref == 'refs/heads/main'
+        uses: actions/attest@v4
+        with:
+          subject-path: verification.txt
 
       - name: Commit updated verification.txt
         if: startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
