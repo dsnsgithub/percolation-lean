@@ -55,7 +55,7 @@ jobs:
         run: .github/scripts/update-verification.sh
 
       - name: Attest verification.txt
-        if: github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
         uses: actions/attest@v4
         with:
           subject-path: verification.txt
