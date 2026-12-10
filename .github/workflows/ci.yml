@@ -2,6 +2,16 @@ name: CI
 
 on:
   push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
@@ -42,4 +52,47 @@ jobs:
           bwrap --unshare-user --ro-bind / / true
 
       - name: Verify with Lean comparator
-        run: lake env lake comparator
+        id: verify
+        run: .github/scripts/update-verification.sh
+
+      - name: Attest verification.txt
+        if: steps.verify.outputs.changed == 'true' && startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
+        uses: actions/attest@v4
+        with:
+          subject-path: verification.txt
+
+      - name: Commit updated verification.txt
+        if: steps.verify.outputs.changed == 'true' && startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
+        run: |
+          set -euo pipefail
+
+          branch="${GITHUB_REF#refs/heads/}"
+
+          if git diff --quiet -- verification.txt; then
+            echo "verification.txt is already up to date."
+            exit 0
+          fi
+
+          cp verification.txt "$RUNNER_TEMP/verification.txt"
+
+          git fetch --no-tags origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+
+          if ! git diff --quiet HEAD "origin/${branch}" -- \
+              lean-toolchain lakefile.toml lake-manifest.json comparator.json '*.lean'; then
+            echo "branch advanced with proof-source changes during this run; skipping update."
+            exit 0
+          fi
+
+          git reset --hard "origin/${branch}"
+          cp "$RUNNER_TEMP/verification.txt" verification.txt
+
+          if git diff --quiet -- verification.txt; then
+            echo "verification.txt is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verification.txt
+          git commit -m "Update verification.txt [skip ci]"
+          git push origin "HEAD:refs/heads/${branch}"
