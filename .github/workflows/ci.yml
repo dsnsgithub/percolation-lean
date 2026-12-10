@@ -52,16 +52,17 @@ jobs:
           bwrap --unshare-user --ro-bind / / true
 
       - name: Verify with Lean comparator
+        id: verify
         run: .github/scripts/update-verification.sh
 
       - name: Attest verification.txt
-        if: startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
+        if: steps.verify.outputs.changed == 'true' && startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
         uses: actions/attest@v4
         with:
           subject-path: verification.txt
 
       - name: Commit updated verification.txt
-        if: startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
+        if: steps.verify.outputs.changed == 'true' && startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
         run: |
           set -euo pipefail
 
