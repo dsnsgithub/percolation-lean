@@ -50,8 +50,8 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 
 | Date | Lower bound | Upper bound | Comment |
 |------|-------------|-------------|--------|
-| 2026-12-01 | $p_c \ge 0.35518486$ | $p_c \le 1$ | |
-| 2026-12-02 | $p_c \ge 0.5592361$ | $p_c \le 0.8123108$ | |
-| 2026-12-03 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | `956e451` (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
-| 2026-12-04 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | |
-| 2026-12-05 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | |
+| 2026-12-01 | $p_c \ge 0.35518486$ | $p_c \le 1$ | [`7e954e0`](https://github.com/dsnsgithub/percolation-lean/tree/7e954e01005845653039cf3976739ba8dd358a82) |
+| 2026-12-02 | $p_c \ge 0.5592361$ | $p_c \le 0.8123108$ | [`50447de`](https://github.com/dsnsgithub/percolation-lean/tree/50447de85c63063b36f11f8d4a252f548c7cf2e8) |
+| 2026-12-03 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | [`956e451`](https://github.com/dsnsgithub/percolation-lean/tree/956e451e733ea59c45f9434bc0850ed0a99abc1e) (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
+| 2026-12-04 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | [`7b16649`](https://github.com/dsnsgithub/percolation-lean/tree/7b16649b9eb8adfebdfea2354330d5dbc68118b0) |
+| 2026-12-05 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | [`005d9ac`](https://github.com/dsnsgithub/percolation-lean/tree/005d9acf9d9d4884b7a47f336a50b43b9cf9a946) |
