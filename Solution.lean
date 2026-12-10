@@ -2,7 +2,7 @@ module
 
 public import Statements
 import SquareSite.Lower.TwoStepLowerBound
-import SquareSite.Upper.FreshAExploration
+import SquareSite.Upper.DiffSub.Cert3x4
 
 public section
 
@@ -13,7 +13,7 @@ theorem critical_lower_bound :
   Lower.TwoStepBound.threshold_lower_05642
 
 theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 6198/10000 :=
-  Upper.FreshAExploration.threshold_upper_freshA
+    (criticalProbability : ℝ) ≤ 3061/5000 :=
+  Upper.DiffSub.Cert3x4.critical_upper_bound_3x4
 
 end SquareSite

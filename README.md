@@ -4,7 +4,7 @@
 
 The new Lean-proven bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
 
-### $0.5642 \le p_c \le 0.6198$
+### $0.5642 \le p_c \le 0.6122$
 
 Proven and formalized with GPT 6.2 Astra and Gemini 4 Neon.
 
@@ -44,7 +44,7 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
 | 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
 | 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
-| 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | this work |
+| 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6122$ | this work |
 
 ### In this repo (Lean-verified milestones)
 
@@ -55,3 +55,4 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | 2026-12-03 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | [`956e451`](https://github.com/dsnsgithub/percolation-lean/tree/956e451e733ea59c45f9434bc0850ed0a99abc1e) (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
 | 2026-12-04 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | [`7b16649`](https://github.com/dsnsgithub/percolation-lean/tree/7b16649b9eb8adfebdfea2354330d5dbc68118b0) |
 | 2026-12-05 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | [`005d9ac`](https://github.com/dsnsgithub/percolation-lean/tree/005d9acf9d9d4884b7a47f336a50b43b9cf9a946) |
+| 2026-12-10 | $p_c \ge 0.5642$ | $p_c \le 0.6122$ |  |
