@@ -1,57 +1,34 @@
-<p align="center"><img src="assets/icon.gif" width="512" height="384" alt=""></p>
+# Formalization of Berlyand & Wehr (1997) in Lean 4
 
-# Site percolation threshold bounds on $\mathbb Z^2$
+Lean 4 (`v4.36.0`) formalization of:
 
-The new Lean-proven bounds for independent nearest-neighbour site percolation on $\mathbb Z^2$ are 
+> **Leonid Berlyand and Jan Wehr**, *"Non-Gaussian Limiting Behavior of the Percolation Threshold in a Large System"*, *Communications in Mathematical Physics* **185**, 73–92 (1997).
 
-### $0.5642 \le p_c \le 0.6198$
+All 16 theorems and propositions proved in the paper are formally verified with **zero `sorry`s** and **only the three standard Lean axioms** (`propext`, `Quot.sound`, `Classical.choice`), certified by `lake comparator`.
 
-Proven and formalized with GPT 6.2 Astra and Gemini 4 Neon.
+## Repository Structure
 
-## Auditing the Proof
-[Challenge.lean](Challenge.lean) defines the proved bounds for $p_c$, only importing `Statements.lean`. 
+| File | Paper Coverage |
+|---|---|
+| `PercolationThreshold/Defs.lean` | Core definitions (Defs. 1.1–1.5, Assumptions 1.1–1.2, 3.1, Karamata representation, CDFs, Gaussian CDF, model structures) |
+| `PercolationThreshold/Combinatorics.lean` | Exact finite-volume combinatorics & exponential Hoeffding bounds (Eqs. 2.4–2.10, 3.5–3.8, 3.14) |
+| `PercolationThreshold/LLN.lean` | **Theorem 1.3** (Law of Large Numbers) & **Corollary 2.1** (Convergence of means) |
+| `PercolationThreshold/CorrelationLength.lean` | **Proposition 1.1** ($\xi \asymp \zeta$), **Proposition A1.1** (2D rescaling exponential bounds), **Proposition A2.1** (Karamata integral bound), **Proposition 1.2** (Eqs. 1.20–1.22) |
+| `PercolationThreshold/Fluctuations.lean` | Layer-cake moment identity (Eqs. 3.2–3.3), Harris-condition scaling, **Proposition 3.1**, **Proposition 3.2** (plus general $m$-th moment bounds), **Theorem 1.7** |
+| `PercolationThreshold/NonGaussian.lean` | Helly's selection theorem, **Proposition 4.1**, **Proposition 4.2**, Mill's ratio Gaussian bound, **Proposition 4.3**, Convergence of Types, **Theorem 4.1**, **Theorem 1.8** |
+| `Challenge.lean` | Trusted challenge module (imports only `PercolationThreshold.Defs`, statements with `sorry`) |
+| `Solution.lean` | Complete solution module proving all 16 challenge theorems |
+| `comparator.json` | Configuration for `lake comparator` |
 
-[Statements.lean](Statements.lean) defines the square lattice and $p_c$ using only Mathlib. 
+## Building and Verifying
 
-[Solution.lean](Solution.lean) imports them and supplies the proofs.
-
-Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Quot.sound` and `Classical.choice`. 
-
-This guarantees that so long as [Challenge.lean](Challenge.lean)/[Statements.lean](Statements.lean) are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
-
-```
+```bash
+# 1. Fetch Mathlib precompiled cache (optional, speeds up first build)
 lake exe cache get
-lake env lake comparator
+
+# 2. Build both Challenge and Solution
+lake build Challenge Solution
+
+# 3. Verify with lake comparator (requires bubblewrap `bwrap` on Linux)
+lake comparator
 ```
-
-## History of bounds for $p_c$
-
-The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which are not formalized, are [0.55855, 0.63345].
-
-The exact value of $p_c$ is not known; computer simulation places it at
-$p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
-
-| Year | Lower bound | Upper bound | Paper |
-|------|-------------|-------------|-------|
-| 1960 | $p_c \ge 1/2$ | | [Harris](https://doi.org/10.1017/S0305004100034241) |
-| 1985 | $p_c > 0.503478$ | | [Tóth](https://doi.org/10.1007/BF00532582) |
-| 1987 | $p_c > 0.522105$ | | [Zuev](https://doi.org/10.1137/1132084) |
-| 1989 | $p_c > 0.5416$ | | [Menshikov–Pelikh](https://doi.org/10.1007/BF01158144) |
-| 1995 | | $p_c \le 0.679492$ | [Wierman](https://doi.org/10.1017/S0963548300001565) |
-| 1996 | $p_c > 0.556$ | | [van den Berg–Ermakov](https://doi.org/10.1002/(SICI)1098-2418(199605)8:3%3C199::AID-RSA4%3E3.0.CO;2-T) |
-| 2024 | | $p_c \le 0.666894$ | [Wierman–Oberly](https://doi.org/10.1007/978-3-031-62166-6_9) |
-| 2024 | | $p_c \le 0.662869$ | [Oberly–Wierman poster](https://engineering.jhu.edu/designcenter/design-gallery/entry/12743) |
-| 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
-| 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
-| 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
-| 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | this work |
-
-### In this repo (Lean-verified milestones)
-
-| Date | Lower bound | Upper bound | Comment |
-|------|-------------|-------------|--------|
-| 2026-12-01 | $p_c \ge 0.35518486$ | $p_c \le 1$ | |
-| 2026-12-02 | $p_c \ge 0.5592361$ | $p_c \le 0.8123108$ | |
-| 2026-12-03 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | `956e451` (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
-| 2026-12-04 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | |
-| 2026-12-05 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | |
