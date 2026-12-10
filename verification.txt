@@ -1,52 +1,61 @@
 === 1. COMPARATOR ===
 Resolving dependencies
 Building Challenge
-✔ [6252/6256] Built Statements (1.3s)
-⚠ [6254/6256] Built Challenge (1.2s)
-warning: Challenge.lean:9:8: declaration uses `sorry`
-warning: Challenge.lean:12:8: declaration uses `sorry`
-Build completed successfully (6256 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+⚠ [18250/18254] Built Statements (3.3s)
+warning: Statements.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [18251/18254] Ran Statements:irArts
+warning: Statements.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [18252/18254] Built Challenge (3.3s)
+warning: Challenge.lean:5:8: declaration uses `sorry`
+warning: Challenge.lean:7:8: declaration uses `sorry`
+Build completed successfully (18254 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, OpenProblems.QEDE038.critical_lower_bound, OpenProblems.QEDE038.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
 Building Solution
-✔ [6317/6417] Built SquareSite.Duality.Hubs (2.9s)
-✔ [6354/6426] Built SquareSite.Duality.Local (3.1s)
-✔ [6356/6426] Built SquareSite.Core.Base (4.4s)
-✔ [6358/6426] Built SquareSite.Duality.Rectangle (22s)
-✔ [6359/6426] Built SquareSite.Duality.Exclusion (23s)
-✔ [6360/6426] Built SquareSite.Core.FiniteClusters (3.2s)
-✔ [6364/6426] Built SquareSite.Lower.CouplingModel (3.8s)
-✔ [6365/6426] Built SquareSite.Duality.MatchingBasics (3.2s)
-✔ [6366/6426] Built SquareSite.Lower.TwoStepLowerCert (35s)
-✔ [6370/6426] Built SquareSite.Lower.Layers (5.9s)
-✔ [6372/6426] Built SquareSite.Core.ClusterTail (2.9s)
-✔ [6374/6426] Built SquareSite.Duality.Probability (4.6s)
-✔ [6375/6426] Built SquareSite.Lower.Coupling (4.9s)
-✔ [6378/6426] Built SquareSite.Exit.Geometry (6.1s)
-✔ [6380/6426] Built SquareSite.Duality.SubcriticalCrossing (5.8s)
-✔ [6382/6426] Built SquareSite.Duality.ZeroOne (7.2s)
-✔ [6384/6426] Built SquareSite.Exit.Criterion (8.5s)
-✔ [6386/6426] Built SquareSite.Exit.Probability (2.4s)
-✔ [6388/6426] Built SquareSite.Core.Bernoulli (3.4s)
-✔ [6389/6426] Built SquareSite.Core.Cylinder (2.8s)
-✔ [6392/6426] Built SquareSite.Exit.Bounds (7.3s)
-✔ [6393/6426] Built SquareSite.FiniteRange.Convolution (2.7s)
-✔ [6394/6426] Built SquareSite.FiniteRange.Cluster (2.6s)
-✔ [6398/6426] Built SquareSite.Duality.Harris (3.9s)
-✔ [6400/6426] Built SquareSite.FiniteRange.Wired (3.3s)
-✔ [6402/6426] Built SquareSite.Lower.TwoStepLowerBridge (36s)
-✔ [6404/6426] Built SquareSite.Upper.Wired (2.3s)
-✔ [6406/6426] Built SquareSite.FiniteRange.Integrated (3.1s)
-✔ [6408/6426] Built SquareSite.Upper.Sharpness (2.8s)
-✔ [6410/6426] Built SquareSite.Upper.Susceptibility (2.4s)
-✔ [6412/6426] Built SquareSite.Duality.Uniqueness (10s)
-✔ [6414/6426] Built SquareSite.Duality.Zhang (13s)
-✔ [6416/6426] Built SquareSite.Upper.TwoStepCert (187s)
-✔ [6418/6426] Built SquareSite.Upper.TwoStepBridge (14s)
-✔ [6420/6426] Built SquareSite.Lower.TwoStepLowerBound (134s)
-✔ [6422/6426] Built SquareSite.Upper.FreshAExploration (62s)
-✔ [6424/6426] Built Solution (1.4s)
-Build completed successfully (6426 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SquareSite.critical_lower_bound, SquareSite.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+⚠ [18249/18303] Replayed Statements
+warning: Statements.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [18250/18303] Ran Statements:irArts
+warning: Statements.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [18251/18303] Built SquareSite.Duality.Hubs (1.8s)
+✔ [18254/18330] Built SquareSite.Core.Model (2.1s)
+✔ [18256/18330] Built SquareSite.Duality.Local (2.1s)
+✔ [18258/18330] Built SquareSite.Core.Base (3.4s)
+✔ [18260/18330] Built SquareSite.Duality.Rectangle (13s)
+✔ [18261/18330] Built SquareSite.Lower.CouplingModel (3.1s)
+✔ [18264/18330] Built SquareSite.Duality.Exclusion (17s)
+✔ [18266/18330] Built SquareSite.Core.FiniteClusters (2.5s)
+✔ [18268/18330] Built SquareSite.Lower.TwoStepLowerCert (25s)
+✔ [18270/18330] Built SquareSite.Duality.MatchingBasics (2.1s)
+✔ [18272/18330] Built SquareSite.Core.ClusterTail (2.2s)
+✔ [18274/18330] Built SquareSite.Lower.Layers (3.9s)
+✔ [18276/18330] Built SquareSite.Exit.Geometry (3.0s)
+✔ [18277/18330] Built SquareSite.Duality.Probability (4.3s)
+✔ [18278/18330] Built SquareSite.Lower.Coupling (4.6s)
+✔ [18282/18330] Built SquareSite.Exit.Criterion (5.9s)
+✔ [18283/18330] Built SquareSite.Core.BernoulliThreshold (11s)
+✔ [18286/18330] Built SquareSite.Duality.SubcriticalCrossing (3.9s)
+✔ [18288/18330] Built SquareSite.Duality.ZeroOne (4.6s)
+✔ [18290/18330] Built SquareSite.Exit.Probability (2.6s)
+✔ [18292/18330] Built SquareSite.Core.Bernoulli (2.4s)
+✔ [18293/18330] Built SquareSite.Core.Cylinder (2.1s)
+✔ [18296/18330] Built SquareSite.Exit.Bounds (5.2s)
+✔ [18297/18330] Built SquareSite.Lower.TwoStepLowerBridge (28s)
+✔ [18300/18330] Built SquareSite.FiniteRange.Convolution (2.5s)
+✔ [18302/18330] Built SquareSite.FiniteRange.Cluster (2.3s)
+✔ [18304/18330] Built SquareSite.Duality.Harris (2.6s)
+✔ [18306/18330] Built SquareSite.FiniteRange.Wired (2.1s)
+✔ [18308/18330] Built SquareSite.Upper.Wired (1.0s)
+✔ [18310/18330] Built SquareSite.FiniteRange.Integrated (2.2s)
+✔ [18312/18330] Built SquareSite.Upper.Sharpness (2.3s)
+✔ [18314/18330] Built SquareSite.Upper.Susceptibility (2.0s)
+✔ [18316/18330] Built SquareSite.Duality.Uniqueness (7.9s)
+✔ [18318/18330] Built SquareSite.Duality.Zhang (9.4s)
+✔ [18320/18330] Built SquareSite.Lower.TwoStepLowerBound (67s)
+✔ [18322/18330] Built SquareSite.Upper.TwoStepCert (162s)
+✔ [18324/18330] Built SquareSite.Upper.TwoStepBridge (14s)
+✔ [18326/18330] Built SquareSite.Upper.FreshAExploration (30s)
+✔ [18328/18330] Built Solution (3.5s)
+Build completed successfully (18330 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, OpenProblems.QEDE038.critical_lower_bound, OpenProblems.QEDE038.critical_upper_bound, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
 Running nanoda kernel on solution
 nanoda kernel accepts the solution
 Running Lean default kernel on solution
@@ -55,21 +64,23 @@ Your solution is okay!
 Exit code: 0
 
 === 2. AXIOMS ===
-'SquareSite.critical_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SquareSite.critical_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OpenProblems.QEDE038.critical_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OpenProblems.QEDE038.critical_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 
 === 3. SHA-256 ===
 582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a  lean-toolchain
 576bd7cf1ae49f33a8f4eaf7468e0178ffd24cc45d98aae47e1157f705e006b6  lakefile.toml
 245eeca60ad7e99bd253e9c281ab49e8b894e1a96a572a3380cfa9f54a2ec7d9  lake-manifest.json
-a4d9c176bc3d90c2fab01a7debdb080f7dc4b4540d5cbbf7ffd7e979b56dc77a  comparator.json
-db0315e2f7a70765294eed8f771be589ce46c68b36a10dc6a58bd8b05ae41f3a  ./Challenge.lean
-577c2efb9bfbaa5276d433526e2f7798b15b0a3b90c501076a6bef995ada3d18  ./Solution.lean
-b583a0f6833cb36c7c69ffd339450be8ac74db23dfde01443036c029a6707a3b  ./SquareSite/Core/Base.lean
+be08a5daf86bcbea3d109a0a6f0437edfca22f3732aac598a584a24625e77eee  comparator.json
+741877cfb636e0752917dc92208ca51dfb0825786c4e0d967078b638422f4b61  ./Challenge.lean
+035e028f48d1c6dbf21d1499129511823cf1cf0dd05fa6f722126ed0cf539b55  ./Solution.lean
+8773ab907fc2fed9b63161626ccfce96162d9b5b92784f77df01a26d9330dc7a  ./SquareSite/Core/Base.lean
 b50782542c5bd962128e0d9ebba9e1e5479de9e49878607fc7ea3bdbc06fabe1  ./SquareSite/Core/Bernoulli.lean
+c40a305fcf9077491183fa218f9b4f2b25f8744d1a9841c942b0f7bb60d4f4b3  ./SquareSite/Core/BernoulliThreshold.lean
 5e312e7e63991a787d79ece39c90970fe47acd35d32b1a8c2f61082412acbf81  ./SquareSite/Core/ClusterTail.lean
 0ddcabd03e7282724d07034286c8a827bd5d6997dc231f71b7305bf51b76bc11  ./SquareSite/Core/Cylinder.lean
 ff7514f0dea8e44a2730a69b118453dfd267d72973e2dab2528526b53587534d  ./SquareSite/Core/FiniteClusters.lean
+c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  ./SquareSite/Core/Model.lean
 2280ca0f071f01bf198281fb2154fdab763e7ad058b8e92d12abd386b871e6d1  ./SquareSite/Duality/Exclusion.lean
 dc19883665c034ad15aad8722b8c055b75a02f1095a80aee6990ffb6cfa90119  ./SquareSite/Duality/Harris.lean
 dbf9a8898cf40bcf4abc469dccc77612b27f5732a64ea9a425582b62551086a7  ./SquareSite/Duality/Hubs.lean
@@ -95,10 +106,10 @@ e3188f66d72d8a4ad3d89d7df1fd8dbe011e669d06460b91da89bc1aa0d52c14  ./SquareSite/F
 1d49fc40a9bae40f06acb859df234f5236a5ec0c6ddc039cf3a07eac79987ec7  ./SquareSite/Lower/TwoStepLowerBound.lean
 ccb33240a2b995666777dc4e02969e1ef2b22dd5e4ba86c2d47e0eb112280627  ./SquareSite/Lower/TwoStepLowerBridge.lean
 44affb91e20a3941a0d5b6a864f29485f76bb352f66baf42bfa43daf6abc5761  ./SquareSite/Lower/TwoStepLowerCert.lean
-49a14359083912bbc0e057a016dfae97a53ead795d5bad6a91cbd031b2874c7d  ./SquareSite/Upper/FreshAExploration.lean
+529ed61a825a45e5d1f66795103d38c347e2f812408a8d409848337e2f3d7870  ./SquareSite/Upper/FreshAExploration.lean
 8e9d8fb0637f41fb36f1694dea4884689bc60747178ad48ea9ff116db6295801  ./SquareSite/Upper/Sharpness.lean
 968faa8633eba695f7204a23ba1031a54b99d1f1a0faa2407151ec955f04dd0c  ./SquareSite/Upper/Susceptibility.lean
 14b4e2283aa175090cc5a9b689f9f03b664e3e3172c43e7a94ed6bc3c4fa69ae  ./SquareSite/Upper/TwoStepBridge.lean
 1b47b761ee1d306518f6d7ba4d7ae988d06d9b324dd8a62d14e70bb8a222b2d6  ./SquareSite/Upper/TwoStepCert.lean
 d27a799261e4ca912fe0336a4884aaacb3020e1160b36641e3da2cff15e6d54f  ./SquareSite/Upper/Wired.lean
-c29616e50dab6411c206a7e4b71cdde5f6a736249dabf6621a7f5f19dc436ee5  ./Statements.lean
+e551209265af892e8d1c9122706ff97480bb7e22defb145ea676e790b6f5ed31  ./Statements.lean
