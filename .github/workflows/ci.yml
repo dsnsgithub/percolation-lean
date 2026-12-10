@@ -55,12 +55,16 @@ jobs:
       - name: Verify with Lean comparator
         run: .github/scripts/update-verification.sh
 
-      # Only the default branch keeps the generated record. The commit uses
-      # GITHUB_TOKEN, so it does not trigger another workflow run.
+      # Commit the generated record to the branch that triggered the run. The
+      # commit uses GITHUB_TOKEN, so it does not trigger another workflow run.
+      # Fork workflows get a read-only token in most configurations, so leave
+      # those alone.
       - name: Commit updated verification.txt
-        if: github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/heads/') && !github.event.repository.fork
         run: |
           set -euo pipefail
+
+          branch="${GITHUB_REF#refs/heads/}"
 
           if git diff --quiet -- verification.txt; then
             echo "verification.txt is already up to date."
@@ -69,17 +73,18 @@ jobs:
 
           cp verification.txt "$RUNNER_TEMP/verification.txt"
 
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git fetch --no-tags origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
 
-          # If main moved while the comparator was running, leave the update to
-          # the newer run so the hashes always describe the latest sources.
-          if ! git diff --quiet HEAD origin/main -- \
+          # If the branch moved while the comparator was running, leave the
+          # update to the newer run so the hashes always describe the latest
+          # sources.
+          if ! git diff --quiet HEAD "origin/${branch}" -- \
               lean-toolchain lakefile.toml lake-manifest.json comparator.json '*.lean'; then
-            echo "main advanced with proof-source changes during this run; skipping update."
+            echo "branch advanced with proof-source changes during this run; skipping update."
             exit 0
           fi
 
-          git reset --hard origin/main
+          git reset --hard "origin/${branch}"
           cp "$RUNNER_TEMP/verification.txt" verification.txt
 
           if git diff --quiet -- verification.txt; then
@@ -91,4 +96,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add verification.txt
           git commit -m "Update verification.txt [skip ci]"
-          git push origin HEAD:main
+          git push origin "HEAD:refs/heads/${branch}"
