@@ -1,4 +1,8 @@
-import SquareSite.Upper.DiffSub.Cert3x4Data
+module
+
+public import SquareSite.Upper.DiffSub.Cert3x4Data
+
+@[expose] public section
 
 namespace SquareSite.Upper.DiffSub.Cert3x4
 

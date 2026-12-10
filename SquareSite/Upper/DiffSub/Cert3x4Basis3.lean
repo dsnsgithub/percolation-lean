@@ -1,11 +1,15 @@
-import SquareSite.Upper.DiffSub.FastCertBasis
+module
+
+public import SquareSite.Upper.DiffSub.FastCertBasis
 
 set_option maxRecDepth 200000
 set_option maxHeartbeats 8000000
 
+@[expose] public section
+
 namespace SquareSite.Upper.DiffSub.Cert3x4
 
-private def iwB3 : IntervalWeights := ⟨2838, 2951, 5000, 2, 1, 10, 13, 72, 63, 267, 128, 244⟩
+def iwB3 : IntervalWeights := ⟨2838, 2951, 5000, 2, 1, 10, 13, 72, 63, 267, 128, 244⟩
 
 def bPoly0_3 (a c d : ℕ) : List ℤ :=
   match a with

@@ -1,5 +1,7 @@
-import SquareSite.Upper.DiffSub.TileBitmask34
-import SquareSite.Upper.DiffSub.TileFlow
+module
+
+public import SquareSite.Upper.DiffSub.TileBitmask34
+public import SquareSite.Upper.DiffSub.TileFlow
 import Mathlib.Tactic
 
 /-!
@@ -10,6 +12,8 @@ derivatives (`dSite`, `dSwitch`), checkerboard marginalization, `3×4` bitmask c
 aggregation (`BucketCounts`), degree-17 integer Bernstein polynomials (`evalUZ`),
 and the pure-`Int` Hasse-DAG flow lemma (`sum_mul_nonpos_of_int_trie`).
 -/
+
+@[expose] public section
 
 namespace SquareSite.Upper.DiffSub
 

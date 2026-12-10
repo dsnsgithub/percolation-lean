@@ -1,4 +1,8 @@
-import SquareSite.Upper.DiffSub.FastCertCheck
+module
+
+public import SquareSite.Upper.DiffSub.FastCertCheck
+
+@[expose] public section
 
 namespace SquareSite.Upper.DiffSub
 

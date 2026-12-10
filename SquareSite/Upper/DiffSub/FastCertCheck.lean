@@ -1,4 +1,6 @@
-import SquareSite.Upper.DiffSub.TileCert
+module
+
+public import SquareSite.Upper.DiffSub.TileCert
 
 /-!
 # Fast Pure-Kernel Certificate Checkers (`DecTrie`, Spanning-Forest Flows, Packed Buckets)
@@ -7,6 +9,8 @@ Provides non-indexed 10-way trie (`DecTrie`) checkers that avoid call-by-name th
 and dependent-index overhead in Lean 4's kernel, while reusing all already-verified `TileCert`
 and `Cert3x4Sig0..7` theorems.
 -/
+
+@[expose] public section
 
 namespace SquareSite.Upper.DiffSub
 

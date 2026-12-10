@@ -1,4 +1,6 @@
-import SquareSite.Upper.DiffSub.Cert3x4Reps
+module
+
+public import SquareSite.Upper.DiffSub.Cert3x4Reps
 import SquareSite.Upper.DiffSub.Cert3x4RepSym0
 import SquareSite.Upper.DiffSub.Cert3x4RepSym1
 import SquareSite.Upper.DiffSub.Cert3x4RepSym2
@@ -11,6 +13,8 @@ import SquareSite.Upper.DiffSub.Cert3x4Flows3
 import SquareSite.Upper.DiffSub.Cert3x4Flows4
 
 set_option maxRecDepth 200000
+
+@[expose] public section
 
 namespace SquareSite.Upper.DiffSub.Cert3x4
 
