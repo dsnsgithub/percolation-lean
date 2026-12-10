@@ -2,22 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "BerlyandWehr1997.theorem_1_3",
-    "BerlyandWehr1997.corollary_2_1",
-    "BerlyandWehr1997.proposition_1_1",
-    "BerlyandWehr1997.proposition_1_2_le",
-    "BerlyandWehr1997.proposition_1_2_ratio",
-    "BerlyandWehr1997.proposition_1_2_regvar",
-    "BerlyandWehr1997.proposition_A1_1",
-    "BerlyandWehr1997.proposition_A2_1",
-    "BerlyandWehr1997.proposition_3_1",
-    "BerlyandWehr1997.proposition_3_2",
-    "BerlyandWehr1997.theorem_1_7",
-    "BerlyandWehr1997.proposition_4_1",
-    "BerlyandWehr1997.proposition_4_2",
-    "BerlyandWehr1997.proposition_4_3",
-    "BerlyandWehr1997.theorem_4_1",
-    "BerlyandWehr1997.theorem_1_8"
+    "SquareSite.percolation_threshold_limit_non_gaussian",
+    "SquareSite.percolation_threshold_standardized_limit_non_gaussian",
+    "SquareSite.correlation_length_exponent_lt_two"
   ],
   "permitted_axioms": [
     "propext",
