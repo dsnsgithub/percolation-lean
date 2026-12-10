@@ -1,6 +1,6 @@
 module
 
-public import Statements
+public import SquareSite.Core.Model
 import SquareSite.Core.Base
 import SquareSite.Core.Bernoulli
 import SquareSite.Core.ClusterTail
