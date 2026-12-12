@@ -1,0 +1,252 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,array,geometry,xcolor,tikz,fancyhdr}
+\geometry{left=0.91in,right=0.91in,top=0.94in,bottom=0.94in,headheight=23pt,headsep=16pt,footskip=32pt}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={A lower bound of 0.58422888 for site percolation on the square lattice},
+ pdfsubject={Pivotal probabilities with an exact local certificate}}
+\definecolor{ink}{HTML}{142E43}
+\definecolor{pine}{HTML}{006D69}
+\definecolor{soft}{HTML}{EAF5F2}
+\definecolor{graytext}{HTML}{455E70}
+\definecolor{copper}{HTML}{AD481E}
+\definecolor{hair}{HTML}{B0C4CB}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}Square lattice site percolation}
+\fancyhead[R]{\sffamily\small\color{pine}Pivotal probabilities}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext}A lower bound of 0.58422888}
+\fancyfoot[R]{\sffamily\footnotesize\color{graytext}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{hair}\leaders\hrule height .55pt\hfill}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 0.3pt minus 0.5pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+\newcommand{\sect}[2]{\par\vspace{2pt}{\Large\sffamily\bfseries\color{ink}\textcolor{pine}{#1}\hspace{.55em}#2}\par\nobreak\vspace{2pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\sffamily\bfseries\large\color{pine}#1}\par\nobreak}
+\newcommand{\lead}[1]{{\bfseries\color{ink}#1}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\band}[1]{\par\begingroup\setlength{\fboxsep}{8pt}\colorbox{soft}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\color{ink}#1\end{minipage}}\par\endgroup}
+\newcommand{\smallcap}[1]{{\footnotesize\sffamily\color{graytext}#1}}
+\newcommand{\gridpatch}[3]{%
+ \begin{tikzpicture}[scale=.79,baseline=(current bounding box.center)]
+ \fill[soft] (0,0) rectangle (#1,#2);
+ \foreach \x in {0,1}{
+   \foreach \y in {0,1,2}{
+    \draw[hair,thin] (\x,\y)--++(1,1) (\x+1,\y)--++(-1,1);
+   }}
+ \draw[graytext,thin] (0,0) grid (2,3);
+ \draw[ink,line width=.85pt] (0,0) rectangle (2,3);
+ \draw[pine,line width=1.4pt] (0,0) rectangle (#1,#2);
+ \foreach \x in {0,1,2}{\foreach \y in {0,1,2,3}{\fill[ink] (\x,\y) circle (2.3pt);}}
+ \foreach \x in {.5,1.5}{\foreach \y in {.5,1.5,2.5}{\fill[copper] (\x,\y) circle (2.5pt);}}
+ \node[below=3pt,font=\sffamily\footnotesize,text=ink] at (1,0) {#3};
+ \end{tikzpicture}}
+\raggedbottom
+\begin{document}
+{\fontsize{22}{26}\selectfont\sffamily\bfseries\color{ink} A lower bound of \textcolor{pine}{0.58422888} for site\\[2pt]percolation on the square lattice\par}
+\vspace{3pt}
+\band{\lead{Theorem.} For independent nearest-neighbor site percolation on the square lattice,
+\[
+ p_c(\Z^2)\ \ge\ \frac{46738310729905307}{80000000000000000}
+   =0.5842288841238163375 .
+\]
+The proof uses a finite certificate of polynomial inequalities on overlapping rectangles. The accompanying program verifies the certificate using exact arithmetic.}
+
+For a connected graph $G$, write $p_c(G)=\inf\{u:\Prob_u(o\leftrightarrow\infty)>0\}$, where all sites open independently with density $u$ and $o$ is a fixed vertex. The bound improves the earlier value $0.5692479$ by $0.0149809841238163375$.
+
+\sub{Interpolating between two lattices}
+Add a site at the center of every unit square, joined to its four corners. Keep every original edge. Call this planar triangulation $U$. Open ordinary vertices with probability $p$ and center vertices with probability $t$, all independently.
+
+\begin{minipage}[c]{.34\linewidth}
+\centering
+\begin{tikzpicture}[scale=1.07]
+\foreach \x in {0,1,2}{\foreach \y in {0,1}{
+ \draw[graytext,thin] (\x,\y)--++(1,1) (\x+1,\y)--++(-1,1);
+ \fill[copper] (\x+.5,\y+.5) circle (2.3pt);
+}}
+\draw[ink,line width=.82pt] (0,0) grid (3,2);
+\foreach \x in {0,1,2,3}{\foreach \y in {0,1,2}{\fill[ink] (\x,\y) circle (2.35pt);}}
+\end{tikzpicture}\par
+\smallcap{\textcolor{ink}{Ordinary sites $p$}\quad\textcolor{copper}{Centers $t$}}
+\end{minipage}\hfill
+\begin{minipage}[c]{.625\linewidth}
+At $t=0$ the ordinary vertices give the square lattice. For equal densities, $p_c(U)=1/2$ by Grimmett and Li [1]. Indeed, $U$ is simple, locally finite, 2-connected and one-ended. Its periodic embedding and dual are quasi-transitive. Boxes show amenability. All faces are triangles, so $(U,U)$ is a matching pair. The theorem gives $2p_c(U)=1$.
+\end{minipage}
+
+Use the following path, with all decimals interpreted as rational numbers.
+\begin{equation}
+ p=Q(t)=\frac{5843-1422t-635t^2-95t^3+614t^4}{10000},
+ \qquad t_0=0.0005\le t\le 0.4999=t_1 .
+ \label{path}
+\end{equation}
+It has $Q'<0$ on this interval, since even $2456t^3\le307<1422$. The starting value $Q(t_0)$ is the number in the theorem. At the other end $Q(t_1)=0.49999321264338670614$. Both final densities are strictly below $1/2$.
+
+\sub{Why a local comparison can suffice}
+A site is pivotal if changing its state changes whether two specified sites are connected. The pivotal probabilities measure how much increasing $t$ helps the connection and how much decreasing $p$ hurts it. A direct local comparison can fail when the exterior forces a particular connection. We add correction terms on smaller rectangles. They account for the same exterior seen from different directions and sum to zero away from a bounded set of exceptions.
+
+On finite grids drawn on a cube, the resulting inequality is $P'(t)\ge -C P(t)$ for the connection probability along \eqref{path}, with $C$ independent of the size of the cube. If the square lattice percolated at $Q(t_0)$, long connections would have probabilities bounded away from zero. Adding centers can only help. The inequality would preserve a positive lower bound up to $t_1$, contradicting subcriticality there.
+\newpage
+
+\sect{1}{Exterior states and pivotal probabilities}
+Work first in a finite graph drawn on a sphere, with two distinct ordinary vertices $a,b$ as terminals. Write $E=\{a\leftrightarrow b\}$, including openness of both terminals. In the region of interest the graph is a square grid with a center in each face as above. A patch of size $w\times h$ consists of $w h$ squares, including their perimeter. We use only embedded rectangular disks disjoint from the terminals.
+
+\lead{Exterior convention.} Keep all vertices on or outside the perimeter and all edges drawn there. Discard every vertex strictly inside, and every edge whose relative interior lies inside. In particular a grid edge across a width-one patch may be discarded even though both endpoints are on its perimeter. Reveal site states only in this exterior.
+
+The exterior is \emph{active} if the terminals are open, in distinct exterior components and each component meets the perimeter. Otherwise the event $E$ is constant as a function of the interior sites. An already connected pair stays connected, and a missing terminal component cannot reach the interior. Moreover, an inactive exterior stays inactive when parts of the patch are restored and one passes to a smaller rectangle.
+
+\sub{Encoding an active exterior}
+Read the $2(w+h)$ ordinary perimeter vertices starting at $(0,0)$, going first to the right, then up, left and down. Record $0$ for a closed vertex. Each open vertex receives the label of its exterior component. The two components carrying the terminals are labeled $1,2$ in order of first appearance. Other components are labeled $3,4,\ldots$ in order of first appearance. Interchanging the names of the terminals has no effect.
+
+Consecutive open vertices, including the wraparound pair, belong to the same component. The partition of open runs is noncrossing. Indeed, the exterior is a disk on the sphere, and disjoint components cannot join two alternating pairs on its boundary. The code enumerates all such states, including any that a particular exterior cannot realize.
+
+\sub{The local derivative}
+Let $R=[0,2]\times[0,3]$. Its ten perimeter vertices enclose two ordinary vertices and six centers. Given an active state $s$, wire together equal nonzero labels and restore the interior independently. Write $C_s(p,t)$ for the probability that labels $1$ and $2$ connect. For an inactive exterior the derivative terms below are defined to be zero. Set
+\begin{equation}
+ D_s(t)=\frac16\,\partial_t C_s(Q(t),t)
+              +\frac{Q'(t)}2\,\partial_p C_s(Q(t),t).
+ \label{D}
+\end{equation}
+The partial derivatives are taken before substitution. Each is a sum of pivotal probabilities over the corresponding interior vertices. To see this, differentiate with respect to one vertex probability, holding all others fixed. The result is the probability of $E$ with that vertex forced open minus its probability with the vertex forced closed. By monotonicity this equals the probability that the vertex is pivotal. Sum over vertices sharing a parameter.
+
+Thus $D_s$ uses the mean pivotal probability per center and the mean per ordinary interior vertex. The factors $1/6$ and $1/2$ compensate for the different numbers of occurrences when rectangles are summed.
+\newpage
+
+\sect{2}{The local certificate}
+Use two smaller patches in fixed positions in the coordinates of $R$. Let $A=[0,2]\times[0,2]$ and $B=[0,1]\times[0,3]$. Each smaller perimeter contains eight vertices.
+
+\begin{center}
+\gridpatch{2}{3}{$R$ \quad full patch}
+\hspace{30pt}\gridpatch{2}{2}{$A$ \quad bottom square}
+\hspace{30pt}\gridpatch{1}{3}{$B$ \quad left strip}
+\end{center}
+\smallcap{To obtain the exterior of a green subrectangle, restore the unshaded squares. Keep the perimeter of the green region. Dark dots denote ordinary sites and orange dots denote centers.}
+
+\sub{Revealing a strip}
+For $H=A,B$, start from the revealed exterior $s$ of $R$. Restore the cells of $R$ outside $H$, including all their grid edges. Randomize the newly exposed sites, using $p=Q(t)$ for ordinary sites and $t$ for centers. This exposes one ordinary site and two centers for $A$, or two ordinary sites and three centers for $B$. The result is exactly the exterior state $s_H$ of $H$. For any function $f$ of such states put
+\[
+ (K_H f)(s)=\E[f(s_H)\mid s].
+\]
+Here and below all correction functions vanish on inactive exteriors. The conditional law uses only the labels in $s$ and independent newly exposed sites. Components that do not touch the perimeter of $R$ cannot intervene.
+
+\sub{Symmetry and the local inequality}
+Let $G_H$ be the symmetry group of a rectangle $H$ acting on perimeter words by permuting positions and then relabeling canonically. A square has eight symmetries, a nonsquare rectangle four. The supplied tables define functions $f_A,f_B$ depending on $t$. They satisfy
+\begin{equation}
+ \sum_{g\in G_H} f_H(gs)=0\qquad(H=A,B)
+ \label{cancel}
+\end{equation}
+for every state of the indicated shape. The substantive local inequality is
+\begin{equation}
+ \boxed{\displaystyle
+ D_s(t)\ \ge\ \frac{1}{|G_R|}\sum_{g\in G_R}
+       \big[(K_A f_A)(gs)+(K_B f_B)(gs)\big] .}
+ \label{cert}
+\end{equation}
+Here $D_{gs}=D_s$ by symmetry. Both sides vanish on inactive exteriors. Repeated images of a word have equal multiplicity in a group orbit, so averaging distinct images gives the same result as averaging all group elements.
+
+The calculation on the next page proves \eqref{cancel} and \eqref{cert} for the entire interval. The averaging in \eqref{cert} is over choices of coordinates on the same patch. It requires no symmetry of the global connection event or of the positions of its terminals.
+\newpage
+\sect{3}{Exact verification on five intervals}
+Run \texttt{python3 verify\_pivot.py} with Python 3.10 or later. The script contains the two tables and uses only the standard library. Linear programming supplied the initial values. After rounding to integers, one entry per orbit was fixed by \eqref{cancel}. No solver is needed to check the result.
+
+\sub{How to read the data}
+Use the knots $(5,1000,2000,3000,4000,4999)/10^4$. On $[\ell,r]$ set $z=(t-\ell)/(r-\ell)$. Each row starts with the shape $H$ and its eight-digit word, followed by five pairs of signed integers. For the corresponding pair $(L,R')$ set
+\[
+ f_H(s)=10^{-8}\big((1-z)L+zR'\big).
+\]
+Either adjacent piece can be used at a shared knot, consistently for all rows. There is no differentiation of $f_H$. The code checks coverage of all 536 words per shape and verifies \eqref{cancel} separately for each of the ten integer columns.
+
+\sub{Reconstructing the polynomials}
+For each binary perimeter mask, partition its cyclic open runs in every noncrossing way and mark two distinct blocks as terminal blocks. Canonical labeling gives 5,920 words for $R$, in 1,550 orbits. For a filling with $i$ open ordinary sites among $n$ and $j$ open centers among $m$, use the weight
+\[
+ b_{n,i}(p)b_{m,j}(t),\qquad b_{n,i}(x)=x^i(1-x)^{n-i}.
+\]
+Start with the exterior identifications, add all restored grid edges between open sites and join the open corners of each restored open center. For $C_s$ sum the weights of fillings connecting the terminals, with $(n,m)=(2,6)$. For $K_H f_H$ multiply each weight by the resulting exterior value of $f_H$ and sum, with $(n,m)=(1,2)$ for $A$ and $(2,3)$ for $B$. The code groups equal terms by multiplicity. A center whose open corners already lie in at most one component can be counted both ways without further connectivity tests.
+
+Let $P(z)$ be the left side of \eqref{cert} minus the right side. Its degree is at most 13. The two derivative terms have degrees at most $8+5$ and $3+4+6$, respectively. The correction terms have degree at most $8+3+1$. Writing $P(z)=\sum_i c_i z^i$, use
+\[
+ P(z)=\sum_{j=0}^{13}\beta_j\binom{13}{j}z^j(1-z)^{13-j},
+ \qquad \beta_j=\sum_{i=0}^j c_i\,\frac{\binom ji}{\binom{13}i}.
+\]
+This follows by expanding $z^i(z+(1-z))^{13-i}$. The basis is nonnegative and sums to one. Exact rational arithmetic gives the following lower bounds, rounded down.
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Piece starts at & $0.0005$ & $0.1$ & $0.2$ & $0.3$ & $0.4$\\
+\midrule
+$10^9\min_{s,j}\beta_j$ is at least & $2{,}101$ & $28{,}141$ & $40{,}442$ & $29{,}853$ & $43{,}430$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All $1{,}550\cdot5\cdot14=108{,}500$ coefficients are positive. Thus \eqref{cert} holds throughout the interval.
+
+\lead{Independent check.} With both scripts together, run \texttt{python3 audit\_pivot.py}. This reads only the integer rows of the first file. It uses graph searches with explicit center vertices and recovers the coefficients by exact interpolation at $z=0,1/13,\ldots,1$.
+\newpage
+
+\sect{4}{Summing on a cube}
+Tile each face of a cube of integer side $n\ge 200$ with unit squares and identify shared edges and vertices. Add the centers as in $U$. Choose distinct ordinary terminals $a,b$. Let $P_n(t)=\Prob_{Q(t),t}(E)$ and let $\pi_v$ be the probability that $v$ is pivotal for $E$. As in Section 1,
+\begin{equation}
+ P_n'(t)=\sum_{c\ {\rm center}}\pi_c+Q'(t)\sum_{v\ {\rm ordinary}}\pi_v .
+ \label{russo}
+\end{equation}
+The cube surface is a sphere. Thus the complement of each open rectangular disk is a disk, as required by the noncrossing argument. Only the eight corners interrupt the local square grid.
+
+\sub{Which rectangles are counted}
+Measure distances along ordinary grid edges. Let $Z$ consist of the cube corners and the two terminals. Sum over all parameterized copies $\phi$ of $R$ with every ordinary vertex at distance at least 30 from $Z$. A parameterization specifies the image of $(0,0)$ and an ordered pair of perpendicular unit directions, including reflections. Continue in the local grid. A neighborhood of radius 10 here is flat, since it can meet at most one cube edge and the two adjacent faces unfold across that edge. Meeting two adjacent edges would put the starting vertex within 20 steps of their common corner.
+
+Take expectations in \eqref{cert} and sum over $\phi$. The pivotal probabilities in \eqref{D} are conditional on the patch exterior. Averaging recovers the unconditional probabilities because all sites being tested lie strictly inside. Thus the left side becomes
+\[
+ \sum_\phi\left(\frac16\sum_{c\ {\rm center\ in}\ \phi(R)}\pi_c+
+ \frac{Q'(t)}2\sum_{v\ {\rm ordinary\ interior\ of}\ \phi(R)}\pi_v\right).
+\]
+Farther than 60 from $Z$, each ordinary vertex occurs $2\cdot8$ times and each center $6\cdot8$ times, by choosing its preimage and one of eight frames. For centers use the minimum distance of their corners. Thus the sum equals $8P_n'(t)$ up to boundedly many terms with bounded coefficients. Indeed the fixed-radius neighborhoods of $Z$ have bounded size independently of $n$, and each site has bounded multiplicity.
+
+\sub{Cancellation of the corrections}
+The set of copies is closed under precomposition by $G_R$. This absorbs the average on the right of \eqref{cert}. By conditional expectation the resulting sum is
+\[
+ \sum_{H=A,B}\sum_\phi \E\big[f_H(s_{\phi|_H})\big],
+\]
+where $s_{\phi|_H}$ is the exterior in the indicated coordinates. Fix a physical copy of $H$ farther than 60 from $Z$. Every parameterization of that copy extends to exactly one allowed $\phi$, by adding the top row for $A$ or the right column for $B$ in its own coordinates. Thus for the very same configuration the sum over this copy vanishes by \eqref{cancel}. For the square, the extra row can lie on any of four sides, with two choices of direction along that side. For the strip, the extension can lie on either long side, again with two directions. These are precisely the eight and four terms in the respective symmetry sums.
+
+Only boundedly many occurrences remain on either side. The next step bounds each error by a constant times $P_n(t)$, which may itself be very small.
+\newpage
+
+\sect{5}{Comparison in infinite volume}
+\sub{A uniform multiplicative estimate}
+Every opening probability on the path is at least $\delta=0.0005$. The event that $v$ is pivotal is independent of its own state, and opening a pivotal site gives $E$. Hence $\pi_v\le P_n(t)/\delta$.
+
+For a remaining occurrence of $H$, use its parent $\phi(R)$. Activity of the smaller exterior implies activity of the parent exterior by Section 1. Given an active parent exterior, opening both interior ordinary sites and all six centers connects all open perimeter vertices. Indeed every square touches at least one of the two adjacent interior ordinary sites. This filling has conditional probability at least $\delta^8$. Consequently, with $M=\max_{H,s,t}|f_H(s)|<\infty$,
+\[
+ \left|\E f_H(s_{\phi|_H})\right|
+ \le M\Prob(\text{parent exterior active})\le M\delta^{-8}P_n(t).
+\]
+This argument does not require a width-one strip to connect all of its open perimeter sites.
+
+Section 4 now gives $8P_n'(t)\ge -C P_n(t)$ with $C$ independent of $n,a,b,t$. Integrating, or differentiating $e^{Ct/8}P_n(t)$, yields
+\begin{equation}
+ P_n(t_1)\ \ge\ \eta P_n(t_0),\qquad
+ \eta=\exp\big(-C(t_1-t_0)/8\big)>0.
+ \label{transfer}
+\end{equation}
+
+\sub{Long connections at the two endpoints}
+Suppose $p_c(\Z^2)<Q(t_0)$. At density $Q(t_0)$ on the ordinary square lattice, let $\theta>0$ be the probability that the origin belongs to an infinite open cluster. The product law is stationary and has finite energy, so there is at most one infinite cluster almost surely [2]. This and positive association give, for every positive integer $d$,
+\[
+ \Prob(0\leftrightarrow (d,0))\ge
+ \Prob(0\leftrightarrow\infty,\ (d,0)\leftrightarrow\infty)\ge\theta^2 .
+\]
+Positive association follows by conditioning successively on independent bits, since two increasing functions of one bit have nonnegative covariance. Approximate the infinite events by connections to the boundaries of growing boxes.
+
+For each $d$, choose a finite box in which the connection probability is at least $\theta^2/2$, by monotone convergence. Embed that box in a single face of a sufficiently large cube with margin at least $2d$. Use the two sites as terminals. All ordinary paths persist, so \eqref{transfer} gives $P_n(t_1)\ge\eta\theta^2/2$ uniformly in $d$.
+
+Yet at $t_1$ both densities are at most $Q(t_1)<1/2$. Any connecting path must reach $\ell^\infty$ distance at least $d/2$ from $a$ within the flat face. By coupling, this probability is bounded by the corresponding one-arm probability on homogeneous $U$ at $Q(t_1)$. These one-arm events decrease to the event of an infinite open cluster at $a$, which has probability zero since $Q(t_1)<p_c(U)$. This contradiction proves the theorem. \hfill$\square$
+
+\vfill
+\smallcap{The two programs check the finite certificate. The geometric and infinite-volume arguments are mathematical proofs and have not been formalized in a proof assistant.}\par
+\vspace{5pt}
+{\small\color{graytext}\textbf{[1]} Geoffrey R. Grimmett and Zhongyang Li. \emph{Hyperbolic Site Percolation}. Random Structures \& Algorithms \textbf{66} (2025), e21262. \href{https://doi.org/10.1002/rsa.21262}{doi:10.1002/rsa.21262}. Theorem 5.2.\par
+\textbf{[2]} R. M. Burton and M. Keane. \emph{Density and uniqueness in percolation}. Communications in Mathematical Physics \textbf{121} (1989), 501--505. Theorem 2.}
+\end{document}
