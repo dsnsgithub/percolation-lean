@@ -6,7 +6,11 @@ The new Lean-proven bounds for independent nearest-neighbour site percolation on
 
 ### $0.5642 \le p_c \le 0.6198$
 
-Proven and formalized with GPT 6.2 Astra and Gemini 4 Neon.
+My (not formalized) research shows:
+
+### $0.59062 \le p_c \le 0.5999621392$
+
+Proven and formalized with GPT 6.2/6.3 Astra and Gemini 4 Neon.
 
 ## Auditing the Proof
 [Challenge.lean](Challenge.lean) defines the proved bounds for $p_c$, only importing `Statements.lean`. 
