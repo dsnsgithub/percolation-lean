@@ -45,8 +45,8 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
 | Nov 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/pdf/2611.01212v1) |
 | Dec 5, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | current best Lean comparator bounds |
-| Dec 9, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.5999621392$ | my unformalized [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md), p_c < 0.6 |
-| Dec 12, 2026 | $p_c \ge 0.5920103$ | $p_c \le 0.59373695$ | my unreleased but formalized research with GPT 6.3 Astra |
+| Dec 9, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.5999621392$ | my unreleased [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md), p_c < 0.6 |
+| Dec 12, 2026 | $p_c \ge 0.5920103$ | $p_c \le 0.59373695$ | my unreleased bounds with GPT 6.3 Astra |
 | Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://hexagonmath.org/2611.01212) with my breakthrough, currently not formalized with Lean comparator |
 
 ### In this repo (Lean-verified milestones)
