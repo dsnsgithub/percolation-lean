@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Core.Base
+public import SquareSite.MatchingDefs
 public import SquareSite.Core.FiniteClusters
 
 /-! Elementary comparisons between nearest-neighbour site percolation on `ℤ²` and site

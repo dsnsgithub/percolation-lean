@@ -20,6 +20,12 @@ Comparator checks the proofs with Lean and Nanoda and permits only `propext`, `Q
 This guarantees that so long as [Challenge.lean](Challenge.lean)/[Statements.lean](Statements.lean) are defined correctly and `lake comparator` passes, Solution.lean will prove the given statement.
 
 ```
+curl -LO https://github.com/Huya-Heimi/square-lattice-percolation-bounds/releases/download/v4/square-site-v4-witness.zip
+sha256sum square-site-v4-witness.zip
+# Expected: 7a737fb9848862e92963a399d389c81d15103be69cc50beac1ac4574041aa6f3
+
+unzip square-site-v4-witness.zip
+
 lake exe cache get
 lake env lake comparator
 ```
