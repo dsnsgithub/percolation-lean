@@ -50,6 +50,9 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://github.com/Huya-Heimi/square-lattice-percolation-bounds/releases/tag/v4) with breakthrough (currently not using Comparator) |
 
 ### In this repo (Lean-verified milestones)
+Current proofs require far more RAM (>=64GB) and CPU to compile/verify than a standard GitHub CI runner can provide.
+
+Future analytical solutions should help reduce the compute requirements.
 
 | Date | Lower bound | Upper bound | Comment |
 |------|-------------|-------------|--------|
