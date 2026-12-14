@@ -26,7 +26,7 @@ lake env lake comparator
 
 ## History of bounds for $p_c$
 
-The [previous](https://hexagonmath.org/2611.01212v1) best known bounds, which are not formalized, are [0.55855, 0.63345].
+The [previous](https://hexagonmath.org/pdf/2611.01212v1) best known bounds as of November 2026, which are not formalized, are [0.55855, 0.63345].
 
 The exact value of $p_c$ is not known; computer simulation places it at
 $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
@@ -43,15 +43,16 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | 2024 | | $p_c \le 0.662869$ | [Oberly–Wierman poster](https://engineering.jhu.edu/designcenter/design-gallery/entry/12743) |
 | 2026 | $p_c \ge 0.5567$ | | [Ashton](https://kaust-a-laut.github.io/pdfs/z2-site-lower-bound-0.5567-proof.pdf) |
 | 2026 | $p_c \ge 0.556921$ | $p_c \le 0.6463$ | [Niedbala Giraudin](https://hexagonmath.org/2611.00065v1) |
-| 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/2611.01212v1) |
-| 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | this work |
+| Nov 2026 | $p_c \ge 0.55855$ | $p_c \le 0.63345$ | [Xu](https://hexagonmath.org/pdf/2611.01212v1) |
+| Dec 5, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | current best Lean comparator bounds |
+| Dec 9, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.5999621392$ | my unformalized [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md), p_c < 0.6 |
+| Dec 12, 2026 | $p_c \ge 0.5920103$ | $p_c \le 0.59373695$ | my unreleased but formalized research with GPT 6.3 Astra |
+| Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://hexagonmath.org/2611.01212) with my breakthrough, currently not formalized with Lean comparator |
 
 ### In this repo (Lean-verified milestones)
 
 | Date | Lower bound | Upper bound | Comment |
 |------|-------------|-------------|--------|
-| 2026-12-01 | $p_c \ge 0.35518486$ | $p_c \le 1$ | [`7e954e0`](https://github.com/dsnsgithub/percolation-lean/tree/7e954e01005845653039cf3976739ba8dd358a82) |
-| 2026-12-02 | $p_c \ge 0.5592361$ | $p_c \le 0.8123108$ | [`50447de`](https://github.com/dsnsgithub/percolation-lean/tree/50447de85c63063b36f11f8d4a252f548c7cf2e8) |
 | 2026-12-03 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | [`956e451`](https://github.com/dsnsgithub/percolation-lean/tree/956e451e733ea59c45f9434bc0850ed0a99abc1e) (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
 | 2026-12-04 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | [`7b16649`](https://github.com/dsnsgithub/percolation-lean/tree/7b16649b9eb8adfebdfea2354330d5dbc68118b0) |
 | 2026-12-05 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | [`005d9ac`](https://github.com/dsnsgithub/percolation-lean/tree/005d9acf9d9d4884b7a47f336a50b43b9cf9a946) |
