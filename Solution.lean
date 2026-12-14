@@ -1,19 +1,16 @@
-module
-
-public import Statements
+import Statements
+import SquareSite.Core.BernoulliThreshold
 import SquareSite.Lower.TwoStepLowerBound
 import SquareSite.Upper.FreshAExploration
 
-public section
+namespace OpenProblems.QEDE038
 
-namespace SquareSite
+theorem critical_lower_bound : (5642 / 10000 : ℝ) ≤ pc := by
+  rw [pc_eq_criticalProbability]
+  exact SquareSite.Lower.TwoStepBound.threshold_lower_05642
 
-theorem critical_lower_bound :
-    (5642/10000 : ℝ) ≤ (criticalProbability : ℝ) :=
-  Lower.TwoStepBound.threshold_lower_05642
+theorem critical_upper_bound : pc ≤ 6198 / 10000 := by
+  rw [pc_eq_criticalProbability]
+  exact SquareSite.Upper.FreshAExploration.threshold_upper_freshA
 
-theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 6198/10000 :=
-  Upper.FreshAExploration.threshold_upper_freshA
-
-end SquareSite
+end OpenProblems.QEDE038
