@@ -43,8 +43,21 @@ sha256sum Solution.ndjson
 # 8e50651bc4b972ef652c15c2a42304b0b13fc009d296c296f694e1ffede889a3  Solution.ndjson
 ```
 
-## 3. Verify with comparator
+## 3. Verify with Comparator
+
+Con-ron:
 ```bash
 elan run leanprover/lean4-nightly:nightly-2026-12-11 \
   con-ron --compare --progress=1000 Challenge.ndjson Solution.ndjson
+```
+
+Normal:
+
+The reason to use nightly is that Lean stable has a bug that makes large numbers parse very slowly: https://github.com/leanprover/lean4/pull/17071.
+
+```
+elan run leanprover/lean4-nightly:nightly-2026-12-11 \
+  lake comparator \
+    --challenge-from-export=Challenge.ndjson \
+    --solution-from-export=Solution.ndjson
 ```
