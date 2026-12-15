@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Core.Base
+public import SquareSite.MatchingDefs
 
 /-! # Planar duality on rectangles (exclusion half)
 
