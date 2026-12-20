@@ -52,7 +52,7 @@ change(
 change('("natVal", s!"{i}")', '("natVal", decimal i)')
 change(
     '("name", "lean4export"),\n    ("version", "3.1.0")',
-    '("name", "natpack-export"),\n    ("version", "1.0.0")',
+    '("name", "v4-packed-export"),\n    ("version", "1.0.0")',
 )
 change("(env : Environment) (constants?", "(env : Environment) (leafBits : Nat) (constants?")
 change("  M.run env do", "  M.run env leafBits do")
@@ -71,7 +71,7 @@ change(
 end NatPack""",
 )
 
-(base / "NatPack.lean").write_text(s, encoding="utf-8", newline="\n")
+(base / "NatPack.lean").write_text(s, encoding="utf-8")
 
 env = dict(
     os.environ,
