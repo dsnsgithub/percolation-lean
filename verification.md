@@ -44,20 +44,15 @@ sha256sum Solution.ndjson
 ```
 
 ## 3. Verify with Comparator
+Upload `Solution.ndjson` and make it avaliable to download.
 
-Con-ron:
-```bash
-elan run leanprover/lean4-nightly:nightly-2026-12-11 \
-  con-ron --compare --progress=1000 Challenge.ndjson Solution.ndjson
+
+An independent verifier should be able to run:
+```
+lake comparator \
+  --challenge-from-export=Challenge.ndjson \
+  --solution-from-export=Solution.ndjson
 ```
 
-Normal:
-
-The reason to use nightly is that Lean stable has a bug that makes large numbers parse very slowly: https://github.com/leanprover/lean4/pull/17071.
-
-```
-elan run leanprover/lean4-nightly:nightly-2026-12-11 \
-  lake comparator \
-    --challenge-from-export=Challenge.ndjson \
-    --solution-from-export=Solution.ndjson
-```
+If any modifications to the kernels used to verify are made, it should be made clear.
+If any modifications were made to Solution.ndjson, they should be noted.
