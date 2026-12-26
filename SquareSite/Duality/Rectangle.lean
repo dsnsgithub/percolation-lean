@@ -1,6 +1,6 @@
 module
 
-public import SquareSite.Core.Base
+public import SquareSite.MatchingDefs
 public import SquareSite.Duality.Local
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected

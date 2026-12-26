@@ -40,15 +40,15 @@ private theorem open_nondecreasing (d a : Finset Site) (z : Site) :
   · simp [armIndicator, h, h.mono (Finset.subset_insert z a)]
   · simp [armIndicator, h]; split <;> norm_num
 
-private def onFront (N : Neighbours) (d c : Finset Site) (z : Site) : Prop :=
+@[expose] def onFront (N : Neighbours) (d c : Finset Site) (z : Site) : Prop :=
   ∃ w ∈ N z, w ∉ d ∨ w ∈ c
 
-private theorem onFront_mono {d c c' : Finset Site} (hcc : c ⊆ c') {z}
+theorem onFront_mono {d c c' : Finset Site} (hcc : c ⊆ c') {z}
     (h : onFront N d c z) : onFront N d c' z := by
   obtain ⟨w, hw, h⟩ := h
   exact ⟨w, hw, h.imp_right (fun hx ↦ hcc hx)⟩
 
-private theorem open_front {d c b : Finset Site} {z : Site}
+theorem open_front {d c b : Finset Site} {z : Site}
     (hc : ∀ w ∈ c, Escapes N d c w) (hcb : c ⊆ b) (hz : z ∈ b)
     (hf : onFront N d c z) : Escapes N d b z := by
   obtain ⟨w, he, h | h⟩ := hf
@@ -62,7 +62,7 @@ private theorem prefix_escape {o : Site → Bool} {z : Site} (hr : Path N o z)
   | origin _ => exact id
   | @step v w path he _ ih => exact fun h ↦ ih (.step (hob v path.isOpen) he h)
 
-private theorem terminal_escape {d c r a : Finset Site} (hfree : ∀ z ∈ r, ¬ onFront N d c z)
+theorem terminal_escape {d c r a : Finset Site} (hfree : ∀ z ∈ r, ¬ onFront N d c z)
     (har : a ⊆ r) {v} (he : Escapes N d (c ∪ a) v) : v ∉ d ∨ v ∈ c := by
   induction he with
   | outside hv => exact Or.inl hv
@@ -72,7 +72,7 @@ private theorem terminal_escape {d c r a : Finset Site} (hfree : ∀ z ∈ r, ¬
 
 /-- The frontier of the unexplored region has already been queried. Its vertices
 are closed and have a neighbour with a known connection to the exterior. -/
-private theorem terminal_exit {d r c a : Finset Site}
+theorem terminal_exit {d r c a : Finset Site}
     (hc : ∀ z ∈ c, Escapes N d c z) (hfree : ∀ z ∈ r, ¬ onFront N d c z)
     (hb : ∀ z ∈ d, z ∉ r → z ∉ c → onFront N d c z)
     {x} (hx : x ∈ exits N r (inside N r (fun z ↦ decide (z ∈ a)))) :
