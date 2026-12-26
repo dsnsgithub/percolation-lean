@@ -1,15 +1,9 @@
-module
+import Statements
 
-public import Statements
+namespace OpenProblems.QEDE038
 
-public section
+theorem critical_lower_bound : (5642 / 10000 : ℝ) ≤ pc := sorry
 
-namespace SquareSite
+theorem critical_upper_bound : pc ≤ 6198 / 10000 := sorry
 
-theorem critical_lower_bound :
-    (5642/10000 : ℝ) ≤ (criticalProbability : ℝ) := sorry
-
-theorem critical_upper_bound :
-    (criticalProbability : ℝ) ≤ 6198/10000 := sorry
-
-end SquareSite
+end OpenProblems.QEDE038

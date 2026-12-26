@@ -1,6 +1,6 @@
 module
 
-public import Statements
+public import SquareSite.Core.Model
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Data.Finset.Powerset
