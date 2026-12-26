@@ -60,12 +60,17 @@ $p_c \approx 0.592746$ ([Jacobsen, 2015](https://arxiv.org/abs/1507.03027)).
 | Dec 3, 2026 | $p_c \ge 0.56275$ | $p_c \le 0.6275$ | [`956e451`](https://github.com/dsnsgithub/percolation-lean/tree/956e451e733ea59c45f9434bc0850ed0a99abc1e) (matches [Hexagon 2612.00400v2](https://hexagonmath.org/2612.00400v2)) |
 | Dec 4, 2026 | $p_c \ge 0.564$ | $p_c \le 0.6199$ | [`7b16649`](https://github.com/dsnsgithub/percolation-lean/tree/7b16649b9eb8adfebdfea2354330d5dbc68118b0) |
 | Dec 5, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.6198$ | [`005d9ac`](https://github.com/dsnsgithub/percolation-lean/tree/005d9acf9d9d4884b7a47f336a50b43b9cf9a946) |
-| Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://github.com/Huya-Heimi/square-lattice-percolation-bounds/releases/tag/v4), formalized with Comparator |
 
-## Unformalized Research
+## Research
+Current proofs require far more RAM (>=64GB) and CPU to compile/verify than a standard GitHub CI runner can provide.
+
+A verified proof must run full `lake comparator` with stock nanoda and stock Lean kernel.
+
+Future analytical solutions should help reduce the compute requirements.
 
 | Date | Lower bound | Upper bound | Comment |
 |------|-------------|-------------|--------|
-| Dec 9, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.5999621392$ | my unreleased [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md), p_c < 0.6 |
-| Dec 12, 2026 | $p_c \ge 0.5920103$ | $p_c \le 0.59373695$ | unreleased refined bounds with GPT 6.3 Astra |
-| Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://github.com/Huya-Heimi/square-lattice-percolation-bounds/releases/tag/v4) with breakthrough |
+| Dec 9, 2026 | $p_c \ge 0.5642$ | $p_c \le 0.5999621392$ | my unreleased [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md) |
+| Dec 12, 2026 | $p_c \ge 0.5920103$ | $p_c \le 0.59373695$ | my bounds with GPT 6.3 Astra |
+| Dec 13, 2026 | $p_c \ge 0.592234395684$ | $p_c \le 0.593227235021$ | [Xu](https://github.com/Huya-Heimi/square-lattice-percolation-bounds/releases/tag/v4) + my [breakthrough](https://github.com/dsnsgithub/percolation-lean/blob/a0b94cbd456d49ab94741137be63e05ea588b601/assets/pdf-proofs/research/breakthrough.md) |
+| Dec 25, 2026 |  | $p_c \le 0.593091302$ | my refinement |
